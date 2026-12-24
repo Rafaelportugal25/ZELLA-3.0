@@ -1,33 +1,56 @@
-# ZELLA
+# ZELLA 3.0
 
-A rede social do atleta: o esporte inteiro num app só, com gente para treinar junto. MVP navegável com dados simulados.
-Especificação completa: [APP.md](APP.md). Estado atual: [PROGRESS.md](PROGRESS.md). Leia os dois antes de mudar algo.
+A rede social do atleta: o esporte inteiro num app só, com gente para treinar junto. App navegável com dados simulados.
+
+- Visual, fotos e telas: [APP-3.0.md](APP-3.0.md). Comportamento, dados e regras: [APP.md](APP.md) (o 3.0 vence no que é visual).
+- Estado atual: [PROGRESS.md](PROGRESS.md). Decisões herdadas: [PROGRESS-2.0.md](PROGRESS-2.0.md). Leia antes de mudar algo.
+- Prioridade: nada quebrado e nenhum botão morto > fidelidade ao design > recursos novos.
 
 ## Stack
 
 Expo SDK 58, React Native, TypeScript strict, Expo Router (`app/`), Reanimated, Gesture Handler 3, zustand, React Query, zod.
-As decisões de stack estão fechadas (APP.md, 6.1). Instale dependências com `npx expo install`, nunca `npm install <pacote>`.
+Dependências com `npx expo install`, nunca `npm install <pacote>`.
 
 ## Comandos
 
 - `npm run web`: app no navegador. `npm start`: QR code do Expo Go.
 - `npm run typecheck`, `npm run lint`, `npm test` (contraste + Jest).
-- `npm run e2e`: gera o build web e roda o Playwright. `npm run e2e:only` reaproveita `dist/`.
-- `SHOTS=1 npm run e2e:only -- screenshots`: screenshots da fase em `screenshots/`.
-- `npm run icons`: regera ícone, splash e favicon.
+- `npm run e2e`: gera o build de teste e roda o Playwright. `npm run e2e:only` reaproveita `dist/`.
+- `npm run shots`: capturas das telas nos dois temas em `/tmp/screens/`. Olhe as imagens antes de dizer que acabou.
+- `npm run build:web:prod`: build de publicação, sem as telas de desenvolvimento.
+- `npm run photos`: baixa e trata as fotos do manifesto. `npm run icons`: regera ícone, splash e favicon.
 
-## Regras de ouro
+## As 10 regras do design
 
-- Cores só pelos tokens (`useTheme()`); o lint barra cor hardcoded. Texto pequeno usa `goodText`, `badText`, `brandText`, não `good`, `bad`, `brand`.
+1. Só preto, branco, cinzas e o azul `#1F4BFF`. O azul marca ação, seleção e dado positivo.
+2. No máximo uma foto grande por tela, sempre real e com crédito.
+3. Hierarquia com tipo e espaço, nunca com cor.
+4. Um só `Button variant="primary"` por tela (`testID` começa com `cta-primary`; o e2e confere).
+5. Espaço antes de fio, fio antes de caixa.
+6. Números tabulares, à direita nas listas; seta segue o número, cor segue o que é bom (`isGood`).
+7. Ícones em círculos de 44; ações em pílula; `↗` abre detalhe.
+8. Movimento curto (180–280 ms) e com "reduzir movimento" respeitado.
+9. Escuro é o padrão; o claro tem que ficar tão bom quanto.
+10. Todo tocável faz algo visível.
+
+## Regras de código
+
+- Cores só pelos tokens (`useTheme()`); o lint barra cor escrita direto. No escuro, texto azul é `blueText`, nunca `blue`. `danger` só em erro e ação destrutiva.
+- Fontes: Inter Tight (títulos e números), Inter (texto), IBM Plex Mono (Pulse, parciais, ids). Instrument Serif só em boas-vindas, "Seu ano no ZELLA" e Pro.
+- Fotos só pelo registro `src/data/photos.ts` e pelo componente `Photo`. Nada de imagem de IA nem de rosto identificável em perfil fictício. Texto sobre foto é branco, sobre gradiente preto, nos dois temas.
 - Nenhum botão morto; o lint barra tocável sem `onPress`/`href`.
 - Interface em PT-BR, em `src/lib/copy.ts`. Código e comentários em inglês.
-- Telas acessam dados só por hooks e serviços, nunca pelos seeds.
+- Telas acessam dados só por hooks e serviços, nunca pelos seeds. O que depende de servidor leva `// PENDENTE(backend): <o quê>`.
 - Toda tela usa `Screen` com `name` (gera `testID="screen-<nome>"`).
-- Um único elemento volt dominante por tela, além da tab bar.
-- Tamanho da tela vem de `useFrameSize()`, não de `useWindowDimensions()`, por causa da moldura no web.
+- Tamanho da tela vem de `useFrameSize()`, não de `useWindowDimensions()`.
 - Componente novo de UI entra no catálogo `app/(app)/dev/ui.tsx`.
-- Tela que exige conta fica em `app/(app)/`; só boas-vindas, login, cadastro e onboarding ficam fora.
+- Tela que exige conta fica em `app/(app)/`.
 - Rota nova entra em `src/config/routes.ts` (o e2e abre todas). Store persistido novo entra em `src/store/index.ts`.
 - Mudou um seed? `tests/unit/seeds.test.ts` protege o contrato da demo (APP.md, 7.2).
 - Navegação por `useAppRouter()`, não `useRouter()`: ignora o toque duplo no mesmo link.
 - Shared values: use `.get()` e `.set()` (compatível com o React Compiler).
+
+## Fluxo
+
+O repositório é público: nada de chaves, dados pessoais ou imagens de terceiros sem licença (`design-refs*/` fica fora do git).
+Rode typecheck, lint, test e e2e antes de enviar. A CI repete tudo em cada push.

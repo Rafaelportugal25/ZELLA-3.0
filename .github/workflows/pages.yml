@@ -1,0 +1,43 @@
+# Publishes the app to GitHub Pages. Needs Settings > Pages > Source: GitHub Actions (once).
+name: Preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/${{ github.repository }}/pages)
+          if [ "$code" = 200 ]; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Ative em Settings > Pages > Source: GitHub Actions para publicar o link."; fi
+      - uses: actions/setup-node@v4
+        if: steps.pages.outputs.on
+        with: { node-version: 22, cache: npm }
+      - if: steps.pages.outputs.on
+        run: npm ci && npm run build:web:prod
+        env:
+          ZELLA_BASE_URL: /${{ github.event.repository.name }}
+          ZELLA_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      # GitHub Pages answers unknown paths with 404.html: the same page lets the router open any link.
+      - if: steps.pages.outputs.on
+        run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.on

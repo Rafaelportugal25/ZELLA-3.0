@@ -1,0 +1,657 @@
+{
+  "version": 1,
+  "curatedAt": "2026-12-24",
+  "rules": "Fotos reais de fotógrafos, licença gratuita, nenhuma imagem de IA. Leia a seção 7 do PROMPT.md. Antes de usar, o Claude Code baixa e olha cada foto; se uma não abrir ou não servir, usa o 'alternate' ou busca outra pelos mesmos critérios.",
+  "photos": [
+    {
+      "slot": "hero-cycling",
+      "source": "unsplash",
+      "id": "VfUN94cUy4o",
+      "page": "https://unsplash.com/photos/person-cycling-on-road-distance-with-mountain-during-daytime-VfUN94cUy4o",
+      "download": "https://unsplash.com/photos/VfUN94cUy4o/download?force=true",
+      "photographer": "Urban Vintage",
+      "photographerUrl": "https://unsplash.com/@urban_vintage",
+      "description": "Ciclista na estrada com montanhas e céu nublado ao pôr do sol (Piatra Arsă, Romênia)",
+      "published": "2016-08-18",
+      "camera": "Nikon D90",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "gOHfFgwyDNM",
+        "page": "https://unsplash.com/photos/cyclist-on-winding-road-beneath-cliff-gOHfFgwyDNM",
+        "download": "https://unsplash.com/photos/gOHfFgwyDNM/download?force=true",
+        "photographer": "Paul Green",
+        "photographerUrl": "https://unsplash.com/@pgreen1983"
+      },
+      "sports": [
+        "cycling",
+        "triathlon"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "hero-running",
+      "source": "unsplash",
+      "id": "Xcmfp0gBukI",
+      "page": "https://unsplash.com/photos/man-running-along-seashore-during-golden-hour-Xcmfp0gBukI",
+      "download": "https://unsplash.com/photos/Xcmfp0gBukI/download?force=true",
+      "photographer": "SwapnIl Dwivedi",
+      "photographerUrl": "https://unsplash.com/@momentance",
+      "description": "Homem correndo na beira do mar na hora dourada",
+      "published": "2019-03-26",
+      "camera": "Sony ILCE-6000",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "JnoNcfFwrNA",
+        "page": "https://unsplash.com/photos/silhouette-photo-of-a-person-running-on-road-JnoNcfFwrNA",
+        "download": "https://unsplash.com/photos/JnoNcfFwrNA/download?force=true",
+        "photographer": "lucas Favre",
+        "photographerUrl": "https://unsplash.com/@we_are_rising"
+      },
+      "sports": [
+        "run"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "run-street",
+      "source": "unsplash",
+      "id": "3NhTyPZ8CO8",
+      "page": "https://unsplash.com/photos/group-of-people-running-on-street-3NhTyPZ8CO8",
+      "download": "https://unsplash.com/photos/3NhTyPZ8CO8/download?force=true",
+      "photographer": "Spencer Imbrock",
+      "photographerUrl": "https://unsplash.com/@spencerimbrockphoto",
+      "description": "Maratona de rua com chuva e neblina, tons de cinza",
+      "published": "2017-11-06",
+      "camera": "Sony ILCE-7RM2",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "wQNHTxEhIr8",
+        "page": "https://unsplash.com/photos/grayscale-photo-of-men-running-on-marathon-wQNHTxEhIr8",
+        "download": "https://unsplash.com/photos/wQNHTxEhIr8/download?force=true",
+        "photographer": "Ben Stern",
+        "photographerUrl": "https://unsplash.com/@benst287"
+      },
+      "sports": [
+        "run"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "trail-run",
+      "source": "unsplash",
+      "id": "XFneC_rHR48",
+      "page": "https://unsplash.com/photos/man-running-on-edge-near-mountain-XFneC_rHR48",
+      "download": "https://unsplash.com/photos/XFneC_rHR48/download?force=true",
+      "photographer": "Brian Erickson",
+      "photographerUrl": "https://unsplash.com/@brianericksonco",
+      "description": "Corredor de trilha numa crista perto de pico nevado, tons azuis",
+      "published": "2017-08-29",
+      "camera": "Sony ILCE-6000",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "TT2J5t1QaMw",
+        "page": "https://unsplash.com/photos/woman-jogging-on-gray-road-across-mountain-during-daytime-TT2J5t1QaMw",
+        "download": "https://unsplash.com/photos/TT2J5t1QaMw/download?force=true",
+        "photographer": "Sage Friedman",
+        "photographerUrl": "https://unsplash.com/@sagefriedman"
+      },
+      "sports": [
+        "run"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "swim-open",
+      "source": "unsplash",
+      "id": "E9PJO_vL3E8",
+      "page": "https://unsplash.com/photos/man-swimming-on-body-of-water-E9PJO_vL3E8",
+      "download": "https://unsplash.com/photos/E9PJO_vL3E8/download?force=true",
+      "photographer": "Todd Quackenbush",
+      "photographerUrl": "https://unsplash.com/@toddquackenbush",
+      "description": "Nadador sozinho num lago sob céu de tempestade",
+      "published": "2015-07-27",
+      "camera": "Canon EOS 5D Mark II",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "AjF5fv4-a2U",
+        "page": "https://unsplash.com/photos/a-group-of-people-swimming-in-a-body-of-water-AjF5fv4-a2U",
+        "download": "https://unsplash.com/photos/AjF5fv4-a2U/download?force=true",
+        "photographer": "Jon Del Rivero",
+        "photographerUrl": "https://unsplash.com/@jdelrivero"
+      },
+      "sports": [
+        "swim",
+        "triathlon"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "swim-pool",
+      "source": "unsplash",
+      "id": "ZbbhkQ0M2AM",
+      "page": "https://unsplash.com/photos/person-swimming-on-an-olympic-pool-ZbbhkQ0M2AM",
+      "download": "https://unsplash.com/photos/ZbbhkQ0M2AM/download?force=true",
+      "photographer": "Marcus Ng",
+      "photographerUrl": "https://unsplash.com/@marcusxsnapz",
+      "description": "Nadador de crawl em piscina de competição",
+      "published": "2018-02-22",
+      "camera": "Canon EOS 80D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "QIK9fG4mBmc",
+        "page": "https://unsplash.com/photos/man-diving-on-swimming-pool-at-daytime-QIK9fG4mBmc",
+        "download": "https://unsplash.com/photos/QIK9fG4mBmc/download?force=true",
+        "photographer": "Marco Sartori",
+        "photographerUrl": "https://unsplash.com/@marcosartorinet"
+      },
+      "sports": [
+        "swim",
+        "triathlon"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "bike-group",
+      "source": "unsplash",
+      "id": "hluVWYt3sUM",
+      "page": "https://unsplash.com/photos/people-riding-bicycle-on-road-during-daytime-hluVWYt3sUM",
+      "download": "https://unsplash.com/photos/hluVWYt3sUM/download?force=true",
+      "photographer": "Markus Spiske",
+      "photographerUrl": "https://unsplash.com/@markusspiske",
+      "description": "Pelotão em prova de ciclismo de estrada",
+      "published": "2021-01-03",
+      "camera": "Canon EOS 5D Mark III",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "7u1SFd5AL7I",
+        "page": "https://unsplash.com/photos/four-cyclist-on-road-7u1SFd5AL7I",
+        "download": "https://unsplash.com/photos/7u1SFd5AL7I/download?force=true",
+        "photographer": "James Thomas",
+        "photographerUrl": "https://unsplash.com/@jctdesign"
+      },
+      "sports": [
+        "cycling"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "functional",
+      "source": "unsplash",
+      "id": "0Wra5YYVQJE",
+      "page": "https://unsplash.com/photos/man-exercising-with-battle-ropes-outdoors-0Wra5YYVQJE",
+      "download": "https://unsplash.com/photos/0Wra5YYVQJE/download?force=true",
+      "photographer": "Karsten Winegeart",
+      "photographerUrl": "https://unsplash.com/@_karsten",
+      "description": "Treino com cordas naval num espaço de concreto, tons de cinza",
+      "published": "2020-09-02",
+      "camera": "Sony ILCE-7SM2",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "0HlI76m4jxU",
+        "page": "https://unsplash.com/photos/man-performing-kettlebell-get-up-workout-0HlI76m4jxU",
+        "download": "https://unsplash.com/photos/0HlI76m4jxU/download?force=true",
+        "photographer": "Alonso Reyes",
+        "photographerUrl": "https://unsplash.com/@alonsoreyes"
+      },
+      "sports": [
+        "crossfit",
+        "hyrox"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "gym-strength",
+      "source": "unsplash",
+      "id": "V3GnMeRhnjk",
+      "page": "https://unsplash.com/photos/grayscale-photo-of-man-carrying-barbell-V3GnMeRhnjk",
+      "download": "https://unsplash.com/photos/V3GnMeRhnjk/download?force=true",
+      "photographer": "Alora Griffiths",
+      "photographerUrl": "https://unsplash.com/@aloragriffiths",
+      "description": "Levantamento de barra em preto e branco",
+      "published": "2018-08-15",
+      "camera": "Canon EOS 6D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "9dzWZQWZMdE",
+        "page": "https://unsplash.com/photos/shirtless-man-lifting-barbell-in-gym-9dzWZQWZMdE",
+        "download": "https://unsplash.com/photos/9dzWZQWZMdE/download?force=true",
+        "photographer": "Anastase Maragos",
+        "photographerUrl": "https://unsplash.com/@visualsbyroyalz"
+      },
+      "sports": [
+        "crossfit",
+        "hyrox",
+        "strength"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "beach-volley",
+      "source": "unsplash",
+      "id": "1v7axvhwnOU",
+      "page": "https://unsplash.com/photos/man-in-white-shorts-playing-volleyball-during-daytime-1v7axvhwnOU",
+      "download": "https://unsplash.com/photos/1v7axvhwnOU/download?force=true",
+      "photographer": "Paulo Henrique Macedo Dias",
+      "photographerUrl": "https://unsplash.com/@paulo_dias",
+      "description": "Vôlei de praia em Icaraí, Niterói (RJ)",
+      "published": "2020-10-01",
+      "camera": "Canon EOS Rebel T5",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "0NaQQsLWLkA",
+        "page": "https://unsplash.com/photos/silhouettes-playing-beach-volleyball-at-sunset-0NaQQsLWLkA",
+        "download": "https://unsplash.com/photos/0NaQQsLWLkA/download?force=true",
+        "photographer": "Jannes Glas",
+        "photographerUrl": "https://unsplash.com/@jannesglas"
+      },
+      "sports": [],
+      "tags": [
+        "beach"
+      ]
+    },
+    {
+      "slot": "footvolley",
+      "source": "unsplash",
+      "id": "UHGZVk6WAkw",
+      "page": "https://unsplash.com/photos/people-playing-ball-on-ipanema-beach-UHGZVk6WAkw",
+      "download": "https://unsplash.com/photos/UHGZVk6WAkw/download?force=true",
+      "photographer": "Marcos Paulo Prado",
+      "photographerUrl": "https://unsplash.com/@marcospradobr",
+      "description": "Altinha na praia de Ipanema, Rio (não é futevôlei de rede; mais próximo encontrado)",
+      "published": "2022-11-11",
+      "camera": "Canon EOS 6D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "mustCheck": "É altinha, não futevôlei de rede. Troque se achar uma foto real de futevôlei.",
+      "sports": [
+        "soccer"
+      ],
+      "tags": [
+        "beach"
+      ]
+    },
+    {
+      "slot": "tennis",
+      "source": "unsplash",
+      "id": "k_H7OSg_fUs",
+      "page": "https://unsplash.com/photos/man-in-black-shirt-and-white-shorts-playing-tennis-during-daytime-k_H7OSg_fUs",
+      "download": "https://unsplash.com/photos/k_H7OSg_fUs/download?force=true",
+      "photographer": "Braden Egli",
+      "photographerUrl": "https://unsplash.com/@bradenegli",
+      "description": "Tenista sacando, tons de cinza",
+      "published": "2021-03-03",
+      "camera": "Canon EOS 7D Mark II",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "WqI-PbYugn4",
+        "page": "https://unsplash.com/photos/man-playing-tennis-WqI-PbYugn4",
+        "download": "https://unsplash.com/photos/WqI-PbYugn4/download?force=true",
+        "photographer": "Moises Alex",
+        "photographerUrl": "https://unsplash.com/@arnok"
+      },
+      "sports": [
+        "tennis"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "padel",
+      "source": "unsplash",
+      "id": "Stb4Tx7YqXI",
+      "page": "https://unsplash.com/photos/two-men-playing-padel-tennis-on-a-blue-court-Stb4Tx7YqXI",
+      "download": "https://unsplash.com/photos/Stb4Tx7YqXI/download?force=true",
+      "photographer": "Ashford Marx",
+      "photographerUrl": "https://unsplash.com/@ashford_marx",
+      "description": "Dois homens jogando padel em quadra azul",
+      "published": "2026-02-04",
+      "camera": "Canon EOS M50 Mark II",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "OjbTWGZGX28",
+        "page": "https://unsplash.com/photos/man-playing-padel-tennis-indoors-hitting-ball-OjbTWGZGX28",
+        "download": "https://unsplash.com/photos/OjbTWGZGX28/download?force=true",
+        "photographer": "erjola qerimi",
+        "photographerUrl": "https://unsplash.com/@createwitherjola"
+      },
+      "sports": [
+        "padel"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "muaythai",
+      "source": "unsplash",
+      "id": "bg0nidrJTYw",
+      "page": "https://unsplash.com/photos/topless-man-in-black-shorts-bg0nidrJTYw",
+      "download": "https://unsplash.com/photos/bg0nidrJTYw/download?force=true",
+      "photographer": "Nick Wang",
+      "photographerUrl": "https://unsplash.com/@nickwang14",
+      "description": "Canto de lutador no estádio New Lumpinee, Bangkok; preto e cinza",
+      "published": "2020-10-01",
+      "camera": "Sony ILCE-7M2",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "1jaXXVuPRDc",
+        "page": "https://unsplash.com/photos/grayscale-photography-of-boxing-1jaXXVuPRDc",
+        "download": "https://unsplash.com/photos/1jaXXVuPRDc/download?force=true",
+        "photographer": "Wade Austin Ellis",
+        "photographerUrl": "https://unsplash.com/@wadeaustinellis"
+      },
+      "sports": [],
+      "tags": [
+        "muaythai"
+      ]
+    },
+    {
+      "slot": "surf",
+      "source": "unsplash",
+      "id": "aGMIRH_B4K0",
+      "page": "https://unsplash.com/photos/man-surfing-on-sea-near-mountain-during-daytime-aGMIRH_B4K0",
+      "download": "https://unsplash.com/photos/aGMIRH_B4K0/download?force=true",
+      "photographer": "Marcos Paulo Prado",
+      "photographerUrl": "https://unsplash.com/@marcospradobr",
+      "description": "Surfistas perto das montanhas em Ipanema, Rio",
+      "published": "2020-07-14",
+      "camera": "Canon EOS 6D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "fH4zVMpuzUc",
+        "page": "https://unsplash.com/photos/unknown-person-surfing-fH4zVMpuzUc",
+        "download": "https://unsplash.com/photos/fH4zVMpuzUc/download?force=true",
+        "photographer": "Alex Braga",
+        "photographerUrl": "https://unsplash.com/@awbraga"
+      },
+      "sports": [],
+      "tags": [
+        "surf"
+      ]
+    },
+    {
+      "slot": "yoga",
+      "source": "unsplash",
+      "id": "k3slHCgiE1o",
+      "page": "https://unsplash.com/photos/woman-in-blue-tank-top-and-black-leggings-doing-yoga-k3slHCgiE1o",
+      "download": "https://unsplash.com/photos/k3slHCgiE1o/download?force=true",
+      "photographer": "Carl Barcelo",
+      "photographerUrl": "https://unsplash.com/@barcelocarl",
+      "description": "Alongamento de yoga, regata azul",
+      "published": "2020-11-26",
+      "camera": "Canon EOS 9000D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "mIHbipd5-Qw",
+        "page": "https://unsplash.com/photos/woman-in-white-tank-top-and-black-leggings-doing-yoga-during-daytime-mIHbipd5-Qw",
+        "download": "https://unsplash.com/photos/mIHbipd5-Qw/download?force=true",
+        "photographer": "Luemen Rutkowski",
+        "photographerUrl": "https://unsplash.com/@lulusphotography"
+      },
+      "sports": [
+        "yoga"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "football",
+      "source": "unsplash",
+      "id": "r-krWscXjvQ",
+      "page": "https://unsplash.com/photos/man-wearing-black-and-blue-jersey-shirt-on-field-r-krWscXjvQ",
+      "download": "https://unsplash.com/photos/r-krWscXjvQ/download?force=true",
+      "photographer": "Ben Weber",
+      "photographerUrl": "https://unsplash.com/@benwiththelens",
+      "description": "Jogador de uniforme preto e azul no campo",
+      "published": "2018-02-01",
+      "camera": "Nikon D3200",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "2QwMsZ1TIdI",
+        "page": "https://unsplash.com/photos/man-kicking-soccer-ball-on-field-2QwMsZ1TIdI",
+        "download": "https://unsplash.com/photos/2QwMsZ1TIdI/download?force=true",
+        "photographer": "Edoardo Busti",
+        "photographerUrl": "https://unsplash.com/@phoedobus"
+      },
+      "sports": [
+        "soccer"
+      ],
+      "tags": []
+    },
+    {
+      "slot": "rio-city",
+      "source": "unsplash",
+      "id": "VtecdSFlXsI",
+      "page": "https://unsplash.com/photos/islet-near-city-during-daytime-VtecdSFlXsI",
+      "download": "https://unsplash.com/photos/VtecdSFlXsI/download?force=true",
+      "photographer": "Davi Costa",
+      "photographerUrl": "https://unsplash.com/@davicostalf",
+      "description": "Pão de Açúcar e Botafogo vistos do Mirante Dona Marta, tons azuis",
+      "published": "2018-12-16",
+      "camera": "iPhone XS Max",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "4lWIQ43CCmM",
+        "page": "https://unsplash.com/photos/aerial-photography-of-mountains-surrounded-by-sea-4lWIQ43CCmM",
+        "download": "https://unsplash.com/photos/4lWIQ43CCmM/download?force=true",
+        "photographer": "Davi Costa",
+        "photographerUrl": "https://unsplash.com/@davicostalf"
+      },
+      "sports": [],
+      "tags": [
+        "city"
+      ]
+    },
+    {
+      "slot": "sp-city",
+      "source": "unsplash",
+      "id": "xdO25vE7NMc",
+      "page": "https://unsplash.com/photos/city-skyline-during-night-time-xdO25vE7NMc",
+      "download": "https://unsplash.com/photos/xdO25vE7NMc/download?force=true",
+      "photographer": "Lucas Marcomini",
+      "photographerUrl": "https://unsplash.com/@lucasmarcomini",
+      "description": "Skyline de São Paulo à noite, da Praça do Pôr do Sol",
+      "published": "2021-05-14",
+      "camera": "Nikon D5100",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "mabogysS4Tg",
+        "page": "https://unsplash.com/photos/people-sitting-on-brown-grass-field-near-city-buildings-during-night-time-mabogysS4Tg",
+        "download": "https://unsplash.com/photos/mabogysS4Tg/download?force=true",
+        "photographer": "Lucas Marcomini",
+        "photographerUrl": "https://unsplash.com/@lucasmarcomini"
+      },
+      "sports": [],
+      "tags": [
+        "city"
+      ]
+    },
+    {
+      "slot": "recovery",
+      "source": "unsplash",
+      "id": "lAB4lRUKc0Q",
+      "page": "https://unsplash.com/photos/athletes-resting-on-a-blue-running-track-lAB4lRUKc0Q",
+      "download": "https://unsplash.com/photos/lAB4lRUKc0Q/download?force=true",
+      "photographer": "Land O'Lakes, Inc.",
+      "photographerUrl": "https://unsplash.com/@landolakesinc",
+      "description": "Atletas descansando e alongando numa pista azul",
+      "published": "2025-10-30",
+      "camera": "Sony ILCE-7SM3",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "alternate": {
+        "id": "LfSuZbuqzco",
+        "page": "https://unsplash.com/photos/person-operating-smartwatch-LfSuZbuqzco",
+        "download": "https://unsplash.com/photos/LfSuZbuqzco/download?force=true",
+        "photographer": "Luke Chesser",
+        "photographerUrl": "https://unsplash.com/@lukechesser",
+        "note": "Apple Watch no pulso: usar só se a marca não dominar a foto."
+      },
+      "sports": [
+        "run"
+      ],
+      "tags": [
+        "recovery"
+      ]
+    },
+    {
+      "slot": "avatar-1",
+      "source": "unsplash",
+      "id": "F7VLTQ--nUs",
+      "page": "https://unsplash.com/photos/a-close-up-of-a-person-holding-a-pair-of-gloves-F7VLTQ--nUs",
+      "download": "https://unsplash.com/photos/F7VLTQ--nUs/download?force=true",
+      "photographer": "Marwan Ahmed",
+      "photographerUrl": "https://unsplash.com/@marwan15",
+      "description": "Close no punho enfaixado de um lutador",
+      "published": "2021-11-05",
+      "camera": "Canon EOS 80D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "sports": [],
+      "tags": [
+        "muaythai",
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-2",
+      "source": "unsplash",
+      "id": "nph4VqOgqck",
+      "page": "https://unsplash.com/photos/runners-foot-crossing-a-white-line-on-track-nph4VqOgqck",
+      "download": "https://unsplash.com/photos/nph4VqOgqck/download?force=true",
+      "photographer": "Taylor Friehl",
+      "photographerUrl": "https://unsplash.com/@taylor_friehl",
+      "description": "Pé de corredor cruzando a linha da pista",
+      "published": "2025-12-16",
+      "camera": "Sony ILCE-6500",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "sports": [
+        "run"
+      ],
+      "tags": [
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-3",
+      "source": "unsplash",
+      "id": "mIVVo-wVNxQ",
+      "page": "https://unsplash.com/photos/man-sitting-on-sand-beside-surfboard-facing-sea-during-daytime-mIVVo-wVNxQ",
+      "download": "https://unsplash.com/photos/mIVVo-wVNxQ/download?force=true",
+      "photographer": "Sebastián León Prado",
+      "photographerUrl": "https://unsplash.com/@elmundoderabbit",
+      "description": "Surfista de costas ao lado da prancha, olhando o mar",
+      "published": "2017-12-20",
+      "camera": null,
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "sports": [],
+      "tags": [
+        "surf",
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-4",
+      "source": "unsplash",
+      "id": "vRuoDd-Qnq8",
+      "page": "https://unsplash.com/photos/man-in-black-shorts-riding-bicycle-on-road-during-daytime-vRuoDd-Qnq8",
+      "download": "https://unsplash.com/photos/vRuoDd-Qnq8/download?force=true",
+      "photographer": "Judit Murcia",
+      "photographerUrl": "https://unsplash.com/@hey_yuddies",
+      "description": "Pernas de ciclista na estrada",
+      "published": "2021-03-13",
+      "camera": "Nikon D5000",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "sports": [
+        "cycling"
+      ],
+      "tags": [
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-5",
+      "source": "unsplash",
+      "id": "jFz3oTdQN8E",
+      "page": "https://unsplash.com/photos/man-in-black-jacket-riding-bicycle-on-road-during-foggy-weather-jFz3oTdQN8E",
+      "download": "https://unsplash.com/photos/jFz3oTdQN8E/download?force=true",
+      "photographer": "Luca J",
+      "photographerUrl": "https://unsplash.com/@lucajns",
+      "description": "Ciclista ao longe na neblina",
+      "published": "2021-01-02",
+      "camera": "iPhone 11",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "sports": [
+        "cycling"
+      ],
+      "tags": [
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-6",
+      "source": "unsplash",
+      "id": "zfPOelmDc-M",
+      "page": "https://unsplash.com/photos/person-about-to-lift-barbell-zfPOelmDc-M",
+      "download": "https://unsplash.com/photos/zfPOelmDc-M/download?force=true",
+      "photographer": "Jonathan Borba",
+      "photographerUrl": "https://unsplash.com/@jonathanborba",
+      "description": "Pessoa prestes a levantar uma barra",
+      "published": "2019-02-01",
+      "camera": "Canon EOS 6D",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "mustCheck": "Confirmar olhando a foto que o rosto não é identificável; se for, troque por outra que siga a seção 7.1 ou deixe o personagem com iniciais.",
+      "sports": [
+        "strength"
+      ],
+      "tags": [
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-7",
+      "source": "unsplash",
+      "id": "-BUPaAMSOdE",
+      "page": "https://unsplash.com/photos/person-in-swimming-goggles-in-swimming-pool--BUPaAMSOdE",
+      "download": "https://unsplash.com/photos/-BUPaAMSOdE/download?force=true",
+      "photographer": "Brian Matangelo",
+      "photographerUrl": "https://unsplash.com/@bmatangelo",
+      "description": "Nadador de óculos na piscina",
+      "published": null,
+      "camera": "Canon EOS 6DS",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "mustCheck": "Confirmar olhando a foto que o rosto não é identificável; se for, troque por outra que siga a seção 7.1 ou deixe o personagem com iniciais.",
+      "sports": [
+        "swim"
+      ],
+      "tags": [
+        "avatar"
+      ]
+    },
+    {
+      "slot": "avatar-8",
+      "source": "unsplash",
+      "id": "_JkoFCy4Sig",
+      "page": "https://unsplash.com/photos/person-holding-boxing-gloves-in-a-gym-_JkoFCy4Sig",
+      "download": "https://unsplash.com/photos/_JkoFCy4Sig/download?force=true",
+      "photographer": "Anastase Maragos",
+      "photographerUrl": "https://unsplash.com/@visualsbyroyalz",
+      "description": "Pessoa segurando luvas de boxe na academia",
+      "published": "2025-12-09",
+      "camera": "Canon EOS R5 C",
+      "license": "Unsplash License (gratuita, não Unsplash+)",
+      "mustCheck": "Confirmar olhando a foto que o rosto não é identificável; se for, troque por outra que siga a seção 7.1 ou deixe o personagem com iniciais.",
+      "sports": [],
+      "tags": [
+        "muaythai",
+        "avatar"
+      ]
+    }
+  ],
+  "coverage": {
+    "semFotoPropria": [
+      "beach_tennis"
+    ],
+    "prioridadeNaAmpliacao": [
+      "hyrox (trenó, wall ball, sandbag)",
+      "beach_tennis",
+      "strength",
+      "run",
+      "crossfit"
+    ],
+    "nota": "Os ids de 'sports' seguem o SportId do 2.0. 'tags' marcam usos extras (city, avatar, surf, muaythai, beach, recovery) para Pulse, comunidades e avatares."
+  }
+}

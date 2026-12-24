@@ -222,7 +222,7 @@ const photoSlides = (
   images.map((seed, i) => ({
     key: seed,
     label: [href ? `${t.open}. ` : '', t.photo(i + 1, images.length)].join(''),
-    onOpen: href && (() => router.push(href)),
+    onOpen: href ? () => router.push(href) : undefined,
     content: (
       <PostPhoto
         sport={sport}

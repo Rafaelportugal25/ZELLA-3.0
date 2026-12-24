@@ -60,7 +60,8 @@
     "build:web": "EXPO_PUBLIC_DEV_UI=1 expo export -p web",
     "e2e": "npm run build:web && playwright test",
     "e2e:only": "playwright test",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "build:web:prod": "tsx scripts/build-web.ts"
   },
   "private": true,
   "jest": {
@@ -73,5 +74,8 @@
       "^@/(.*)$": "<rootDir>/src/$1",
       "^lucide-react-native$": "<rootDir>/tests/stubs/lucide.js"
     }
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
