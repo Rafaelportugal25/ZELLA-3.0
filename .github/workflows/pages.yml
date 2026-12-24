@@ -23,6 +23,7 @@ jobs:
       - id: pages
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/${{ github.repository }}/pages)
+          echo "Pages API: $code"
           if [ "$code" = 200 ]; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Ative em Settings > Pages > Source: GitHub Actions para publicar o link."; fi
       - uses: actions/setup-node@v4
         if: steps.pages.outputs.on
