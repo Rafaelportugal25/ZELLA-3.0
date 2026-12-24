@@ -31,6 +31,7 @@ const t = copy.pulse;
 /** News and numbers of the sport, dense on purpose (APP.md, 8.5). */
 export function Pulse() {
   const pulse = usePulse();
+  const { colors } = useTheme();
   if (pulse.isError) return <LoadError onRetry={() => pulse.refetch()} />;
   if (!pulse.data) {
     return (
@@ -58,9 +59,13 @@ export function Pulse() {
           <NewsRow key={item.id} news={item} first={i === 0} />
         ))}
       </Card>
-      <Text variant="callout" color="muted" align="center">
-        {t.demo}
-      </Text>
+      <View style={styles.seal}>
+        <View style={[styles.stamp, { borderColor: colors.line }]}>
+          <Text variant="label" color="muted">
+            {t.demo}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -74,7 +79,7 @@ function Headline({ news }: { news: News }) {
       testID="headline"
       style={styles.headline}
     >
-      <Photo sport={news.sport} seed={news.id} thumb />
+      <Photo sport={news.sport} seed={news.id} />
       <LinearGradient
         colors={gradients.photoScrim}
         locations={scrimStops}
@@ -120,13 +125,18 @@ function Week({ week, previous }: { week: PulseView['week']; previous: PulseView
           // Rounded before subtracting, so the change matches the numbers people see.
           const round = (value: number) => Number(value.toFixed(decimals));
           return (
-            <View key={id} style={styles.flex}>
+            <View key={id} style={styles.number}>
               <StatBlock
+                size="metric"
                 label={label}
                 value={round(week[id])}
                 unit={unit}
                 decimals={decimals}
                 delta={{ value: round(round(week[id]) - round(previous[id])), decimals }}
+              />
+              <ProgressBar
+                value={week[id] / Math.max(week[id], previous[id], 1)}
+                label={`${label}. ${t.versus}`}
               />
             </View>
           );
@@ -162,11 +172,7 @@ function SellingOut({ events }: { events: PulseView['sellingOut'] }) {
                 {filled}
               </Text>
             </View>
-            <ProgressBar
-              value={fill}
-              label={filled}
-              color={fill >= 0.95 ? 'danger' : fill >= 0.9 ? 'muted' : 'blue'}
-            />
+            <ProgressBar value={fill} label={filled} color="blue" />
           </PressableScale>
         );
       })}
@@ -221,17 +227,17 @@ function NewsRow({ news, first }: { news: News; first: boolean }) {
       testID={`news-${news.id}`}
       style={[styles.news, first ? null : { borderTopWidth: 1, borderTopColor: colors.line }]}
     >
-      <View style={styles.spread}>
-        <Text variant="callout" color="blueText">
-          {t.sections[news.section]}
+      <View style={styles.flex}>
+        <Text variant="mono" color="muted">
+          {timeAgo(news.publishedAt)} · {t.sections[news.section]}
         </Text>
-        <Text variant="callout" color="muted">
-          {timeAgo(news.publishedAt)}
+        <Text variant="headline" style={styles.dense}>
+          {news.title}
         </Text>
       </View>
-      <Text variant="headline" style={styles.dense}>
-        {news.title}
-      </Text>
+      <View style={styles.thumb}>
+        <Photo sport={news.sport} seed={news.id} thumb />
+      </View>
     </PressableScale>
   );
 }
@@ -246,6 +252,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     borderRadius: radius.lg,
     overflow: 'hidden',
+  },
+  seal: { alignItems: 'center' },
+  stamp: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderWidth: 1,
+    borderRadius: radius.pill,
   },
   module: { gap: space.md },
   spread: {
@@ -268,5 +281,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.md,
   },
-  news: { gap: 2, paddingTop: space.md },
+  number: { flex: 1, gap: space.md },
+  news: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingTop: space.md },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, overflow: 'hidden' },
 });

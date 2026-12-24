@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Chip, PressableScale, Photo, Text, TextField } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { cities } from '@/data/places';
 import { useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
@@ -123,7 +124,7 @@ function CityCard({
       aria-checked={selected}
       style={[styles.city, { borderColor: selected ? colors.blue : colors.line }]}
     >
-      <Photo sport={id === 'rj' ? 'run' : 'strength'} seed={`city-${id}`} />
+      <Photo seed={photoSeed(id === 'rj' ? 'rio-city' : 'sp-city')} />
       <LinearGradient
         colors={gradients.photoScrim}
         locations={scrimStops}

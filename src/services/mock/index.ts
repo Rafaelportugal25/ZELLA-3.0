@@ -5,7 +5,6 @@ import { memberPoints } from '@/data/communities';
 import { buildHealth } from '@/data/health';
 import { getSeed } from '@/data';
 import { TRENDS } from '@/data/news';
-import { DEMO_IDS } from '@/config/routes';
 import type { PaywallTrigger } from '@/config/pro';
 import { sports } from '@/data/sports';
 import { createRandom, hash } from '@/lib/random';
@@ -23,8 +22,6 @@ import type {
   ThreadView,
 } from '@/services/types';
 import { persistedStores } from '@/store';
-import { useLive } from '@/store/live';
-import { useOnboarding } from '@/store/onboarding';
 import { usePlanStore } from '@/store/plan';
 import { useSession } from '@/store/session';
 import { useSocial, type SocialState } from '@/store/social';
@@ -42,6 +39,8 @@ import { buildPulse } from './pulse';
 import { found, network, read, ServiceError, wait, write } from './network';
 import { createPlanServices } from './plan';
 import { createInsights } from './insights';
+import { newId, now } from './ids';
+import { createAuth, signInAsDemo } from './auth';
 import { world } from './world';
 
 type FlagKey = {
@@ -52,11 +51,6 @@ const MAX_RECENT = 8;
 
 const setFlag = (key: FlagKey, id: string, on: boolean) =>
   write(() => useSocial.setState((s) => ({ [key]: { ...s[key], [id]: on } })));
-
-let lastId = 0;
-/** Unique across reloads. */
-const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(lastId++).toString(36)}`;
-const now = () => new Date().toISOString();
 
 const addXp = (reason: XpEntry['reason']) =>
   useSocial.setState((s) => ({
@@ -273,84 +267,8 @@ function scheduleReply(threadId: string, message: Message) {
   ]);
 }
 
-const signInAsDemo = () => {
-  // What a person did in their own account must not show up in the demo.
-  if (useSession.getState().account) {
-    useSocial.reset();
-    usePlanStore.reset();
-    useOnboarding.reset();
-    useLive.reset();
-    useSession.reset();
-  }
-  useSession.setState({ userId: DEMO_IDS.gabriel, onboarded: true });
-  return { isDemo: true, onboarded: true };
-};
-
 export const mockServices: Services = {
-  auth: {
-    signInAsDemo: () => write(() => void signInAsDemo()),
-    // There is no backend to check the password, and it is never stored.
-    signIn: (email) =>
-      read(() => {
-        const { account, accountEmail, onboarded } = useSession.getState();
-        if (!account) return signInAsDemo();
-        if (accountEmail !== email) throw new ServiceError('not_found');
-        useSession.setState({ userId: account.id });
-        return { isDemo: false, onboarded };
-      }),
-    signInWithProvider: () => read(signInAsDemo),
-    signUp: ({ name, email }) =>
-      read(() => {
-        const id = newId('u');
-        const account: User = {
-          id,
-          name,
-          age: 30,
-          headline: '',
-          bio: '',
-          city: 'rj',
-          neighborhood: 'Barra da Tijuca',
-          sports: ['run'],
-          level: 'beginner',
-          times: ['evening'],
-          xp: 0,
-          isPro: false,
-          connectionIds: [],
-          connectionsCount: 0,
-          followingIds: [],
-          stats: { workouts: 0, km: 0, hours: 0, races: 0 },
-          records: [],
-          resume: [],
-          medalIds: [],
-          recommendations: [],
-        };
-        // A new person must not inherit what the previous one did.
-        useSocial.reset();
-        usePlanStore.reset();
-        usePlanStore.setState({ since: now() });
-        useOnboarding.reset();
-        useLive.reset();
-        useSession.setState({
-          userId: id,
-          onboarded: false,
-          account,
-          accountEmail: email,
-          profile: {},
-        });
-      }),
-    signOut: () =>
-      write(() => {
-        dropReplies();
-        useSession.setState({ userId: null });
-      }),
-    completeOnboarding: () =>
-      write(() => {
-        const { me } = world();
-        const headline = me.headline || `${sports[me.sports[0]].name} · ${me.neighborhood}`;
-        useSession.setState((s) => ({ onboarded: true, profile: { ...s.profile, headline } }));
-        useOnboarding.reset();
-      }),
-  },
+  auth: createAuth({ onSignOut: dropReplies }),
 
   user: {
     me: () => read(() => world().viewUser(world().me)),
@@ -423,6 +341,7 @@ export const mockServices: Services = {
         })),
       ),
     setSaved: (id, on) => setFlag('savedPosts', id, on),
+    // PENDENTE(backend): Moderação: denúncias, bloqueio e fila de revisão.
     hide: (id) => setFlag('hiddenPosts', id, true),
     mute: (userId, on) => setFlag('muted', userId, on),
     muted: () =>
@@ -599,6 +518,7 @@ export const mockServices: Services = {
         const rank = (u: string) => (u === me.id ? 0 : me.connectionIds.includes(u) ? 1 : 2);
         return [...event(id).goingIds].sort((a, b) => rank(a) - rank(b)).map(user);
       }),
+    // PENDENTE(backend): Pagamento: cobrar a inscrição e reservar a vaga de verdade.
     register: (id, lotId) =>
       write(() => {
         const lot = found(
@@ -936,11 +856,13 @@ export const mockServices: Services = {
         return buildWatchWorkouts(me, new Date()).filter((w) => !imported.has(w.startedAt));
       }),
     history: (days) => read(() => healthHistory(days)),
+    // PENDENTE(backend): Saúde: ler sono, HRV e FC de Apple Saúde, Health Connect, Garmin, Whoop e Oura.
     simulateRecovery: (recovery) => write(() => usePlanStore.setState({ recovery })),
   },
 
   pro: {
     isPro: () => read(() => usePlanStore.getState().isPro),
+    // PENDENTE(backend): Pagamento: assinatura pelas lojas (RevenueCat ou IAP), com recibo conferido no servidor.
     setPro: (isPro) => write(() => usePlanStore.setState({ isPro })),
     claimPaywall: (trigger) => write(() => claimPaywall(trigger)),
     claimDuePaywall: (triggers) =>

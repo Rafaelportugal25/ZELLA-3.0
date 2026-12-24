@@ -38,9 +38,11 @@ export function MiniBars({
             <Grow
               height={Math.max(6, (value / top) * height)}
               style={{
+                width: 6,
+                alignSelf: 'center',
                 borderRadius: radius.pill,
                 backgroundColor:
-                  i === active ? colors.blue : value > 0 ? colors.muted : colors.track,
+                  i === active ? colors.blue : value > 0 ? colors.compare : colors.track,
               }}
             />
           </View>

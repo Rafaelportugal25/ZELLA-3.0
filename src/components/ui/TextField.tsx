@@ -27,6 +27,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'secureTe
   suffix?: string;
   /** Leaves the label to screen readers only, when something above already says it. */
   hideLabel?: boolean;
+  /** Label inside the field: it moves up when there is text. For the account forms. */
+  floating?: boolean;
   /** Red border without a message of its own. */
   invalid?: boolean;
   inputStyle?: StyleProp<TextStyle>;
@@ -40,6 +42,7 @@ export function TextField({
   suffix,
   onClear,
   hideLabel = false,
+  floating = false,
   invalid = Boolean(error),
   inputStyle,
   multiline = false,
@@ -50,11 +53,12 @@ export function TextField({
   const { colors, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
+  const isUp = focused || Boolean(input.value);
   const Toggle = visible ? EyeOff : Eye;
 
   return (
     <View style={styles.root}>
-      {hideLabel ? null : (
+      {hideLabel || floating ? null : (
         <Text variant="headline" style={styles.label}>
           {label}
         </Text>
@@ -63,13 +67,34 @@ export function TextField({
         style={[
           styles.field,
           multiline ? styles.tall : null,
+          floating ? styles.floating : null,
           {
-            backgroundColor: colors.surface,
-            borderColor: invalid ? colors.danger : focused ? colors.blue : colors.line,
+            backgroundColor: floating ? colors.surface2 : colors.surface,
+            borderColor: invalid
+              ? colors.danger
+              : focused
+                ? colors.blue
+                : floating
+                  ? 'transparent'
+                  : colors.line,
           },
         ]}
       >
         {Icon ? <Icon size={20} color={colors.muted} strokeWidth={1.75} /> : null}
+        {floating ? (
+          <Text
+            aria-hidden
+            color="muted"
+            maxFontSizeMultiplier={1.2}
+            style={[
+              styles.inner,
+              { left: Icon ? 48 : space.lg },
+              isUp ? styles.innerUp : styles.innerDown,
+            ]}
+          >
+            {label}
+          </Text>
+        ) : null}
         <TextInput
           accessibilityLabel={label}
           aria-invalid={invalid}
@@ -77,6 +102,7 @@ export function TextField({
           keyboardAppearance={isDark ? 'dark' : 'light'}
           selectionColor={colors.blue}
           {...input}
+          placeholder={floating && !isUp ? undefined : input.placeholder}
           multiline={multiline}
           secureTextEntry={secure && !visible}
           onFocus={(event) => {
@@ -91,6 +117,7 @@ export function TextField({
             typography.body,
             styles.input,
             multiline ? styles.multiline : null,
+            floating ? styles.lowered : null,
             { color: colors.ink },
             inputStyle,
           ]}
@@ -145,6 +172,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tall: { height: 116 },
+  floating: { height: 60 },
+  inner: { position: 'absolute', pointerEvents: 'none' },
+  innerUp: { top: 9, fontSize: 12, lineHeight: 16 },
+  innerDown: { top: 17, fontSize: 16, lineHeight: 22 },
+  lowered: { paddingTop: 18 },
   suffix: { paddingRight: space.lg },
   // Here the line height matters, and there is no centering to break.
   multiline: { paddingVertical: space.md, lineHeight: 22, textAlignVertical: 'top' },

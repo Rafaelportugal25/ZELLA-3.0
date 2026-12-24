@@ -158,7 +158,7 @@ function Row({ id, name, text, on, labels, onToggle }: RowProps) {
       </View>
       <Button
         size="sm"
-        variant={on ? 'secondary' : 'secondary'}
+        variant="secondary"
         label={labels[on ? 1 : 0]}
         style={styles.button}
         testID={`toggle-${id}`}
@@ -182,7 +182,7 @@ function Celebration({ name }: { name: string }) {
       <Confetti />
       <Animated.View entering={FadeIn.duration(300)} style={styles.doneText} testID="celebration">
         <Logo size={72} />
-        <Text variant="title" align="center">
+        <Text variant="display" align="center">
           {copy.onboarding.done.title(name)}
         </Text>
         <Text color="muted">{copy.onboarding.done.text}</Text>

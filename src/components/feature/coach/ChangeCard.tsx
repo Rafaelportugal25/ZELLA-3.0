@@ -101,6 +101,15 @@ export function ChangeRows({ change }: { change: PlanChange }) {
   const { minutes, days } = change;
   return (
     <>
+      <View style={styles.columns}>
+        <Text variant="label" color="subtle" style={styles.flex}>
+          {t.before}
+        </Text>
+        <View style={styles.arrow} />
+        <Text variant="label" color="subtle" style={styles.flex}>
+          {t.after}
+        </Text>
+      </View>
       {days.slice(0, MAX_ROWS).map(({ date, before, after }) => (
         <View
           key={date}
@@ -111,12 +120,15 @@ export function ChangeRows({ change }: { change: PlanChange }) {
           <Text variant="callout" color="muted">
             {formatDay(date)}
           </Text>
-          <Text color="muted" style={[styles.small, styles.old]}>
-            {shortLine(before)}
-          </Text>
-          <Text variant="headline" style={styles.small}>
-            {shortLine(after)}
-          </Text>
+          <View style={styles.columns}>
+            <Text color="muted" style={[styles.small, styles.flex]}>
+              {shortLine(before)}
+            </Text>
+            <ArrowRight size={16} color={colors.muted} strokeWidth={2} />
+            <Text variant="headline" style={[styles.small, styles.flex]}>
+              {shortLine(after)}
+            </Text>
+          </View>
         </View>
       ))}
       {days.length > MAX_ROWS ? (
@@ -145,9 +157,10 @@ export function ChangeRows({ change }: { change: PlanChange }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { gap: space.md, alignSelf: 'stretch' },
+  arrow: { width: 16 },
   row: { gap: 2, borderTopWidth: 1, paddingTop: space.md },
   small: { fontSize: 14, lineHeight: 20 },
-  old: { textDecorationLine: 'line-through' },
+  columns: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   load: {
     flexDirection: 'row',
     alignItems: 'center',

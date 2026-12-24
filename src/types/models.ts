@@ -251,6 +251,7 @@ export const CoachIntent = z.enum([
   'rest',
   'harder',
   'lighter',
+  'short',
   'race',
   'advice',
   'unknown',

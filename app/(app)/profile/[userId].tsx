@@ -72,9 +72,11 @@ function Profile({ user, initial }: { user: UserView; initial: Tab }) {
     <Screen
       name="profile"
       header={{
+        onPhoto: true,
         onBack: goBack,
         actions: user.isMe ? (
           <IconButton
+            variant="onPhoto"
             icon={Settings}
             label={t.settings}
             testID="profile-settings"

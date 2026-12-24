@@ -36,7 +36,7 @@ export function LastWorkouts({ userId }: { userId: string }) {
       </Text>
       {activities.data.slice(0, count).map((activity) => {
         const { id, sport, title, startedAt, durationSec } = activity;
-        const { icon: Icon, color } = sports[sport];
+        const { icon: Icon } = sports[sport];
         const details = [
           formatDay(startedAt),
           distanceText(activity, units),
@@ -49,7 +49,7 @@ export function LastWorkouts({ userId }: { userId: string }) {
             accessibilityLabel={`${title}. ${details.join(', ')}`}
             onPress={() => router.push(`/activity/${id}`)}
           >
-            <Icon size={24} color={color} strokeWidth={1.75} />
+            <Icon size={24} color={colors.ink} strokeWidth={1.75} />
             <View style={styles.text}>
               <Text variant="headline" numberOfLines={1}>
                 {title}

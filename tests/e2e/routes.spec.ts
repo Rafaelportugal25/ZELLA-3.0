@@ -15,3 +15,14 @@ for (const { path, screen } of routes) {
     await expect(page.getByTestId(`screen-${screen}`)).toBeVisible();
   });
 }
+
+for (const { path, screen } of routes) {
+  test(`${path} has at most one main action`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByTestId(`screen-${screen}`)).toBeVisible();
+    // The content arrives after the simulated network.
+    await page.waitForTimeout(1200);
+    const main = page.locator('[data-testid^="cta-primary"]:visible');
+    expect(await main.count()).toBeLessThanOrEqual(1);
+  });
+}

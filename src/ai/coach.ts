@@ -115,6 +115,7 @@ const INTENTS: [CoachIntent, RegExp][] = [
     /\b(descans(o|ar|e)|folga|de folga|dia livre|(nao (posso|consigo|vou|da para)) treinar|viaj\w*)\b/,
   ],
   ['harder', /\b(mais (fort\w*|intens\w*|pesad\w*|puxad\w*|dificil)|intensific\w*)\b/],
+  ['short', /\b\d{2,3} ?min(utos)?\b/],
   ['lighter', /\b(mais (lev\w*|tranquil\w*|facil)|alivi\w*|diminu\w*|menos intens\w*)\b/],
 ];
 
@@ -413,6 +414,34 @@ function lighter(ctx: CoachContext, text: string): Answer {
   return { text: `Proposta: ${name} mais leve.`, change: draft.change() };
 }
 
+/** "Hoje só tenho 30 min": the same session, in the time there is. */
+function short(ctx: CoachContext, text: string): Answer {
+  const draft = new Draft(ctx);
+  const date = daysIn(text, ctx.now)[0] ?? ctx.now;
+  const stop = blocked(date, ctx, draft);
+  if (stop) return stop;
+  const i = draft.indexOf(date);
+  const name = nameOf(date, ctx.now);
+  const workout = draft.workouts[i];
+  const asked = Number(/(\d{2,3}) ?min/.exec(text)?.[1] ?? 30);
+  const minutes = Math.min(MAX_HARD_MINUTES, Math.max(20, asked));
+  if (!workout)
+    return say(`${capital(name)} é descanso no plano. Se quiser se mexer, caminhe leve.`);
+  if (minutesOf(workout) <= minutes) {
+    return say(`O treino de ${name} já cabe em ${minutes} min. Pode ir.`);
+  }
+  const kind = kindOf(workout);
+  const next = session(workout.sport, kind === 'long' ? 'easy' : kind, {
+    why: 'Você pediu um treino que coubesse no seu tempo.',
+    minutes,
+  });
+  draft.workouts[i] = { ...next, zone: workout.zone };
+  return {
+    text: `Proposta: ${name} em ${minutesOf(next)} min, com o mesmo objetivo.`,
+    change: draft.change(),
+  };
+}
+
 function swap(ctx: CoachContext, text: string): Answer {
   const draft = new Draft(ctx);
   const named = daysIn(text, ctx.now);
@@ -508,6 +537,7 @@ const ANSWERS: Record<CoachIntent, (ctx: CoachContext, text: string) => Answer> 
   rest,
   harder,
   lighter,
+  short,
   swap,
   race,
   emergency: () =>
@@ -523,6 +553,7 @@ const ANSWERS: Record<CoachIntent, (ctx: CoachContext, text: string) => Answer> 
 };
 
 /** Answers one message. Same message and same plan, same answer. */
+// PENDENTE(backend): IA: mover o Coach para o servidor, com um modelo de linguagem e as mesmas travas de segurança.
 export function coachReply(message: string, ctx: CoachContext): CoachReply {
   const intent = intentOf(message, ctx.now);
   const { text, change } = ANSWERS[intent](ctx, plain(message));

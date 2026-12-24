@@ -149,14 +149,15 @@ function Trends({ data }: { data: AdvancedInsights }) {
 }
 
 function Evolution({ data }: { data: AdvancedInsights }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.trend}>
       {data.sports.map(({ sport, hours, previous }) => {
-        const { icon: Icon, name, color } = sports[sport];
+        const { icon: Icon, name } = sports[sport];
         const change = Number((hours - previous).toFixed(1));
         return (
           <View key={sport} style={styles.sport}>
-            <Icon size={20} color={color} strokeWidth={1.75} />
+            <Icon size={20} color={colors.ink} strokeWidth={1.75} />
             <Text numberOfLines={1} style={styles.flex}>
               {name}
             </Text>

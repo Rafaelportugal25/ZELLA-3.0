@@ -111,7 +111,8 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
 
 function WorkoutRow({ workout, onPress }: { workout: NewActivity; onPress: () => void }) {
   const units = useUnits();
-  const { icon: Icon, name, color } = sports[workout.sport];
+  const { colors } = useTheme();
+  const { icon: Icon, name } = sports[workout.sport];
   return (
     <Card
       onPress={onPress}
@@ -119,7 +120,7 @@ function WorkoutRow({ workout, onPress }: { workout: NewActivity; onPress: () =>
       testID="watch-workout"
       style={styles.row}
     >
-      <Icon size={24} color={color} strokeWidth={1.75} />
+      <Icon size={24} color={colors.ink} strokeWidth={1.75} />
       <View style={styles.text}>
         <Text variant="headline">{workout.title}</Text>
         <Text variant="callout" color="muted">

@@ -1,3 +1,5 @@
+import { avatarPicks } from './photo-picks';
+import { photoSeed } from './photos';
 import { DEMO_IDS } from '@/config/routes';
 import { at } from '@/lib/dates';
 import { createRandom } from '@/lib/random';
@@ -327,6 +329,7 @@ export function buildUsers(now: Date): User[] {
     return {
       ...person,
       isPro: Boolean(isPro),
+      photo: person.id in avatarPicks ? photoSeed(avatarPicks[person.id]) : undefined,
       goal:
         person.id === DEMO_IDS.gabriel
           ? { kind: 'race' as const, eventId: DEMO_IDS.goalEvent }

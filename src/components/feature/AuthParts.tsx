@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text, useSheet } from '@/components/ui';
+import { BrandMark, Button, GoogleMark, Text, useSheet } from '@/components/ui';
 import { copy } from '@/lib/copy';
 import { useSession } from '@/store/session';
 import { space, useTheme } from '@/theme';
@@ -48,7 +48,7 @@ export function LegalText({ kind }: { kind: 'terms' | 'privacy' }) {
   );
 }
 
-/** "ou", then the simulated Apple and Google buttons. No brand logos (APP.md, 16). */
+/** "ou", then the simulated Apple and Google buttons. */
 export function ProviderButtons({
   onPress,
   disabled,
@@ -72,6 +72,7 @@ export function ProviderButtons({
           key={provider}
           full
           variant="secondary"
+          mark={provider === 'apple' ? <BrandMark brand="apple" size={18} /> : <GoogleMark />}
           label={t[provider]}
           disabled={disabled}
           testID={`auth-${provider}`}

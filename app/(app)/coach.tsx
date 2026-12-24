@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Trash2 } from 'lucide-react-native';
+import { CalendarSync, Flag, Moon, Timer, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
@@ -9,7 +9,16 @@ import { ChangeCard } from '@/components/feature/coach/ChangeCard';
 import { CoachPreview } from '@/components/feature/coach/CoachPreview';
 import { useConfirm } from '@/components/feature/create/use-leave-guard';
 import { LoadError } from '@/components/feature/LoadError';
-import { Chip, IconButton, Screen, SendField, Skeleton, Text, useToast } from '@/components/ui';
+import {
+  Chip,
+  IconButton,
+  QuickGrid,
+  Screen,
+  SendField,
+  Skeleton,
+  Text,
+  useToast,
+} from '@/components/ui';
 import {
   useAskCoach,
   useClearCoach,
@@ -29,6 +38,8 @@ export default function CoachScreen() {
   const confirm = useConfirm();
   const { showToast } = useToast();
   const { draft } = useLocalSearchParams<{ draft?: string }>();
+  /** Text a mission started for the person to finish. */
+  const [started, setStarted] = useState({ text: draft, count: 0 });
   const me = useMe();
   const overview = usePlanOverview();
   const messages = useCoachMessages();
@@ -76,7 +87,11 @@ export default function CoachScreen() {
       scrollRef={scroller}
       onContentSizeChange={isReady ? follow : undefined}
       contentStyle={styles.page}
-      footer={isReady ? <Composer draft={draft} isBusy={steps !== null} onAsk={ask} /> : undefined}
+      footer={
+        isReady ? (
+          <Composer key={started.count} draft={started.text} isBusy={steps !== null} onAsk={ask} />
+        ) : undefined
+      }
     >
       {failed ? (
         <LoadError
@@ -89,6 +104,12 @@ export default function CoachScreen() {
       ) : isReady ? (
         <>
           <CoachBubble text={t.hello} />
+          {messages.data.length === 0 && !steps ? (
+            <Missions
+              onAsk={(text) => void ask(text).catch(() => showToast(copy.common.error, 'error'))}
+              onDraft={(text) => setStarted((now) => ({ text, count: now.count + 1 }))}
+            />
+          ) : null}
           {messages.data.map(({ id, isMine, text, change, status }) => (
             <CoachBubble key={id} text={text} isMine={isMine}>
               {change && status ? (
@@ -107,6 +128,33 @@ export default function CoachScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+interface MissionsProps {
+  onAsk: (text: string) => void;
+  onDraft: (text: string) => void;
+}
+
+/** What people ask most. Some go at once, others leave the message started. */
+function Missions({ onAsk, onDraft }: MissionsProps) {
+  const { week, short, tired, race } = t.mission;
+  return (
+    <View style={styles.missions}>
+      <Text variant="label" color="subtle" accessibilityRole="header">
+        {t.missions}
+      </Text>
+      <QuickGrid
+        id="mission"
+        featured="week"
+        items={[
+          { id: 'week', icon: CalendarSync, ...week, onPress: () => onDraft(week.draft) },
+          { id: 'short', icon: Timer, ...short, onPress: () => onAsk(short.ask) },
+          { id: 'tired', icon: Moon, ...tired, onPress: () => onAsk(COACH_EXAMPLES[0]) },
+          { id: 'race', icon: Flag, ...race, onPress: () => onDraft(race.draft) },
+        ]}
+      />
+    </View>
   );
 }
 
@@ -176,6 +224,7 @@ function Composer({ draft = '', isBusy, onAsk }: ComposerProps) {
 
 const styles = StyleSheet.create({
   page: { gap: space.lg, paddingTop: layout.headerHeight + space.lg },
+  missions: { gap: space.md, paddingTop: space.md },
   composer: { gap: space.md },
   chips: { marginHorizontal: -layout.gutter, flexGrow: 0 },
   chipRow: { paddingHorizontal: layout.gutter, gap: space.sm },

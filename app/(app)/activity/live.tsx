@@ -14,7 +14,16 @@ import Animated, {
 
 import { SportPicker } from '@/components/feature/create/SportPicker';
 import { useConfirm } from '@/components/feature/create/use-leave-guard';
-import { Card, IconAction, Screen, Text, useFrameSize, useToast } from '@/components/ui';
+import {
+  Card,
+  IconAction,
+  MetricTile,
+  Photo,
+  Screen,
+  Text,
+  useFrameSize,
+  useToast,
+} from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useMe } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
@@ -24,9 +33,10 @@ import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { formatDuration, formatNumber, paceIn, toUnits } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { heroSeed } from '@/lib/photos';
 import { liveStats, type LiveStats } from '@/lib/live';
 import { elapsedMs, live, useLive } from '@/store/live';
-import { fonts, gradients, space, useTheme } from '@/theme';
+import { fonts, gradients, space, ThemeScope, useTheme } from '@/theme';
 import { SportId } from '@/types/models';
 
 const t = copy.live;
@@ -42,12 +52,21 @@ function useNow(running: boolean) {
   return now;
 }
 
+/** Always dark: it is read at arm's length, over a photo. */
 export default function ActivityLiveScreen() {
+  return (
+    <ThemeScope scheme="dark">
+      <Live />
+    </ThemeScope>
+  );
+}
+
+function Live() {
   const router = useAppRouter();
   const goBack = useGoBack();
   const confirm = useConfirm();
   const { showToast } = useToast();
-  const { isDark } = useTheme();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ sport?: string; title?: string }>();
   const me = useMe().data;
   const session = useLive((s) => s.session);
@@ -82,10 +101,18 @@ export default function ActivityLiveScreen() {
   return (
     <Screen
       name="activity-live"
-      header={{ title: t.title, onBack: leave }}
+      header={{ title: t.title, onBack: leave, onPhoto: true }}
       contentStyle={styles.page}
       background={
-        isDark ? <LinearGradient colors={gradients.blue} style={styles.background} /> : null
+        <View style={[styles.flex, { backgroundColor: colors.bg }]}>
+          <View style={styles.photo}>
+            <Photo key={sport} seed={heroSeed(sport)} />
+          </View>
+          <LinearGradient
+            colors={gradients.heroTone}
+            style={[StyleSheet.absoluteFill, styles.tone]}
+          />
+        </View>
       }
     >
       <View style={styles.top}>
@@ -173,7 +200,7 @@ function Status({ sport, running }: { sport: SportId; running: boolean }) {
     <View style={styles.status} testID="live-status">
       <Icon size={20} color={colors.ink} strokeWidth={1.75} />
       <Text variant="headline">{name}</Text>
-      <View style={[styles.dot, { backgroundColor: running ? colors.danger : colors.muted }]} />
+      <View style={[styles.dot, { backgroundColor: running ? colors.blue : colors.muted }]} />
       <Text variant="headline" color="muted">
         {running ? t.recording : t.paused}
       </Text>
@@ -187,7 +214,7 @@ function Clock({ sec, dim }: { sec: number; dim: boolean }) {
   const text = sec >= 3600 ? formatDuration(sec) : formatDuration(sec).padStart(5, '0');
   const size = Math.round(
     (Math.min(width, 430) - 40) /
-      [...text].reduce((sum, char) => sum + (char === ':' ? 0.3 : 0.54), 0),
+      [...text].reduce((sum, char) => sum + (char === ':' ? 0.34 : 0.62), 0),
   );
   return (
     <Text
@@ -226,7 +253,7 @@ function Readings({
     <View style={styles.readings}>
       {distanceKm === undefined || !paceSec ? null : (
         <View style={styles.pair}>
-          <Reading
+          <MetricTile
             label={copy.metrics.distance}
             value={
               isSwim ? formatNumber(distanceKm * 1000) : formatNumber(toUnits(distanceKm, units), 2)
@@ -235,13 +262,13 @@ function Readings({
             testID="live-distance"
           />
           {metrics.includes('speed') ? (
-            <Reading
+            <MetricTile
               label={t.speed}
               value={running ? formatNumber(3600 / paceIn(paceSec, units), 1) : '–'}
               unit={`${units}/h`}
             />
           ) : (
-            <Reading
+            <MetricTile
               label={t.pace}
               value={running ? formatDuration(isSwim ? paceSec / 10 : paceIn(paceSec, units)) : '–'}
               unit={isSwim ? '/100 m' : `/${units}`}
@@ -265,32 +292,6 @@ function Readings({
         </Text>
       </Card>
     </View>
-  );
-}
-
-function Reading({
-  label,
-  value,
-  unit,
-  testID,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-  testID?: string;
-}) {
-  return (
-    <Card style={styles.flex}>
-      <Text variant="callout" color="muted">
-        {label}
-      </Text>
-      <Text variant="metric" numberOfLines={1} testID={testID}>
-        {value}{' '}
-        <Text variant="callout" color="muted">
-          {unit}
-        </Text>
-      </Text>
-    </Card>
   );
 }
 
@@ -319,7 +320,7 @@ function Pulse({ hr, running }: { hr: number; running: boolean }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <Animated.View style={style}>
-      <Heart size={28} color={colors.danger} fill={colors.danger} />
+      <Heart size={28} color={colors.blueText} fill={colors.blueText} />
     </Animated.View>
   );
 }
@@ -327,7 +328,8 @@ function Pulse({ hr, running }: { hr: number; running: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { justifyContent: 'space-between', gap: space.xl },
-  background: { flex: 1 },
+  photo: { ...StyleSheet.absoluteFill, opacity: 0.2 },
+  tone: { opacity: 0.6 },
   top: { gap: space.xl, paddingTop: space.lg },
   status: {
     flexDirection: 'row',

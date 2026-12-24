@@ -1,10 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import {
   CalendarSync,
   ChartLine,
   Check,
-  Crown,
   MessageCircle,
   Minus,
   UsersRound,
@@ -21,6 +19,9 @@ import {
   Card,
   Confetti,
   OptionCard,
+  Photo,
+  PhotoCredit,
+  PhotoShade,
   ProBadge,
   Screen,
   Text,
@@ -28,13 +29,14 @@ import {
   useToast,
 } from '@/components/ui';
 import { PRO_PRICING } from '@/config/pro';
+import { photoSeed } from '@/data/photos';
 import { useIsPro, useSetPro } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { layout, radius, space, ThemeScope, useTheme } from '@/theme';
 
 const t = copy.pro;
 type Cycle = keyof typeof t.cycles;
@@ -79,7 +81,7 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
   return (
     <Screen
       name="pro"
-      header={{ onBack: goBack }}
+      header={{ onBack: goBack, onPhoto: true }}
       contentStyle={styles.page}
       footer={
         <Button
@@ -142,36 +144,29 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
 function Hero({ title, text }: { title: string; text: string }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const seed = photoSeed('hero-cycling');
   return (
     <ThemeScope scheme="dark">
       <View style={[styles.hero, { paddingTop: insets.top + layout.headerHeight }]}>
-        <LinearGradient
-          colors={gradients.blue}
-          locations={[0, 0.7, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1.15 }}
-          style={StyleSheet.absoluteFill}
-        />
-
-        <View style={styles.crown}>
-          <LinearGradient
-            colors={gradients.blue}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          {/* On the web, only a view is drawn over the gradient. */}
-          <View>
-            <Crown size={28} color={colors.onBlue} strokeWidth={2} />
-          </View>
+        <Photo seed={seed} />
+        <PhotoShade tone />
+        <View style={styles.credit}>
+          <PhotoCredit seed={seed} />
         </View>
-        <Text variant="label">{t.name}</Text>
-        <Text variant="title" accessibilityRole="header" style={styles.title}>
+        <Text variant="serif" accessibilityRole="header">
           {title}
         </Text>
-        <Text variant="headline" testID="pro-reason" style={styles.reason}>
-          {text}
-        </Text>
+        <View
+          style={[styles.glass, { backgroundColor: colors.glass, borderColor: colors.glassLine }]}
+        >
+          <View style={styles.name}>
+            <Text variant="label" style={styles.flex}>
+              {t.name}
+            </Text>
+            <ProBadge />
+          </View>
+          <Text testID="pro-reason">{text}</Text>
+        </View>
       </View>
     </ThemeScope>
   );
@@ -318,7 +313,7 @@ function Active({ isNew }: { isNew: boolean }) {
   return (
     <Screen
       name="pro"
-      header={{ onBack: goBack }}
+      header={{ onBack: goBack, onPhoto: true }}
       contentStyle={styles.page}
       footer={
         <View style={styles.group}>
@@ -381,25 +376,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { gap: space.xxl, paddingTop: 0 },
   hero: {
+    minHeight: 460,
+    justifyContent: 'flex-end',
     marginHorizontal: -layout.gutter,
     paddingHorizontal: layout.gutter,
-    paddingBottom: space.xxl,
-    gap: space.sm,
+    paddingBottom: space.xl,
+    gap: space.lg,
     overflow: 'hidden',
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
   },
-  crown: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    marginBottom: space.sm,
-  },
-  title: { fontSize: 36, lineHeight: 41 },
-  reason: { maxWidth: 300 },
+  credit: { position: 'absolute', right: space.md, top: '46%' },
+  glass: { gap: space.sm, padding: space.lg, borderRadius: radius.lg, borderWidth: 1 },
+  name: { flexDirection: 'row', alignItems: 'center' },
   confetti: { position: 'absolute', alignSelf: 'center', top: '45%' },
   benefits: { gap: space.lg },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

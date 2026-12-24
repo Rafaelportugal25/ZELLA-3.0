@@ -40,9 +40,9 @@ interface Look {
 
 function lookOf(post: PostView, units: Units): Look {
   if (post.type === 'workout' && post.activity) {
-    const { sport, durationSec, id } = post.activity;
+    const { sport, durationSec, id, photos } = post.activity;
     return {
-      art: <Photo sport={sport} seed={id} thumb />,
+      art: <Photo sport={sport} seed={photos?.[0] ?? id} thumb />,
       icon: sports[sport].icon,
       label: distanceText(post.activity, units) ?? formatDuration(durationSec),
     };

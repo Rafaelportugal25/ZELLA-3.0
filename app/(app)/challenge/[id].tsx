@@ -99,6 +99,7 @@ function Challenge({
   onCelebrate: () => void;
 }) {
   const goBack = useGoBack('/communities');
+  const { colors } = useTheme();
   const confirm = useConfirm();
   const { showToast } = useToast();
   const { mutateAsync: join } = useJoinChallenge();
@@ -136,22 +137,24 @@ function Challenge({
         {joined ? (
           <>
             <View
-              style={styles.amount}
               accessible
               accessibilityLabel={t.progress(amountNumber(myProgress), amountText(goal, unit))}
               testID="challenge-progress"
+              style={styles.amount}
             >
-              <Text variant="metricXl">{amountNumber(myProgress)}</Text>
-              <Text variant="metric" color="muted" style={styles.flex}>
-                / {amountNumber(goal)} {unitText(goal, unit)}
+              <Text variant="metricXl" style={styles.percent}>
+                {percentText(myProgress, goal).replace('%', '')}
+                <Text variant="metricXl" color="subtle" style={styles.percent}>
+                  %
+                </Text>
               </Text>
-              <Text variant="metric">{percentText(myProgress, goal)}</Text>
+              <View style={[styles.pill, { backgroundColor: colors.track }]}>
+                <Text variant="mono">
+                  {amountNumber(myProgress)} / {amountNumber(goal)} {unitText(goal, unit)}
+                </Text>
+              </View>
             </View>
-            <ProgressBar
-              value={Math.min(1, myProgress / goal)}
-              color={isDone ? 'blue' : 'blue'}
-              label={t.mine}
-            />
+            <ProgressBar value={Math.min(1, myProgress / goal)} label={t.mine} />
             <Text color={isDone ? 'blueText' : 'ink'}>{paceText(challenge)}</Text>
           </>
         ) : null}
@@ -338,10 +341,22 @@ function Achievement({ challenge, onClose }: { challenge: ChallengeView; onClose
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   page: { gap: space.lg },
   hero: { gap: space.sm },
-  amount: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  amount: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingTop: space.md,
+  },
+  percent: { fontSize: 88, lineHeight: 88 },
+  pill: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    marginBottom: space.md,
+  },
   footer: { gap: space.sm },
   achievement: { gap: space.xxl, justifyContent: 'center' },
   success: { alignItems: 'center', gap: space.md },

@@ -23,6 +23,8 @@ export interface HeaderProps {
   leading?: ReactNode;
   /** Shows the back button. */
   onBack?: () => void;
+  /** The top of the screen is a photo, so the back button is glass. */
+  onPhoto?: boolean;
   /** IconButtons on the right. */
   actions?: ReactNode;
 }
@@ -35,6 +37,7 @@ export function Header({
   center,
   leading,
   onBack,
+  onPhoto = false,
   actions,
   scrollY,
 }: HeaderProps & { scrollY: SharedValue<number> }) {
@@ -63,6 +66,7 @@ export function Header({
       <View style={styles.row}>
         {onBack ? (
           <IconButton
+            variant={onPhoto ? 'onPhoto' : 'plain'}
             icon={ChevronLeft}
             label={copy.common.back}
             onPress={onBack}

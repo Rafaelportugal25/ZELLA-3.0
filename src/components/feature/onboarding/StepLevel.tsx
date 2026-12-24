@@ -1,7 +1,7 @@
-import { Flag, Rocket, Sprout, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { OptionCard } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { useOnboarding } from '@/store/onboarding';
@@ -11,10 +11,10 @@ import type { Level } from '@/types/models';
 import { StepLayout, useNextStep } from './StepLayout';
 
 const t = copy.onboarding.level;
-const options: [Level, LucideIcon][] = [
-  ['beginner', Sprout],
-  ['intermediate', Flag],
-  ['advanced', Rocket],
+const options: [level: Level, photo: string][] = [
+  ['beginner', 'run-05'],
+  ['intermediate', 'run-03'],
+  ['advanced', 'run-13'],
 ];
 
 export function StepLevel() {
@@ -33,11 +33,11 @@ export function StepLevel() {
       }}
     >
       <View role="radiogroup" aria-label={t.title} style={styles.list}>
-        {options.map(([value, icon]) => (
+        {options.map(([value, photo]) => (
           <OptionCard
             key={value}
             {...t.options[value]}
-            icon={icon}
+            photo={photoSeed(photo)}
             selected={level === value}
             testID={`level-${value}`}
             onPress={() => useOnboarding.setState({ level: value })}

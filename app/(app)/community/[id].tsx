@@ -104,11 +104,13 @@ function Community({ community }: { community: CommunityView }) {
     <ListScreen
       name="community"
       header={{
+        onPhoto: true,
         onBack: goBack,
         actions: (
           <>
             {chat ? (
               <IconButton
+                variant="onPhoto"
                 icon={MessageCircle}
                 label={t.chat}
                 badge={chat.unread}
@@ -116,7 +118,13 @@ function Community({ community }: { community: CommunityView }) {
                 onPress={() => router.push(`/messages/${chat.id}`)}
               />
             ) : null}
-            <IconButton icon={Share2} label={t.share} testID="community-share" onPress={invite} />
+            <IconButton
+              variant="onPhoto"
+              icon={Share2}
+              label={t.share}
+              testID="community-share"
+              onPress={invite}
+            />
           </>
         ),
       }}

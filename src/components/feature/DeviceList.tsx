@@ -8,7 +8,7 @@ import {
 } from 'lucide-react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Button, Card, ProgressBar, Skeleton, Text, useToast } from '@/components/ui';
+import { BrandMark, Button, Card, ProgressBar, Skeleton, Text, useToast } from '@/components/ui';
 import { FEATURE_STRAVA_IMPORT } from '@/config/flags';
 import { useConnectDevice, useDevices, useDisconnectDevice } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
@@ -20,7 +20,12 @@ import { LoadError } from './LoadError';
 
 const t = copy.devices;
 
-// Generic icons on purpose: brand logos are not ours to use.
+/** The ones with a public mark show it; the others, an icon of what they are. */
+const brands: Partial<Record<DeviceId | 'strava', 'apple' | 'garmin' | 'strava'>> = {
+  apple_health: 'apple',
+  garmin: 'garmin',
+  strava: 'strava',
+};
 const icons: Record<DeviceId, LucideIcon> = {
   apple_health: HeartPulse,
   health_connect: Smartphone,
@@ -62,6 +67,7 @@ export function DeviceList() {
             <Row
               key={id}
               icon={icons[id]}
+              brand={brands[id]}
               name={t.names[id]}
               status={
                 status === 'connected' && lastSync ? t.synced(timeAgo(lastSync)) : t.status[status]
@@ -100,7 +106,13 @@ export function DeviceList() {
           );
         })}
       {FEATURE_STRAVA_IMPORT ? null : (
-        <Row icon={Activity} name={t.names.strava} status={t.status.soon} testID="device-strava" />
+        <Row
+          icon={Activity}
+          brand="strava"
+          name={t.names.strava}
+          status={t.status.soon}
+          testID="device-strava"
+        />
       )}
     </View>
   );
@@ -108,6 +120,7 @@ export function DeviceList() {
 
 function Row({
   icon: Icon,
+  brand,
   name,
   status,
   testID,
@@ -115,6 +128,7 @@ function Row({
   children,
 }: {
   icon: LucideIcon;
+  brand?: 'apple' | 'garmin' | 'strava';
   name: string;
   status: string;
   testID: string;
@@ -125,7 +139,11 @@ function Row({
   return (
     <Card style={styles.row} testID={testID}>
       <View style={[styles.icon, { backgroundColor: colors.track }]}>
-        <Icon size={20} color={colors.ink} strokeWidth={1.75} />
+        {brand ? (
+          <BrandMark brand={brand} size={brand === 'garmin' ? 32 : 20} />
+        ) : (
+          <Icon size={20} color={colors.ink} strokeWidth={1.75} />
+        )}
       </View>
       <View style={styles.text}>
         <Text variant="headline">{name}</Text>

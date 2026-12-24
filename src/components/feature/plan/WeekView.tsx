@@ -68,7 +68,7 @@ export function WeekView({ days, isPro, onOpen }: WeekViewProps) {
                 ) : null}
               </View>
               {day.status === 'done' || day.status === 'missed' ? (
-                <Text variant="callout" color={day.status === 'done' ? 'blueText' : 'danger'}>
+                <Text variant="callout" color={day.status === 'done' ? 'blueText' : 'muted'}>
                   {status}
                 </Text>
               ) : null}

@@ -58,3 +58,4 @@ export { QuickGrid, type QuickItem } from './QuickGrid';
 export { SlotPicker, type Slot } from './SlotPicker';
 export { StatRow, type Stat } from './StatRow';
 export { PhotoShade } from './PhotoShade';
+export { BrandMark, GoogleMark } from './BrandMark';

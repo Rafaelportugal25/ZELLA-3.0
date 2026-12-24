@@ -2,14 +2,14 @@ import { Check, Pin } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, PressableScale, Text, useSheet, useToast } from '@/components/ui';
+import { Button, PhotoShade, PressableScale, Text, useSheet, useToast } from '@/components/ui';
 import { medals } from '@/data/medals';
 import { useUpdateProfile, useUserPosts } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { MAX_PINNED } from '@/lib/profile';
 import type { PostView, UserView } from '@/services';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, ThemeScope, useTheme } from '@/theme';
 import type { Medal } from '@/types/models';
 
 import { MedalArt } from './Medals';
@@ -23,7 +23,7 @@ type Item = { key: string; post: PostView } | { key: string; medal: Medal };
 export function Pinned({ user, onMedal }: { user: UserView; onMedal: () => void }) {
   const router = useAppRouter();
   const { openSheet } = useSheet();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const posts = useUserPosts(user.id).data;
   if (!posts) return null;
   const items = (user.pinned ?? []).flatMap((key): Item[] => {
@@ -65,26 +65,27 @@ export function Pinned({ user, onMedal }: { user: UserView; onMedal: () => void 
       <View style={styles.row}>
         {items.map((item) => {
           const name = 'post' in item ? postTitle(item.post) : item.medal.name;
+          const isPost = 'post' in item;
           return (
             <PressableScale
               key={item.key}
-              onPress={() => ('post' in item ? router.push(`/post/${item.post.id}`) : onMedal())}
-              accessibilityLabel={`${'post' in item ? t.post : t.medal}: ${name}`}
+              onPress={() => (isPost ? router.push(`/post/${item.post.id}`) : onMedal())}
+              accessibilityLabel={`${isPost ? t.post : t.medal}: ${name}`}
               testID={`pinned-${item.key}`}
-              style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.line }]}
+              style={[styles.item, { backgroundColor: colors.surface }]}
             >
-              <View style={styles.art}>
-                {'post' in item ? (
-                  <View style={styles.picture}>
-                    <PostPicture post={item.post} />
-                  </View>
-                ) : (
-                  <MedalArt id={item.medal.id} />
-                )}
-              </View>
-              <Text variant="callout" align="center" numberOfLines={2} style={styles.name}>
-                {name}
-              </Text>
+              {isPost ? <PostPicture post={item.post} /> : null}
+              {isPost ? <PhotoShade /> : <MedalArt id={item.medal.id} />}
+              <ThemeScope scheme={isPost ? 'dark' : isDark ? 'dark' : 'light'}>
+                <Text
+                  variant="callout"
+                  align={isPost ? 'left' : 'center'}
+                  numberOfLines={2}
+                  style={styles.name}
+                >
+                  {name}
+                </Text>
+              </ThemeScope>
             </PressableScale>
           );
         })}
@@ -200,16 +201,15 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
   item: {
     flex: 1,
+    height: 152,
     alignItems: 'center',
-    gap: space.sm,
-    paddingVertical: space.md,
-    paddingHorizontal: space.sm,
-    borderWidth: 1,
-    borderRadius: radius.lg,
+    justifyContent: 'flex-end',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    overflow: 'hidden',
   },
-  art: { height: 68, justifyContent: 'center' },
-  picture: { width: 68, height: 68, borderRadius: radius.md, overflow: 'hidden' },
-  name: { minHeight: 32, alignSelf: 'stretch' },
+  name: { alignSelf: 'stretch' },
   sheet: { gap: space.sm },
   option: {
     flexDirection: 'row',

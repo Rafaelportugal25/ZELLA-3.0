@@ -6,12 +6,13 @@ import { StyleSheet } from 'react-native';
 import { LoadError } from '@/components/feature/LoadError';
 import { Network } from '@/components/feature/people/Network';
 import { PeopleFilterSheet } from '@/components/feature/people/PeopleFilterSheet';
-import { PartnerCard, PersonCard } from '@/components/feature/people/PersonCard';
+import { PartnerCard, PersonRow } from '@/components/feature/people/PersonCard';
 import { Requests } from '@/components/feature/people/Requests';
 import {
   ChipGroup,
   EmptyState,
   IconButton,
+  ListGroup,
   Screen,
   SegmentedControl,
   Skeleton,
@@ -171,14 +172,17 @@ function Filtered({ tab, people, me, filters, onFilters, onSuggestions }: Filter
 
 function Suggestions({ people, me }: { people: UserView[]; me: User }) {
   const partner = trainingPartner(me, people);
+  const others = people.filter((user) => user.id !== partner?.user.id);
   return (
     <>
       {partner ? <PartnerCard user={partner.user} reason={partner.reason} me={me} /> : null}
-      {people
-        .filter((user) => user.id !== partner?.user.id)
-        .map((user) => (
-          <PersonCard key={user.id} user={user} me={me} />
-        ))}
+      {others.length > 0 ? (
+        <ListGroup>
+          {others.map((user) => (
+            <PersonRow key={user.id} user={user} me={me} />
+          ))}
+        </ListGroup>
+      ) : null}
     </>
   );
 }

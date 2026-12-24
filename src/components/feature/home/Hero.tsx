@@ -3,41 +3,21 @@ import { Flame } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { PhotoHero, ProBadge, StatRow, Text } from '@/components/ui';
-import { photoSeed } from '@/data/photos';
 import { useActivities, useMe, useStreak } from '@/hooks/queries';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { greetingFor } from '@/lib/day';
+import { heroSeed } from '@/lib/photos';
 import { formatDuration, formatNumber, toUnits } from '@/lib/format';
 import { radius, space, useTheme } from '@/theme';
-import type { SportId } from '@/types/models';
 
 const t = copy.day;
-
-/** The picture of the main sport of the person. The heroes come first; the rest follow the sport. */
-const HEROES: Partial<Record<SportId, string>> = {
-  run: 'hero-running',
-  cycling: 'hero-cycling',
-  triathlon: 'hero-cycling',
-  hyrox: 'sled',
-  crossfit: 'ropes-02',
-  strength: 'gym-03',
-  swim: 'swim-02',
-};
 
 export function HomeHero() {
   const me = useMe().data;
   const sport = me?.sports[0];
-  const slot = sport && HEROES[sport];
   return (
-    <PhotoHero
-      bleed
-      tone
-      height={400}
-      seed={slot ? photoSeed(slot) : 'hero'}
-      sport={sport}
-      testID="home-hero"
-    >
+    <PhotoHero bleed tone height={400} seed={heroSeed(sport)} sport={sport} testID="home-hero">
       <View style={styles.text}>
         <Greeting />
         <Today />

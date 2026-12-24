@@ -45,7 +45,7 @@ import { copy } from '@/lib/copy';
 import { eventStep, openLot, priceText } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { isServiceError, type EventView } from '@/services';
-import { fonts, gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
+import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 const t = copy.event;
 const TRIGGERS = ['goal_race'] as const;
@@ -96,10 +96,12 @@ function Event({ event }: { event: EventView }) {
     <Screen
       name="event"
       header={{
+        onPhoto: true,
         onBack: goBack,
         actions: (
           <>
             <IconButton
+              variant="onPhoto"
               icon={event.isSaved ? BookmarkCheck : Bookmark}
               label={event.isSaved ? t.unsave : t.save}
               testID="event-save"
@@ -108,7 +110,13 @@ function Event({ event }: { event: EventView }) {
                 save({ id: event.id, on: !event.isSaved }, { onError: failed });
               }}
             />
-            <IconButton icon={Share2} label={t.share} testID="event-share" onPress={shareEvent} />
+            <IconButton
+              variant="onPhoto"
+              icon={Share2}
+              label={t.share}
+              testID="event-share"
+              onPress={shareEvent}
+            />
           </>
         ),
       }}
@@ -150,7 +158,7 @@ function RaceGoal({ event }: { event: EventView }) {
     );
   return (
     <Card style={styles.status} testID="event-goal">
-      <Target size={24} color={isGoal ? colors.blueText : colors.blueText} strokeWidth={1.75} />
+      <Target size={24} color={colors.blueText} strokeWidth={1.75} />
       <View style={styles.goal}>
         <Text variant="headline">{isGoal ? t.isGoal : t.setGoal}</Text>
         <Text variant="callout" color="muted">
@@ -184,11 +192,11 @@ function Hero({ event }: { event: EventView }) {
       />
       <ThemeScope scheme="dark">
         <View style={styles.tags}>
-          {sportTags(event).map((label) => (
-            <PhotoTag key={label} label={label} />
+          {sportTags(event).map((label, i) => (
+            <PhotoTag key={label} label={label} isMain={i === 0} />
           ))}
         </View>
-        <Text accessibilityRole="header" style={styles.name} testID="event-name">
+        <Text variant="display" accessibilityRole="header" testID="event-name">
           {event.name}
         </Text>
       </ThemeScope>
@@ -367,7 +375,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  name: { fontFamily: fonts.tight, fontSize: 44, lineHeight: 45, textTransform: 'uppercase' },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   footer: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   state: { paddingHorizontal: space.lg, paddingVertical: space.lg },

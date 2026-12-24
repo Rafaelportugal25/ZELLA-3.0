@@ -11,7 +11,7 @@ import { TypingDots } from '../messages/Bubbles';
 
 const t = copy.coach;
 
-/** One side of the conversation. What the coach attaches goes below its words. */
+/** One side of the conversation. Only what the person wrote has a bubble. What the coach attaches goes below its words. */
 export function CoachBubble({
   text,
   isMine = false,
@@ -30,12 +30,10 @@ export function CoachBubble({
         testID={isMine ? 'coach-mine' : 'coach-answer'}
         style={[
           styles.bubble,
-          isMine
-            ? [styles.tailMine, { backgroundColor: colors.blue, borderColor: colors.blue }]
-            : [styles.tail, { backgroundColor: colors.surface, borderColor: colors.line }],
+          isMine ? [styles.tailMine, { backgroundColor: colors.surface2 }] : styles.plain,
         ]}
       >
-        <Text color={isMine ? 'onBlue' : 'ink'}>{text}</Text>
+        <Text>{text}</Text>
       </View>
       {children}
     </View>
@@ -52,12 +50,7 @@ export function Thinking({ steps }: { steps: string[] }) {
       accessibilityLiveRegion="polite"
       accessibilityLabel={[t.thinking, steps.at(-1)].filter(Boolean).join(' ')}
       testID="coach-thinking"
-      style={[
-        styles.bubble,
-        styles.tail,
-        styles.thinking,
-        { backgroundColor: colors.surface, borderColor: colors.line },
-      ]}
+      style={[styles.thinking]}
     >
       <View style={styles.step}>
         <Sparkles size={16} color={colors.blueText} strokeWidth={2} />
@@ -88,9 +81,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: 10,
     borderRadius: 20,
-    borderWidth: 1,
   },
-  tail: { borderBottomLeftRadius: 6 },
+  // The coach writes on the page itself.
+  plain: { maxWidth: '100%', paddingHorizontal: 0, paddingVertical: 0 },
   tailMine: { borderBottomRightRadius: 6 },
   thinking: { alignSelf: 'flex-start', gap: space.sm },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

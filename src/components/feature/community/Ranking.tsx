@@ -144,7 +144,7 @@ function Row({ row, isMine, isBest }: { row: RankedCommunity; isMine: boolean; i
           {detail}
         </Text>
       </View>
-      <Text variant="metricSm">{pointsText(pointsPerMember)}</Text>
+      <Text variant="mono">{pointsText(pointsPerMember)}</Text>
     </PressableScale>
   );
 }
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
   },
-  place: { width: 28, alignItems: 'center' },
+  place: { width: 32, alignItems: 'center' },
   title: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
   sheet: { gap: space.lg },

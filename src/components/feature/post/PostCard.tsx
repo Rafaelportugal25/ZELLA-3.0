@@ -74,7 +74,11 @@ function PostHeader({ post, onRemoved }: { post: PostView; onRemoved?: () => voi
   const isNews = post.type === 'news';
   const who = (
     <>
-      {isNews ? <Logo size={44} /> : <Avatar id={post.authorId} name={post.author.name} />}
+      {isNews ? (
+        <Logo size={36} />
+      ) : (
+        <Avatar id={post.authorId} name={post.author.name} size="post" />
+      )}
       <View style={styles.who}>
         <View style={styles.name}>
           <Text variant="headline" numberOfLines={1} style={styles.shrink}>

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { radius, space, useTheme } from '@/theme';
 
+import { Photo } from './Photo';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -10,6 +11,8 @@ interface OptionCardProps {
   title: string;
   text?: string;
   icon?: LucideIcon;
+  /** Small black and white photo in place of the icon. */
+  photo?: string;
   selected: boolean;
   onPress: () => void;
   testID?: string;
@@ -20,6 +23,7 @@ export function OptionCard({
   title,
   text,
   icon: Icon,
+  photo,
   selected,
   onPress,
   testID,
@@ -37,11 +41,15 @@ export function OptionCard({
         styles.card,
         {
           backgroundColor: selected ? colors.surface2 : colors.surface,
-          borderColor: selected ? colors.blue : colors.line,
+          borderColor: selected ? colors.blue : 'transparent',
         },
       ]}
     >
-      {Icon ? (
+      {photo ? (
+        <View style={styles.photo}>
+          <Photo seed={photo} bw />
+        </View>
+      ) : Icon ? (
         <Icon size={22} strokeWidth={1.75} color={selected ? colors.blueText : colors.muted} />
       ) : null}
       <View style={styles.body}>
@@ -76,7 +84,14 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     borderRadius: radius.lg,
-    borderWidth: 1.5,
+    borderWidth: 2,
+  },
+  photo: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    marginLeft: -space.xs,
   },
   body: { flex: 1 },
   text: { fontSize: 14, lineHeight: 20 },

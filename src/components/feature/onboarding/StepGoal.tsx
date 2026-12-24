@@ -1,17 +1,9 @@
-import {
-  Calendar,
-  CalendarCheck,
-  Flag,
-  Scale,
-  Trophy,
-  Users,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Calendar } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { OptionCard, Skeleton, Text, TextField } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { useEvents, useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { formatDay, maskDate, parseFutureDate } from '@/lib/dates';
@@ -23,13 +15,13 @@ import { LoadError } from '../LoadError';
 import { StepLayout, useNextStep } from './StepLayout';
 
 const t = copy.onboarding.goal;
-const options: [GoalKind, LucideIcon][] = [
-  ['faster_stronger', Zap],
-  ['race', Flag],
-  ['consistency', CalendarCheck],
-  ['lose_weight', Scale],
-  ['compete', Trophy],
-  ['meet_people', Users],
+const options: [kind: GoalKind, photo: string][] = [
+  ['faster_stronger', 'barbell-02'],
+  ['race', 'run-02'],
+  ['consistency', 'yoga-02'],
+  ['lose_weight', 'box-jump'],
+  ['compete', 'run-06'],
+  ['meet_people', 'yoga-03'],
 ];
 
 const setGoal = (goal: Goal) => useOnboarding.setState({ goal });
@@ -53,11 +45,11 @@ export function StepGoal() {
       }}
     >
       <View role="radiogroup" aria-label={t.title} style={styles.list}>
-        {options.map(([kind, icon]) => (
+        {options.map(([kind, photo]) => (
           <View key={kind} style={styles.list}>
             <OptionCard
               title={t.options[kind]}
-              icon={icon}
+              photo={photoSeed(photo)}
               selected={goal?.kind === kind}
               testID={`goal-${kind}`}
               onPress={() => {

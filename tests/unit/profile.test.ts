@@ -82,15 +82,15 @@ describe('profile form', () => {
       ...form,
       name: ' Gabriel  Lima ',
       links: 'site.com',
-      photo: 'camera:run:1',
+      photo: 'photo:run-02',
       visibility: { ...form.visibility, records: 'private' },
     });
     await services.user.update(changes!);
     const me = await services.user.me();
-    expect(me).toMatchObject({ name: 'Gabriel Lima', links: ['site.com'], photo: 'camera:run:1' });
+    expect(me).toMatchObject({ name: 'Gabriel Lima', links: ['site.com'], photo: 'photo:run-02' });
     expect(visibilityOf(me, 'records')).toBe('private');
     await services.restoreDemo();
-    expect((await services.user.me()).photo).toBeUndefined();
+    expect((await services.user.me()).photo).toBe('photo:avatar-3');
   });
 });
 

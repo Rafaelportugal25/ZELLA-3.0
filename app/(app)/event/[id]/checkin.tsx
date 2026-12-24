@@ -32,6 +32,7 @@ import { radius, space, useTheme } from '@/theme';
 
 const t = copy.checkIn;
 /** Time the simulated location takes. */
+// PENDENTE(backend): Check-in: conferir a localização e o QR no servidor.
 const LOCATING_MS = 1200;
 
 export default function EventCheckinScreen() {
@@ -115,7 +116,9 @@ function Confirm({ event }: { event: EventView }) {
           {whenText(event)}
         </Text>
       </View>
-      <QrCode seed={event.id} accessibilityLabel={t.code} />
+      <View style={[styles.ring, { borderColor: colors.blue }]}>
+        <QrCode seed={event.id} accessibilityLabel={t.code} />
+      </View>
       <Text align="center" color="muted">
         {t.show}
       </Text>
@@ -197,6 +200,7 @@ function Success({ event }: { event: EventView }) {
 }
 
 const styles = StyleSheet.create({
+  ring: { padding: space.sm, borderWidth: 2, borderRadius: radius.xl },
   page: { gap: space.xl, justifyContent: 'center' },
   heading: { gap: space.xs },
   small: { flex: 1, fontSize: 14, lineHeight: 20 },

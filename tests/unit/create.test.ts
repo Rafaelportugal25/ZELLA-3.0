@@ -144,13 +144,13 @@ describe('posts and stories', () => {
     const photo = await services.feed.publish({
       type: 'photo',
       sport: 'run',
-      images: ['camera:run:1'],
+      images: ['photo:run-02'],
       text: 'Bora',
     });
     expect((await services.feed.list('forYou', 0)).items[0]).toMatchObject({
       id: photo.id,
       isMine: true,
-      images: ['camera:run:1'],
+      images: ['photo:run-02'],
     });
     await services.feed.publish({ type: 'achievement', sport: 'hyrox', title: 'Primeira prova' });
     expect((await services.feed.list('following', 0)).items[0]).toMatchObject({
@@ -164,7 +164,7 @@ describe('posts and stories', () => {
     const others = await services.feed.stories();
     expect(others.some((s) => s.isMine)).toBe(false);
     await services.feed.addStory({ sport: 'run', text: 'Oi', gradient: 'night' });
-    await services.feed.addStory({ sport: 'run', text: 'Tchau', photo: 'camera:run:2' });
+    await services.feed.addStory({ sport: 'run', text: 'Tchau', photo: 'photo:run-03' });
     const [mine, ...rest] = await services.feed.stories();
     expect(mine).toMatchObject({ userId: DEMO_IDS.gabriel, isMine: true, seen: false });
     expect(mine.frames.map((f) => f.text)).toEqual(['Oi', 'Tchau']);

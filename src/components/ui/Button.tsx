@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -26,6 +27,8 @@ export interface ButtonProps {
   /** Stretch to the container width. */
   full?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** In place of the icon, e.g. the logo of another company. */
+  mark?: ReactNode;
   testID?: string;
 }
 
@@ -57,6 +60,7 @@ export function Button({
   loading = false,
   disabled = false,
   full = false,
+  mark,
   style,
   testID,
 }: ButtonProps) {
@@ -93,6 +97,7 @@ export function Button({
         testID={variant === 'primary' ? `cta-primary${testID ? `-${testID}` : ''}` : undefined}
         style={[styles.content, loading ? styles.hidden : null]}
       >
+        {mark}
         {iconPosition === 'left' ? icon : null}
         <Text
           color={look.text}

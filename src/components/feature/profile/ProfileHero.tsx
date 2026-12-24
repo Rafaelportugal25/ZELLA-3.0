@@ -14,72 +14,81 @@ import {
   Text,
   useToast,
   Photo,
+  PhotoCredit,
 } from '@/components/ui';
 import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
+import { coverSeed } from '@/lib/photos';
 import type { UserView } from '@/services';
-import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
+import { gradients, layout, radius, space, useTheme } from '@/theme';
 
-import { PhotoTag } from '../event/EventCards';
 import { ConnectButton, FollowButton } from '../people/PersonCard';
 import { usePeopleActions } from '../people/use-people-actions';
 
 const t = copy.profile;
 const AVATAR = 96;
+const COVER = 220;
 
 /** Cover, picture, name and what to do about the person. Goes under the header. */
 export function ProfileHero({ user }: { user: UserView }) {
   const router = useAppRouter();
   const insets = useSafeAreaInsets();
-  const { cover, tier } = user;
+  const { colors } = useTheme();
+  const { tier, sports: mine } = user;
+  const cover = user.cover ?? { sport: mine[0] ?? 'run', seed: coverSeed(mine[0]) };
   return (
-    <ThemeScope scheme="dark">
-      <View style={[styles.hero, { paddingTop: insets.top + layout.headerHeight }]}>
-        <LinearGradient colors={gradients.blue} style={StyleSheet.absoluteFill} />
-        {cover ? (
-          <>
-            <Photo sport={cover.sport} seed={cover.seed} />
-            <LinearGradient
-              colors={gradients.photoScrim}
-              locations={scrimStops}
-              style={StyleSheet.absoluteFill}
-            />
-          </>
-        ) : null}
-        <View style={styles.top}>
+    <View style={styles.root}>
+      <View style={[styles.cover, { height: COVER + insets.top }]}>
+        <Photo sport={cover.sport} seed={cover.seed} />
+        <LinearGradient
+          colors={gradients.photoTop}
+          style={[StyleSheet.absoluteFill, styles.shade]}
+        />
+        <View style={styles.credit}>
+          <PhotoCredit sport={cover.sport} seed={cover.seed} />
+        </View>
+      </View>
+      <View style={styles.top}>
+        <View style={[styles.ring, { backgroundColor: colors.bg }]}>
           <LevelRing progress={tier.progress} size={AVATAR}>
             <Avatar id={user.id} name={user.name} size="xl" />
           </LevelRing>
-          <View style={styles.who}>
-            <View style={styles.badges}>
-              <LevelBadge
-                tier={tier.tier}
-                onPress={user.isMe ? () => router.push('/xp') : undefined}
-              />
-              {user.isPro ? <ProBadge /> : null}
-            </View>
-            <Text variant="title" testID="profile-name">
-              {user.name}
-            </Text>
-            <Text variant="callout">
-              {user.neighborhood}, {cities[user.city].name}
-            </Text>
+        </View>
+        <View style={styles.level}>
+          <View style={styles.badges}>
+            {user.isPro ? <ProBadge /> : null}
+            <LevelBadge
+              tier={tier.tier}
+              onPress={user.isMe ? () => router.push('/xp') : undefined}
+            />
           </View>
+          <Text variant="metric">
+            {formatNumber(user.xp)}{' '}
+            <Text variant="callout" color="muted">
+              XP
+            </Text>
+          </Text>
         </View>
-        {user.headline ? <Text variant="headline">{user.headline}</Text> : null}
-        {user.bio ? <Text>{user.bio}</Text> : null}
-        <Links links={user.links ?? []} />
-        <View style={styles.wrap}>
-          {user.sports.map((id) => (
-            <PhotoTag key={id} label={sports[id].name} />
-          ))}
-        </View>
-        {user.isMe ? <MyActions /> : <TheirActions user={user} />}
       </View>
-    </ThemeScope>
+      <View style={styles.who}>
+        <Text variant="hero" accessibilityRole="header" testID="profile-name">
+          {user.name}
+        </Text>
+        {user.headline ? <Text color="muted">{user.headline}</Text> : null}
+        <Text variant="callout" color="muted">
+          {[
+            `${user.neighborhood}, ${cities[user.city].name}`,
+            ...mine.map((id) => sports[id].name),
+          ].join(' · ')}
+        </Text>
+      </View>
+      {user.bio ? <Text>{user.bio}</Text> : null}
+      <Links links={user.links ?? []} />
+      {user.isMe ? <MyActions /> : <TheirActions user={user} />}
+    </View>
   );
 }
 
@@ -161,7 +170,7 @@ function TheirActions({ user }: { user: UserView }) {
       <FollowButton user={user} />
       <Button
         size="sm"
-        variant={canConnect || isWaiting ? 'secondary' : 'secondary'}
+        variant="secondary"
         label={copy.people.message}
         accessibilityLabel={copy.people.messageTo(user.name)}
         testID="profile-message"
@@ -256,17 +265,15 @@ function Figure({ value, label, hint, testID, onPress }: FigureProps) {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    marginHorizontal: -layout.gutter,
-    paddingHorizontal: layout.gutter,
-    paddingBottom: space.xl,
-    gap: space.md,
-    overflow: 'hidden',
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-  },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingTop: space.sm },
-  who: { flex: 1, gap: space.xs },
+  root: { gap: space.lg },
+  cover: { marginHorizontal: -layout.gutter, overflow: 'hidden' },
+  shade: { bottom: undefined, height: 120 },
+  credit: { position: 'absolute', right: space.md, bottom: space.md },
+  // Half of the picture sits on the cover.
+  top: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -(AVATAR / 2 + space.lg) },
+  ring: { padding: 4, borderRadius: radius.pill },
+  level: { flex: 1, alignItems: 'flex-end', gap: space.xs },
+  who: { gap: space.xs },
   badges: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   link: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginRight: space.sm },

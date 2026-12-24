@@ -119,8 +119,8 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
         <Heart
           size={16}
           strokeWidth={1.75}
-          color={isLiked ? colors.danger : colors.muted}
-          fill={isLiked ? colors.danger : 'none'}
+          color={isLiked ? colors.blueText : colors.muted}
+          fill={isLiked ? colors.blueText : 'none'}
         />
         <Text variant="callout" color="muted">
           {formatNumber(likes)}

@@ -1,0 +1,60 @@
+/**
+ * Which photo stands for each entity of the demo. Everything else gets one of its sport,
+ * always the same (see `slotOf`). Picked by eye, so neighbours in the lists never repeat.
+ */
+export const photoPicks: Record<string, string> = {
+  // Events
+  e_simulado_box_barra: 'sled',
+  e_desafio_hibrido_rio: 'squat-01',
+  e_meia_orla: 'run-06',
+  e_vista_chinesa: 'bike-01',
+  e_tri_recreio: 'swim-open',
+  e_beach_leblon: 'beach-01',
+  e_travessia_ipanema: 'surf-03',
+  e_treinao_lagoa: 'run-04',
+  e_hibrido_dupla: 'ropes-01',
+  e_wod_solidario: 'box-jump',
+  e_noturna_copa: 'run-12',
+  e_pedal_reserva: 'bike-04',
+  e_yoga_arpoador: 'yoga-01',
+  e_clinica_nado: 'swim-pool',
+  e_society_botafogo: 'soccer-01',
+  e_simulado_dupla: 'row',
+  e_treinao_pinheiros: 'run-11',
+  e_open_beach_pinheiros: 'beach-03',
+  e_noturna_ibira: 'run-02',
+  e_padel_itaim: 'padel-02',
+  e_mooca_10: 'run-13',
+  e_masters_festival: 'swim-03',
+  e_tenis_vila: 'tennis-01',
+  e_pedal_romeiros: 'bike-06',
+  e_tiro_pista: 'run-03',
+  e_hibrido_sp: 'ropes-02',
+  e_society_quinta: 'soccer-04',
+  e_meia_colinas: 'run-08',
+  e_crossfit_open: 'pullup-02',
+  e_yoga_parque: 'yoga-03',
+  // Communities
+  c_rio_hibrido: 'ropes-01',
+  c_barra_tri: 'bike-03',
+  c_box_barra: 'kettlebell',
+  c_pedal_vista: 'bike-02',
+  c_beach_leblon: 'rio-02',
+  c_orla_runners: 'rio-04',
+  c_mar_aberto: 'swim-open',
+  c_pinheiros_run: 'run-07',
+  c_passo_firme: 'run-05',
+  c_mooca_runners: 'run-09',
+  c_padel_itaim: 'padel-01',
+  c_masters_sp: 'swim-02',
+  c_beach_pinheiros: 'beach-01',
+  c_society_quinta: 'soccer-02',
+};
+
+/** Pictures of people: from behind or only hands, never a face (APP-3.0.md, 5). */
+export const avatarPicks: Record<string, string> = {
+  u_gabriel: 'avatar-3',
+  u_juliana: 'avatar-2',
+  u_andre: 'avatar-1',
+  u_thiago: 'avatar-4',
+};

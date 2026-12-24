@@ -109,7 +109,7 @@ function Splits({ splits }: { splits: Split[] }) {
       <View style={styles.rows}>
         {splits.map(({ number, length }, i) => (
           <View key={number} accessible style={styles.split}>
-            <Text variant="metricSm" color="muted" style={styles.km}>
+            <Text variant="mono" color="muted" style={styles.km}>
               {length === 1 ? number : formatNumber(length, 1)}
             </Text>
             <View style={styles.flex}>
@@ -122,7 +122,7 @@ function Splits({ splits }: { splits: Split[] }) {
                 ]}
               />
             </View>
-            <Text variant="metricSm" style={styles.splitPace} align="right">
+            <Text variant="mono" style={styles.splitPace} align="right">
               {formatDuration(paces[i])}
             </Text>
           </View>

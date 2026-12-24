@@ -4,6 +4,7 @@ import { createRandom } from '@/lib/random';
 import { POINTS_PER_CHECKIN } from '@/lib/scoring';
 import type { Activity, Comment, News, Post, SportEvent, SportId, Story } from '@/types/models';
 
+import { assignPhotos } from './assign-photos';
 import { people } from './users';
 
 const WORKOUT_TEXT = [
@@ -209,6 +210,7 @@ export function buildPosts(
       kudosCount: kudos(authorId),
     }),
   );
+  assignPhotos(posts, activities);
   return posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 

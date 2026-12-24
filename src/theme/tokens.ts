@@ -79,6 +79,11 @@ export const gradients = {
 } as const;
 
 /** Where the stops of `photoScrim` sit. */
+/** Marks of other companies that must keep their colors. Nothing else in the app uses them. */
+export const brandColors = {
+  google: { red: '#EA4335', blue: '#4285F4', yellow: '#FBBC05', green: '#34A853' },
+} as const;
+
 export const scrimStops = [0.35, 0.68, 1] as const;
 
 /** Backgrounds of a story without a photo. All dark enough for white text. */

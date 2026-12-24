@@ -6,7 +6,7 @@ export const copy = {
       name ? `Foto: ${name} · ${source}` : `Foto: ${source}`,
     title: 'Créditos das fotos',
     text: 'Fotos reais, publicadas no Unsplash com licença gratuita. As pessoas retratadas não usam nem recomendam o ZELLA.',
-    unknown: 'Autor não informado no arquivo',
+    unknown: 'Autor não informado',
   },
   common: {
     back: 'Voltar',
@@ -47,7 +47,7 @@ export const copy = {
     noAccount: 'Ainda não tenho conta',
     hasAccount: 'Já tenho conta',
     demoNote:
-      'Esta é uma versão de demonstração. Não use uma senha que você já usa em outro lugar.',
+      'Versão de demonstração: o login ainda é simulado. Não use uma senha que você já usa em outro lugar.',
     enteredDemo: 'Você entrou na conta de demonstração.',
     accept: 'Li e aceito os Termos de uso e a Política de privacidade.',
     readTerms: 'Ler os termos',
@@ -246,7 +246,7 @@ export const copy = {
     cta: 'Testar o Pro',
     sample: 'Seu treino se ajusta ao seu corpo todos os dias.',
     name: 'ZELLA Pro',
-    title: 'Evolua mais rápido',
+    title: 'Treine com quem entende você.',
     text: 'Treine com um plano que entende seu corpo e seu calendário.',
     /** Why the screen opened by itself or from a locked feature. */
     reasons: {
@@ -296,7 +296,7 @@ export const copy = {
     monthlyEquivalent: (price: string) => `${price} por mês, pagos uma vez por ano`,
     monthlyNote: 'Cancele quando quiser',
     demo: 'Valores de demonstração',
-    trial: 'Começar teste grátis',
+    trial: 'Começar 7 dias grátis (simulado)',
     sheet: {
       title: 'Assinatura simulada',
       text: 'Esta é uma demonstração: nada será cobrado e não pedimos cartão.',
@@ -441,7 +441,7 @@ export const copy = {
     noPhoto: 'Iniciais',
     cover: 'Capa',
     coverOption: (index: number) => `Capa ${index}`,
-    noCover: 'Azul ZELLA',
+    noCover: 'Capa do seu esporte',
     simulated: 'Galeria simulada nesta versão.',
     name: 'Nome',
     headline: 'Título do perfil',
@@ -785,6 +785,7 @@ export const copy = {
     rules: 'Regras',
     kit: 'Kit',
     lots: 'Lotes',
+    available: 'Disponível',
     soldOut: 'Esgotado',
     priceLabel: 'Preço',
     lotLabel: (name: string) => `Preço · ${name}`,
@@ -1261,6 +1262,13 @@ export const copy = {
     placeholder: 'Escreva para o Coach',
     send: 'Enviar',
     suggestions: 'Sugestões',
+    missions: 'Missões rápidas',
+    mission: {
+      week: { title: 'Ajustar a semana', note: 'Escolha o dia', draft: 'Troque o treino de ' },
+      short: { title: 'Treino de 30 min', note: 'Hoje, mais curto', ask: 'Hoje só tenho 30 min' },
+      tired: { title: 'Estou cansado', note: 'Hoje, mais leve' },
+      race: { title: 'Nova prova', note: 'Refaz o plano', draft: 'Tenho uma prova em ' },
+    },
     you: 'Você',
     thinking: 'pensando…',
     change: 'Nova versão do plano',
@@ -1709,7 +1717,7 @@ export const copy = {
     appTheme: 'Tema do app',
     demoData: 'Dados da demonstração',
     themes: { dark: 'Escuro', light: 'Claro', system: 'Sistema' },
-    panel: { dark: 'Midnight Volt · escuro', light: 'Paper · claro' },
+    panel: { dark: 'Mono Blue · escuro', light: 'Mono Blue · claro' },
     sections: {
       blocks: 'Blocos',
       level: 'Nível',

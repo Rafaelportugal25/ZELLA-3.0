@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -20,11 +19,11 @@ import { sportList } from '@/data/sports';
 import { useUpdateProfile } from '@/hooks/queries';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
-import { cameraRoll } from '@/lib/photos';
+import { cameraRoll, coverSeed } from '@/lib/photos';
 import { PROFILE_SECTIONS } from '@/lib/profile';
 import { profileFormOf, readProfile, type ProfileForm } from '@/lib/profile-form';
 import type { UserView } from '@/services';
-import { gradients, layout, radius, space, useTheme } from '@/theme';
+import { layout, radius, space, useTheme } from '@/theme';
 import type { CityId, SportId, Visibility } from '@/types/models';
 
 const t = copy.profileForm;
@@ -215,7 +214,10 @@ interface PicturesProps {
 function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
   // The choices come from the sports the person had when the form opened.
   const main: SportId = start.sports[0] ?? 'run';
-  const photos = cameraRoll(main).slice(0, PHOTOS);
+  // The current one first, even when it is not of the sport.
+  const photos = [
+    ...new Set([...(start.photo ? [start.photo] : []), ...cameraRoll(main).slice(0, PHOTOS)]),
+  ];
   const covers = start.sports
     .slice(0, 3)
     .flatMap((sport) => COVERS.map((i) => ({ sport, seed: cameraRoll(sport)[i] })));
@@ -254,7 +256,7 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
             testID="cover-none"
             onPress={() => onCover(null)}
           >
-            <LinearGradient colors={gradients.cover} style={StyleSheet.absoluteFill} />
+            <Photo sport={main} seed={coverSeed(main)} thumb />
           </Choice>
           {covers.map((cover, i) => (
             <Choice

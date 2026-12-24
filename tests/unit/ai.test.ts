@@ -388,3 +388,16 @@ describe('coachReply', () => {
     }
   });
 });
+
+describe('a day with little time', () => {
+  it('fits the session in the minutes the person has', () => {
+    const ctx = context();
+    ctx.days.forEach(({ date, workout }, i) => {
+      const day = new Date(date);
+      if (i === 0 || !workout) return;
+      const { change } = coachReply('Só tenho 30 min', { ...ctx, now: day });
+      if (minutesOf(workout) <= 30) expect(change).toBeNull();
+      else expect(minutesOf(change!.days[0].after)).toBeLessThanOrEqual(30);
+    });
+  });
+});

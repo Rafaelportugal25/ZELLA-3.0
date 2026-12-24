@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   LineChart,
+  ProgressBar,
   PressableScale,
   RingGauge,
   SegmentedControl,
@@ -101,9 +102,14 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
   const { colors } = useTheme();
   const band = copy.day.bands[recoveryBand(today.recovery)];
   const lastWeek = days.slice(-8, -1);
+  const rank = (id: Metric) => {
+    const values = days.map((day) => day[id]);
+    const lowest = Math.min(...values);
+    return Math.max(0.06, (today[id] - lowest) / Math.max(1, Math.max(...values) - lowest));
+  };
   const tile = (id: Metric) => ({
     backgroundColor: colors.surface,
-    borderColor: metric === id ? colors.blue : colors.line,
+    borderColor: metric === id ? colors.blue : 'transparent',
   });
   return (
     <View style={styles.bento}>
@@ -115,11 +121,24 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
         testID="metric-recovery"
         style={[styles.tile, styles.wide, tile('recovery')]}
       >
-        <RingGauge value={today.recovery} accessibilityLabel={`${today.recovery}%`} />
-        <View style={styles.flex}>
-          <Text variant="label" color="subtle">
+        <View style={styles.big}>
+          <Text variant="label" color="subtle" style={styles.flex}>
             {t.metrics.recovery}
           </Text>
+          <RingGauge
+            bare
+            size={44}
+            value={today.recovery}
+            accessibilityLabel={`${today.recovery}%`}
+          />
+        </View>
+        <Text variant="metricXl" style={styles.giant}>
+          {today.recovery}
+          <Text variant="metricXl" color="subtle" style={styles.giant}>
+            %
+          </Text>
+        </Text>
+        <View>
           <Text variant="headline" accessibilityRole="header">
             {band}
           </Text>
@@ -157,6 +176,10 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
                     : { value: change, decimals, label: t.versus, lowerIsBetter }
                 }
               />
+              {/* Where today is between the lowest and the highest of the period. */}
+              <View style={styles.bar}>
+                <ProgressBar value={rank(id)} label={t.metrics[id]} />
+              </View>
             </PressableScale>
           );
         })}
@@ -225,8 +248,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   connect: { gap: space.sm },
   bento: { gap: space.md },
-  tile: { borderRadius: radius.lg, borderWidth: 1, padding: space.lg },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  tile: { borderRadius: radius.lg, borderWidth: 2, padding: space.lg },
+  wide: { gap: space.sm },
+  big: { flexDirection: 'row', alignItems: 'center' },
+  giant: { fontSize: 88, lineHeight: 88 },
+  bar: { marginTop: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   half: { flexBasis: '45%', flexGrow: 1 },
   icon: { position: 'absolute', top: space.lg, right: space.lg },

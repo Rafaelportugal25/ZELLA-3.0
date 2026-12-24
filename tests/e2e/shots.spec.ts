@@ -27,7 +27,7 @@ for (const theme of ['dark', 'light'] as const) {
         );
       }, theme);
       await page.goto(path);
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(2600);
       await page.screenshot({
         path: `${DIR}/${theme}/${String(i + 1).padStart(2, '0')}-${screen}.png`,
       });

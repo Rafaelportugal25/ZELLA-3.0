@@ -54,6 +54,7 @@ export default function SignupScreen() {
     >
       <Text color="muted">{t.demoNote}</Text>
       <TextField
+        floating
         label={t.name}
         icon={UserRound}
         placeholder={t.namePlaceholder}
@@ -66,6 +67,7 @@ export default function SignupScreen() {
         testID="signup-name"
       />
       <TextField
+        floating
         label={t.email}
         icon={Mail}
         placeholder={t.emailPlaceholder}
@@ -79,6 +81,7 @@ export default function SignupScreen() {
         testID="signup-email"
       />
       <TextField
+        floating
         secure
         label={t.password}
         icon={Lock}

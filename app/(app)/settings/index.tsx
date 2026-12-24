@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import {
   CircleHelp,
   FileText,
+  Images,
   Lock,
   LogOut,
   RotateCcw,
@@ -47,6 +48,7 @@ const THEMES = (['system', 'dark', 'light'] satisfies ThemePreference[]).map((va
 const UNITS = (['km', 'mi'] satisfies Units[]).map((value) => ({ value, label: t.units[value] }));
 
 /** One switch may cover more than one kind of notification. */
+// PENDENTE(backend): Push: registrar o aparelho (expo-notifications) e respeitar estes avisos no envio.
 const NOTICES = [
   { id: 'kudos', kinds: ['kudos'] },
   { id: 'comment', kinds: ['comment'] },
@@ -160,6 +162,12 @@ export default function SettingsScreen() {
           onPress={() =>
             openSheet(<LegalText kind="privacy" />, { title: copy.auth.privacy.title })
           }
+        />
+        <SettingRow
+          icon={Images}
+          label={copy.photos.title}
+          testID="settings-credits"
+          onPress={() => router.push('/settings/credits')}
         />
       </Group>
       <Group>

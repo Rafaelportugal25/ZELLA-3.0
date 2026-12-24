@@ -26,7 +26,7 @@ interface BarChartProps {
 
 const VALUE_HEIGHT = 24;
 
-/** Rounded bars. The selected one is colored and carries its value on top. */
+/** Thin rounded bars. The selected one is colored and carries its value on top. */
 export function BarChart({
   bars,
   selected,
@@ -67,7 +67,7 @@ export function BarChart({
                     ? { backgroundColor: colors.blue, borderColor: colors.blue }
                     : isPlanned || value === 0
                       ? { backgroundColor: colors.track, borderColor: colors.track }
-                      : { backgroundColor: colors.muted, borderColor: colors.muted },
+                      : { backgroundColor: colors.compare, borderColor: colors.compare },
                 ]}
               />
             </View>
@@ -93,5 +93,11 @@ const styles = StyleSheet.create({
   // Wider than its bar, so "1 h 25" fits over a thin one.
   value: { marginHorizontal: -space.lg, height: VALUE_HEIGHT },
   amount: { fontSize: 18, lineHeight: 20 },
-  bar: { borderRadius: radius.md - 4, borderWidth: 1 },
+  bar: {
+    width: '100%',
+    maxWidth: 12,
+    alignSelf: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
 });

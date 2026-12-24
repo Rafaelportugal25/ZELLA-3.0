@@ -1,15 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Share2 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text, useToast, Wordmark } from '@/components/ui';
+import { Button, Photo, PhotoShade, Text, useToast, Wordmark } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { sports } from '@/data/sports';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { bestRecord, recordValue } from '@/lib/profile';
 import type { UserView } from '@/services';
-import { gradients, radius, space, ThemeScope } from '@/theme';
+import { radius, space, ThemeScope } from '@/theme';
 
 const t = copy.insights.year;
 const NUMBERS = ['workouts', 'km', 'hours', 'races'] as const;
@@ -21,15 +21,10 @@ export function YearCard({ me }: { me: UserView }) {
   return (
     <ThemeScope scheme="dark">
       <View style={styles.card} testID="insight-year">
-        <LinearGradient
-          colors={gradients.blue}
-          locations={[0, 0.75, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+        <Photo seed={photoSeed('hero-running')} />
+        <PhotoShade tone />
         <Wordmark />
-        <Text variant="title">{t.title}</Text>
+        <Text variant="serif">{t.title}</Text>
         <View style={styles.numbers}>
           {NUMBERS.map((id) => (
             <View key={id} style={styles.number}>
@@ -59,7 +54,14 @@ export function YearCard({ me }: { me: UserView }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: space.lg, padding: space.xl, borderRadius: radius.xl, overflow: 'hidden' },
+  card: {
+    minHeight: 480,
+    justifyContent: 'flex-end',
+    gap: space.lg,
+    padding: space.xl,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+  },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
   number: { width: '50%' },
   button: { alignSelf: 'flex-start' },

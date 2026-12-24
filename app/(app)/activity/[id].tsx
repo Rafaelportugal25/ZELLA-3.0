@@ -13,11 +13,23 @@ import { LoadError } from '@/components/feature/LoadError';
 import { PostActions } from '@/components/feature/post/PostActions';
 import { RecordBadge } from '@/components/feature/post/RecordBadge';
 import { WorkoutMedia } from '@/components/feature/post/WorkoutMedia';
-import { Avatar, EmptyState, PressableScale, Screen, Skeleton, Text, Photo } from '@/components/ui';
+import {
+  Avatar,
+  EmptyState,
+  Photo,
+  PhotoCard,
+  PressableScale,
+  Screen,
+  Skeleton,
+  StatRow,
+  Text,
+} from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useActivity } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
+import { useUnits } from '@/hooks/use-units';
+import { activityMetrics } from '@/lib/metrics';
 import { copy } from '@/lib/copy';
 import { formatDay, formatTime } from '@/lib/dates';
 import { isServiceError, type ActivityView, type PostView } from '@/services';
@@ -61,16 +73,28 @@ export default function ActivityScreen() {
 
 function Workout({ activity }: { activity: ActivityView }) {
   const router = useAppRouter();
+  const units = useUnits();
   const { author, post } = activity;
+  const [first, ...others] = activity.photos ?? [];
   const details = [
     `${formatDay(activity.startedAt)}, ${formatTime(activity.startedAt)}`,
     activity.neighborhood,
   ].join(' · ');
   return (
     <>
-      <View style={styles.media}>
-        <WorkoutMedia activity={activity} tall />
-      </View>
+      {first ? (
+        <PhotoCard
+          seed={first}
+          sport={activity.sport}
+          style={styles.cover}
+          panel={<StatRow stats={activityMetrics(activity, units).slice(0, 3)} />}
+        />
+      ) : null}
+      {!first || sports[activity.sport].hasRoute ? (
+        <View style={styles.media}>
+          <WorkoutMedia activity={activity} tall />
+        </View>
+      ) : null}
       <View style={styles.intro}>
         {activity.recordLabel ? <RecordBadge label={activity.recordLabel} /> : null}
         <Text variant="title">{activity.title}</Text>
@@ -89,7 +113,7 @@ function Workout({ activity }: { activity: ActivityView }) {
         </PressableScale>
         {activity.description ? <Text>{activity.description}</Text> : null}
       </View>
-      {activity.photos ? (
+      {others.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -97,7 +121,7 @@ function Workout({ activity }: { activity: ActivityView }) {
           contentContainerStyle={styles.photosContent}
           testID="activity-photos"
         >
-          {activity.photos.map((seed, i, all) => (
+          {others.map((seed, i, all) => (
             <View
               key={seed}
               accessible
@@ -135,6 +159,7 @@ function Reactions({ activity, post }: { activity: ActivityView; post: PostView 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { gap: space.lg },
+  cover: { height: 380 },
   media: { height: 260, borderRadius: radius.lg, overflow: 'hidden' },
   photos: { marginHorizontal: -layout.gutter, flexGrow: 0 },
   photosContent: { paddingHorizontal: layout.gutter, gap: space.sm },

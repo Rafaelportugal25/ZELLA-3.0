@@ -32,13 +32,14 @@ export function Totals({ insights }: { insights: Insights }) {
   ] as const;
   return (
     <View style={styles.row}>
-      {items.map(({ id, label, unit, decimals }) => {
+      {items.map(({ id, label, unit, decimals }, i) => {
         // Rounded before subtracting, so the change matches the numbers people see.
         const round = (value: number) => Number(value.toFixed(decimals));
         const value = round(totals[id]);
         return (
-          <Card key={id} style={styles.tile} testID={`insight-${id}`}>
+          <View key={id} style={i === 0 ? styles.giant : styles.tile} testID={`insight-${id}`}>
             <StatBlock
+              size={i === 0 ? 'metricXl' : 'metric'}
               label={label}
               value={value}
               unit={unit}
@@ -50,7 +51,7 @@ export function Totals({ insights }: { insights: Insights }) {
                 {t.versus[period]}
               </Text>
             ) : null}
-          </Card>
+          </View>
         );
       })}
     </View>
@@ -247,7 +248,13 @@ export function Engagement({ engagement }: { engagement: Insights['engagement'] 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row', gap: space.md },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space.lg,
+    paddingVertical: space.md,
+  },
+  giant: { flex: 1.6, gap: 4 },
   tile: { flex: 1, gap: space.xs },
   card: { gap: space.md },
   spread: {

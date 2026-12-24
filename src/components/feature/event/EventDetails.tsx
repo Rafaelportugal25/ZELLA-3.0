@@ -7,11 +7,11 @@ import {
   Avatar,
   AvatarStack,
   Card,
-  Chip,
   LineChart,
   PlaceMap,
   PressableScale,
   Skeleton,
+  SlotPicker,
   Text,
   useSheet,
 } from '@/components/ui';
@@ -233,18 +233,19 @@ export function Lots({ event, value, onChange }: LotsProps) {
   if (event.lots.every((lot) => lot.price === 0)) return null;
   return (
     <Section title={t.lots}>
-      <View style={styles.chips}>
-        {event.lots.map((lot) => (
-          <Chip
-            key={lot.id}
-            label={`${lot.name} · ${lot.soldOut ? t.soldOut : priceText(lot.price)}`}
-            selected={lot.id === value}
-            disabled={lot.soldOut || (event.registeredLotId !== null && lot.id !== value)}
-            testID={`lot-${lot.id}`}
-            onPress={() => onChange(lot.id)}
-          />
-        ))}
-      </View>
+      <SlotPicker
+        accessibilityLabel={t.lots}
+        testID="lot"
+        value={value}
+        onChange={onChange}
+        slots={event.lots.map((lot) => ({
+          id: lot.id,
+          title: lot.name,
+          note: lot.soldOut ? t.soldOut : t.available,
+          value: priceText(lot.price),
+          disabled: lot.soldOut || (event.registeredLotId !== null && lot.id !== value),
+        }))}
+      />
     </Section>
   );
 }
@@ -267,5 +268,4 @@ const styles = StyleSheet.create({
   spread: { flexDirection: 'row', justifyContent: 'space-between' },
   bullets: { gap: space.md },
   bullet: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

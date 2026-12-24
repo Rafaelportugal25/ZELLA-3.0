@@ -11,9 +11,12 @@ import {
   PressableScale,
   ProgressBar,
   Photo,
+  PhotoCard,
+  StatRow,
   Text,
   useFrameSize,
 } from '@/components/ui';
+import { sports } from '@/data/sports';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
@@ -63,6 +66,8 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
   const units = useUnits();
   const { activity } = post;
   if (!activity) return null;
+  const [first, ...others] = activity.photos ?? [];
+  const stats = activityMetrics(activity, units).slice(0, 3);
   return (
     <View style={styles.stack}>
       <View style={styles.titleRow}>
@@ -71,25 +76,36 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
         </Text>
         {activity.recordLabel ? <RecordBadge label={activity.recordLabel} /> : null}
       </View>
-      {activity.photos ? (
+      {first ? (
         <Slides
           testID={`media-${post.id}`}
           onKudos={onKudos}
           onHold={onHold}
           slides={[
             {
-              key: 'workout',
+              key: first,
               label: `${t.open} ${activity.title}`,
               onOpen: () => router.push(`/activity/${activity.id}`),
-              content: <WorkoutMedia activity={activity} tall />,
+              content: (
+                <PhotoCard
+                  seed={first}
+                  sport={activity.sport}
+                  style={styles.square}
+                  panel={<StatRow stats={stats} />}
+                />
+              ),
             },
-            ...photoSlides(
-              post,
-              activity.sport,
-              activity.photos,
-              `/activity/${activity.id}`,
-              router,
-            ),
+            ...(sports[activity.sport].hasRoute
+              ? [
+                  {
+                    key: 'map',
+                    label: `${t.open} ${activity.title}`,
+                    onOpen: () => router.push(`/activity/${activity.id}`),
+                    content: <WorkoutMedia activity={activity} tall />,
+                  },
+                ]
+              : []),
+            ...photoSlides(post, activity.sport, others, `/activity/${activity.id}`, router),
           ]}
         />
       ) : (
@@ -104,26 +120,7 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
           <WorkoutMedia activity={activity} />
         </TapArea>
       )}
-      <View style={styles.metrics}>
-        {activityMetrics(activity, units)
-          .slice(0, 3)
-          .map(({ id, label, value, unit }) => (
-            <View key={id} style={styles.fill} accessible>
-              <Text variant="callout" color="muted">
-                {label}
-              </Text>
-              <Text variant="metricSm" style={styles.metric} numberOfLines={1}>
-                {value}
-                {unit ? (
-                  <Text variant="callout" color="muted">
-                    {' '}
-                    {unit}
-                  </Text>
-                ) : null}
-              </Text>
-            </View>
-          ))}
-      </View>
+      {first ? null : <StatRow stats={stats} />}
     </View>
   );
 }
@@ -223,7 +220,7 @@ const photoSlides = (
     key: seed,
     label: [href ? `${t.open}. ` : '', t.photo(i + 1, images.length)].join(''),
     onOpen: href ? () => router.push(href) : undefined,
-    content: <Photo sport={sport} seed={seed} thumb />,
+    content: <Photo sport={sport} seed={seed} />,
   }));
 
 /** One or more pictures side by side, with dots. */
@@ -234,12 +231,11 @@ function Slides({
   onHold,
 }: Pick<PostBodyProps, 'onKudos' | 'onHold'> & { slides: Slide[]; testID: string }) {
   const { colors } = useTheme();
-  // The card has a 1 pt border on each side, besides its padding.
-  const width = useFrameSize().width - (layout.gutter + space.lg + 1) * 2;
+  const width = useFrameSize().width - (layout.gutter + space.lg) * 2;
   const [index, setIndex] = useState(0);
   return (
     <View style={styles.stack}>
-      <View style={[styles.media, { height: width * 0.92 }]}>
+      <View style={[styles.media, { height: width * 1.25 }]}>
         <ScrollView
           horizontal
           pagingEnabled
@@ -404,15 +400,15 @@ function Community({ post }: { post: PostView }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // The media box around it already has the corners.
+  square: { flex: 1, borderRadius: 0 },
   stack: { gap: space.md },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  media: { borderRadius: radius.md, overflow: 'hidden' },
+  media: { borderRadius: radius.lg - space.sm, overflow: 'hidden' },
   map: { height: 176 },
-  photo: { height: 200, justifyContent: 'flex-end' },
-  newsImage: { height: 150 },
+  photo: { height: 260, justifyContent: 'flex-end' },
+  newsImage: { height: 200 },
   caption: { padding: space.lg, gap: 2 },
-  metrics: { flexDirection: 'row', gap: space.md },
-  metric: { fontSize: 24, lineHeight: 28 },
   together: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },

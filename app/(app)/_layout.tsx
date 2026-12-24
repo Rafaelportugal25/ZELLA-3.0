@@ -1,6 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { AvatarPhotos } from '@/components/ui';
+import { demoAvatars } from '@/lib/photos';
 import { useIncomingMessages, useMe } from '@/hooks/queries';
 import { useEntryRoute } from '@/hooks/use-entry-route';
 import { useTheme } from '@/theme';
@@ -15,7 +16,7 @@ export default function AppLayout() {
   const me = useMe().data;
   if (entry !== '/home') return <Redirect href={entry} />;
   return (
-    <AvatarPhotos value={{ [me?.id ?? '']: me?.photo }}>
+    <AvatarPhotos value={{ ...demoAvatars, [me?.id ?? '']: me?.photo }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen
           name="story/[userId]"

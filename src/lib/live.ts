@@ -32,6 +32,7 @@ export interface LiveStats {
 }
 
 /** Simulated sensors after `sec` seconds. Same seed and time, same numbers; distance only grows. */
+// PENDENTE(backend): Treino ao vivo: GPS e sensores reais (expo-location), também com a tela apagada.
 export function liveStats(sport: SportId, seed: string, sec: number): LiveStats {
   const { kmh, hr: target, kcalPerHour } = TYPICAL[sport];
   const random = createRandom(`live:${seed}`);

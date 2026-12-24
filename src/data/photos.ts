@@ -1,6 +1,7 @@
 import { hash } from '@/lib/random';
 import type { CityId, SportId } from '@/types/models';
 
+import { photoPicks } from './photo-picks';
 import { photoFiles } from './photos.generated';
 
 export interface PhotoEntry {
@@ -42,6 +43,7 @@ export function slotOf(seed: string, sport?: SportId, city?: CityId): string | n
     const slot = seed.slice(PREFIX.length);
     if (slot in photoFiles) return slot;
   }
+  if (seed in photoPicks) return photoPicks[seed];
   const pool = city ? photoPool(city) : sport ? photoPool(sport) : [];
   return pool.length > 0 ? pool[hash(seed) % pool.length] : null;
 }

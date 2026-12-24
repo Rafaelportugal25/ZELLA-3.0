@@ -10,7 +10,7 @@ import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { hoursText, workoutLine } from '@/lib/plan';
-import { radius, space, useTheme } from '@/theme';
+import { blueAt, radius, space, useTheme } from '@/theme';
 import type { PlanDay } from '@/types/models';
 
 const t = copy.plan;
@@ -144,7 +144,8 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
             {ahead === 0 ? (
               <Button
                 variant="primary"
-                size="sm"
+                full
+                size="lg"
                 icon={Play}
                 label={t.start}
                 testID="plan-start"
@@ -195,19 +196,14 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
   );
 }
 
-/** Icon of the sport in its color. */
+/** Icon of the sport in a circle. */
 export function SportMark({ day, size = 44 }: { day: PlanDay; size?: number }) {
   const { colors } = useTheme();
   const id = day.workout?.sport ?? day.trained?.sport;
   const sport = id && sports[id];
   const Icon = sport?.icon;
   return (
-    <View
-      style={[
-        styles.mark,
-        { width: size, height: size, backgroundColor: sport ? `${sport.color}2E` : colors.track },
-      ]}
-    >
+    <View style={[styles.mark, { width: size, height: size, backgroundColor: colors.track }]}>
       {Icon ? <Icon size={size * 0.45} color={colors.ink} strokeWidth={1.75} /> : null}
     </View>
   );
@@ -216,7 +212,6 @@ export function SportMark({ day, size = 44 }: { day: PlanDay; size?: number }) {
 /** Five steps; the zone of the session fills them. */
 function Zones({ zone }: { zone: number }) {
   const { colors } = useTheme();
-  const fill = zone >= 4 ? colors.danger : zone === 3 ? colors.muted : colors.blue;
   return (
     <View
       accessible
@@ -227,7 +222,7 @@ function Zones({ zone }: { zone: number }) {
       {[1, 2, 3, 4, 5].map((step) => (
         <View
           key={step}
-          style={[styles.zone, { backgroundColor: step <= zone ? fill : colors.track }]}
+          style={[styles.zone, { backgroundColor: step <= zone ? blueAt(step - 1) : colors.track }]}
         />
       ))}
     </View>
@@ -242,7 +237,7 @@ const styles = StyleSheet.create({
   small: { fontSize: 14, lineHeight: 20 },
   mark: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   zones: { flexDirection: 'row', gap: space.xs },
-  zone: { flex: 1, height: 6, borderRadius: 3 },
+  zone: { flex: 1, height: 4, borderRadius: 2 },
   block: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   blockText: { fontSize: 14, lineHeight: 20 },
   done: { gap: space.xs },

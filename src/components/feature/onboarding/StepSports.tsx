@@ -1,11 +1,13 @@
+import { Check } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { PressableScale, Text } from '@/components/ui';
+import { Photo, PhotoShade, PressableScale, Text } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { sportList, type Sport } from '@/data/sports';
 import { useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { useOnboarding } from '@/store/onboarding';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, ThemeScope, useTheme } from '@/theme';
 import type { SportId } from '@/types/models';
 
 import { StepLayout, useNextStep } from './StepLayout';
@@ -49,7 +51,7 @@ export function StepSports() {
 }
 
 function SportTile({
-  sport: { id, name, icon: Icon, color },
+  sport: { id, name, icon: Icon },
   selected,
   main,
   onPress,
@@ -70,40 +72,77 @@ function SportTile({
       aria-checked={selected}
       style={[
         styles.tile,
-        {
-          backgroundColor: selected ? colors.ink : colors.surface,
-          borderColor: selected ? colors.ink : colors.line,
-        },
+        { backgroundColor: colors.surface, borderColor: selected ? colors.blue : 'transparent' },
       ]}
     >
-      <Icon size={22} strokeWidth={1.75} color={selected ? colors.bg : color} />
-      <View style={styles.name}>
-        <Text variant="headline" color={selected ? 'bg' : 'ink'} style={styles.label}>
-          {name}
-        </Text>
-        {main ? (
-          <Text variant="callout" color="bg">
-            {t.main}
-          </Text>
-        ) : null}
-      </View>
+      <Photo seed={photoSeed(PICTURES[id])} bw />
+      <PhotoShade />
+      <ThemeScope scheme="dark">
+        <SportName name={name} icon={Icon} main={main} />
+      </ThemeScope>
+      {selected ? (
+        <View style={[styles.check, { backgroundColor: colors.blue }]}>
+          <Check size={14} color={colors.onBlue} strokeWidth={3} />
+        </View>
+      ) : null}
     </PressableScale>
   );
 }
+
+/** Read inside the dark scope: it sits on a photo. */
+function SportName({ name, icon: Icon, main }: Pick<Sport, 'name' | 'icon'> & { main: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.name}>
+      <Icon size={18} strokeWidth={2} color={colors.ink} />
+      <View style={styles.shrink}>
+        <Text variant="headline" style={styles.label}>
+          {name}
+        </Text>
+        {main ? <Text variant="callout">{t.main}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const PICTURES: Record<SportId, string> = {
+  run: 'run-01',
+  cycling: 'bike-03',
+  hyrox: 'sled',
+  crossfit: 'pullup-02',
+  triathlon: 'swim-open',
+  swim: 'swim-pool',
+  strength: 'back-squat',
+  padel: 'padel-02',
+  beach_tennis: 'beach-01',
+  tennis: 'tennis-03',
+  soccer: 'soccer-04',
+  yoga: 'yoga-04',
+};
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   tile: {
     flexBasis: '45%',
     flexGrow: 1,
-    height: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
+    height: 108,
+    justifyContent: 'flex-end',
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    overflow: 'hidden',
   },
-  name: { flexShrink: 1 },
+  check: {
+    position: 'absolute',
+    top: space.sm,
+    right: space.sm,
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  shrink: { flexShrink: 1 },
   label: { fontSize: 15, lineHeight: 20 },
 });

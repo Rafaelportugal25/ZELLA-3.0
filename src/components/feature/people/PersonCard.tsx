@@ -1,4 +1,3 @@
-import { Handshake } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import {
   Avatar,
   Button,
   Card,
+  PhotoCard,
   PressableScale,
   ProBadge,
   Text,
@@ -14,9 +14,10 @@ import {
 import { sports } from '@/data/sports';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { heroSeed } from '@/lib/photos';
 import { routineText } from '@/lib/people';
 import type { UserView } from '@/services';
-import { space, useTheme } from '@/theme';
+import { space } from '@/theme';
 import type { User } from '@/types/models';
 
 import { usePeopleActions } from './use-people-actions';
@@ -103,39 +104,39 @@ export function FollowButton({ user }: { user: UserView }) {
   );
 }
 
-export function PersonCard({ user, me }: { user: UserView; me: User }) {
+/** One line of the list: who, why and the button. */
+export function PersonRow({ user, me }: { user: UserView; me: User }) {
+  const common = user.mutualCount > 0 ? t.mutual(user.mutualCount) : routineText(me, user);
   return (
-    <Card style={styles.card}>
-      <PersonLine user={user} text={user.headline} />
-      <PersonFacts user={user} me={me} />
-      <Actions>
-        <ConnectButton user={user} />
-        <FollowButton user={user} />
-      </Actions>
-    </Card>
+    <View style={styles.row}>
+      <PersonLine
+        user={user}
+        text={`${user.sports.map((id) => sports[id].name).join(' · ')}\n${common}`}
+      />
+      <ConnectButton user={user} />
+    </View>
   );
 }
 
 /** The suggestion in the spotlight: somebody to train with, and why. */
 export function PartnerCard({ user, me, reason }: { user: UserView; me: User; reason: string }) {
-  const { colors } = useTheme();
+  const sport = user.sports.find((id) => me.sports.includes(id)) ?? user.sports[0];
   return (
-    <Card hero variant="raised" style={styles.card} testID="partner">
-      <View style={styles.partner}>
-        <Handshake size={18} color={colors.blueText} strokeWidth={2} />
-        <Text variant="label" color="blueText">
-          {t.partner}
+    <Card style={styles.partner} testID="partner">
+      <PhotoCard sport={sport} seed={heroSeed(sport)} style={styles.photo}>
+        <Text variant="label">{t.partner}</Text>
+        <Text variant="title" accessibilityRole="header">
+          {reason}
         </Text>
+      </PhotoCard>
+      <View style={styles.card}>
+        <PersonLine user={user} text={user.headline} />
+        <PersonFacts user={user} me={me} />
+        <Actions>
+          <ConnectButton user={user} variant="primary" />
+          <FollowButton user={user} />
+        </Actions>
       </View>
-      <Text variant="headline" accessibilityRole="header">
-        {reason}
-      </Text>
-      <PersonLine user={user} text={user.headline} />
-      <PersonFacts user={user} me={me} />
-      <Actions>
-        <ConnectButton user={user} variant="primary" />
-        <FollowButton user={user} />
-      </Actions>
     </Card>
   );
 }
@@ -145,12 +146,14 @@ export const Actions = ({ children }: { children: ReactNode }) => (
 );
 
 const styles = StyleSheet.create({
-  card: { gap: space.md },
+  card: { gap: space.md, padding: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  photo: { height: 220, borderRadius: 0 },
   line: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   text: { flex: 1, gap: 2 },
   name: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   shrink: { flexShrink: 1 },
   facts: { gap: 2 },
-  partner: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  partner: { padding: 0, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

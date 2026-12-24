@@ -33,7 +33,6 @@ export interface Sport {
   id: SportId;
   name: string;
   icon: LucideIcon;
-  color: string;
   metrics: readonly MetricId[];
   /** Whether a workout has a map. */
   hasRoute: boolean;

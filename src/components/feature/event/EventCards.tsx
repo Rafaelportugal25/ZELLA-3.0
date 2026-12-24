@@ -18,11 +18,19 @@ export const whenText = ({ startsAt }: Pick<EventView, 'startsAt'>) =>
   `${formatDay(startsAt)}, ${formatTime(startsAt)}`;
 
 /** Small label over a photo. */
-export function PhotoTag({ label }: { label: string }) {
+export function PhotoTag({ label, isMain = false }: { label: string; isMain?: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.tag, { backgroundColor: colors.bar, borderColor: colors.line }]}>
-      <Text variant="callout" style={styles.tagText}>
+    <View
+      style={[
+        styles.tag,
+        {
+          backgroundColor: isMain ? colors.blue : colors.bar,
+          borderColor: isMain ? colors.blue : colors.line,
+        },
+      ]}
+    >
+      <Text variant="callout" color={isMain ? 'onBlue' : 'ink'} style={styles.tagText}>
         {label}
       </Text>
     </View>
@@ -52,7 +60,7 @@ export function FeaturedEvent({ event, width }: { event: EventView; width: numbe
           {event.distance ? <PhotoTag label={event.distance} /> : null}
         </View>
         <View style={styles.featuredText}>
-          <Text style={styles.name} numberOfLines={2}>
+          <Text variant="title" numberOfLines={2}>
             {event.name}
           </Text>
           <Text variant="headline" style={styles.small}>
@@ -87,16 +95,11 @@ export function EventRow({ event }: { event: EventView }) {
       testID={`event-${event.id}`}
       style={styles.row}
     >
-      <View style={styles.thumb}>
-        <EventPhoto event={event} thumb />
-      </View>
       <View style={styles.rowText}>
         <Text variant="headline" numberOfLines={2}>
           {event.name}
         </Text>
-        <Text variant="callout" color="blueText">
-          {whenText(event)}
-        </Text>
+        <Text variant="callout">{whenText(event)}</Text>
         <Text variant="callout" color="muted" numberOfLines={1}>
           {place}
         </Text>
@@ -108,6 +111,9 @@ export function EventRow({ event }: { event: EventView }) {
             {people.join(' · ')}
           </Text>
         </View>
+      </View>
+      <View style={styles.thumb}>
+        <EventPhoto event={event} thumb />
       </View>
     </Card>
   );
@@ -131,17 +137,17 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   featuredText: { gap: space.sm },
-  name: {
-    fontFamily: fonts.tight,
-    fontSize: 34,
-    lineHeight: 36,
-    textTransform: 'uppercase',
-  },
   small: { fontSize: 14, lineHeight: 18 },
   going: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 },
-  row: { flexDirection: 'row', gap: space.lg, padding: space.md },
-  thumb: { width: 84, minHeight: 96, borderRadius: radius.md, overflow: 'hidden' },
+  row: { flexDirection: 'row', gap: space.lg, padding: space.lg },
+  thumb: {
+    width: 88,
+    height: 88,
+    alignSelf: 'center',
+    borderRadius: radius.md,
+    overflow: 'hidden',
+  },
   rowText: { flex: 1, gap: 3, justifyContent: 'center' },
-  rowEnd: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, marginTop: 2 },
+  rowEnd: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: 2 },
   price: { fontFamily: fonts.semibold },
 });

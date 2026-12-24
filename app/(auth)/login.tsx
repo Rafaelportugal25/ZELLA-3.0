@@ -59,6 +59,7 @@ export default function LoginScreen() {
     >
       <Text color="muted">{t.demoNote}</Text>
       <TextField
+        floating
         label={t.email}
         icon={Mail}
         placeholder={t.emailPlaceholder}
@@ -73,6 +74,7 @@ export default function LoginScreen() {
         testID="login-email"
       />
       <TextField
+        floating
         secure
         label={t.password}
         icon={Lock}

@@ -124,7 +124,7 @@ export function Leaders({
               isMe ? { backgroundColor: colors.track } : null,
             ]}
           >
-            <Text variant="metricSm" style={styles.place}>
+            <Text variant="metricSm" numberOfLines={1} style={styles.place}>
               {i + 1}
             </Text>
             <Avatar id={user.id} name={user.name} size="sm" />
@@ -132,7 +132,7 @@ export function Leaders({
               {isMe ? copy.community.you : user.name}
             </Text>
             <View style={styles.amount}>
-              <Text variant="metricSm">{value}</Text>
+              <Text variant="mono">{value}</Text>
               <Text variant="callout" color="muted">
                 {unit}
               </Text>
@@ -158,5 +158,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },
-  place: { width: 26, textAlign: 'center' },
+  place: { width: 32, textAlign: 'center' },
 });
