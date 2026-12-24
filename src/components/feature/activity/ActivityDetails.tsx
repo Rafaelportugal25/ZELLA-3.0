@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   rows: { gap: space.md },
   split: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   km: { width: 28 },
-  splitBar: { height: 12, borderRadius: radius.pill },
+  splitBar: { height: 6, borderRadius: radius.pill },
   splitPace: { width: 48 },
   zone: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   zoneName: { width: 78 },

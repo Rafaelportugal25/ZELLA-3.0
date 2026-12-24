@@ -16,7 +16,8 @@ for (const { path, screen } of routes) {
   });
 }
 
-for (const { path, screen } of routes) {
+// The catalog shows every button on purpose.
+for (const { path, screen } of routes.filter(({ screen }) => !screen.startsWith('dev-'))) {
   test(`${path} has at most one main action`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByTestId(`screen-${screen}`)).toBeVisible();

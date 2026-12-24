@@ -30,13 +30,14 @@ export default function PlanScreen() {
   const week = useWeek();
   const overview = usePlanOverview();
   const health = useHealth(1);
-  const [tab, setTab] = useState<Tab>('today');
   // A link may ask for one of the views. Each visit counts, even to the same view.
   const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
-  const [visit, setVisit] = useState<string>();
+  const asked = TABS.find((name) => name === view) ?? 'today';
+  const [tab, setTab] = useState<Tab>(asked);
+  const [visit, setVisit] = useState(at);
   if (at !== visit) {
     setVisit(at);
-    setTab(TABS.find((name) => name === view) ?? 'today');
+    setTab(asked);
   }
   const [picked, setPicked] = useState<Date | null>(null);
 

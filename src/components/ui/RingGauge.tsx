@@ -47,7 +47,9 @@ export function RingGauge({ value, size = 112, bare = false, accessibilityLabel 
 
   return (
     <View
-      accessible
+      // On its own the ring is only a mark: the number is next to it.
+      aria-hidden={bare}
+      accessible={!bare}
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
       style={[styles.root, { width: size, height: size }]}

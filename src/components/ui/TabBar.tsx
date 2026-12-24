@@ -136,7 +136,9 @@ function TabItem({
       <PressableScale
         onPress={onPress}
         testID={testID}
+        role="tab"
         accessibilityLabel={label}
+        aria-selected={false}
         style={[styles.plus, { backgroundColor: colors.blue }]}
       >
         <Icon size={28} color={colors.onBlue} strokeWidth={2.25} />

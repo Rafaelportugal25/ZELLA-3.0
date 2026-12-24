@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { resolvePhoto } from '@/data/photos';
 import { sports } from '@/data/sports';
-import { useTheme } from '@/theme';
+import { palettes, useTheme } from '@/theme';
 import type { CityId, SportId } from '@/types/models';
 
 export interface PhotoProps {
@@ -35,22 +35,26 @@ export function Photo({ seed, sport, city, thumb = false, bw = false, label }: P
     );
   }
   return (
-    <Image
-      source={bw ? photo.thumbBw : thumb ? photo.thumb : photo.source}
-      placeholder={{ blurhash: photo.blurhash }}
-      contentFit="cover"
-      contentPosition={photo.focus ?? 'center'}
-      transition={180}
-      recyclingKey={seed}
-      accessible={Boolean(label)}
-      accessibilityLabel={label}
-      alt={label ?? ''}
-      style={styles.fill}
-    />
+    <View aria-hidden={!label} style={styles.fill}>
+      <Image
+        source={bw ? photo.thumbBw : thumb ? photo.thumb : photo.source}
+        placeholder={{ blurhash: photo.blurhash }}
+        contentFit="cover"
+        contentPosition={photo.focus ?? 'center'}
+        transition={180}
+        recyclingKey={seed}
+        accessible={Boolean(label)}
+        accessibilityLabel={label}
+        alt={label ?? ''}
+        style={[styles.fill, styles.waiting]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  // Dark while it loads, in both themes: the text over photos is white.
+  waiting: { backgroundColor: palettes.dark.surface2 },
   empty: { alignItems: 'center', justifyContent: 'center' },
 });

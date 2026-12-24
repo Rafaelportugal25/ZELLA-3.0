@@ -1,6 +1,20 @@
-# ZELLA
+# ZELLA 3.0
 
-A rede social do atleta: treinos, eventos, comunidades, plano e Coach IA num app só. É um MVP navegável em Expo, para celular e navegador, com dados simulados. Nada é cobrado e nada sai do aparelho.
+A rede social do atleta: treinos, eventos, comunidades, plano e Coach IA num app só. App navegável em Expo, para celular e navegador, com dados simulados. Nada é cobrado e nada sai do aparelho.
+
+**Abrir o app:** https://rafaelportugal25.github.io/ZELLA-3.0/
+
+> O link entra no ar depois que o GitHub Pages for ligado, uma vez só: Settings > Pages > Source: GitHub Actions. Em seguida, rode o workflow Preview (ou faça um push).
+
+| Boas-vindas | Início | Post |
+|---|---|---|
+| ![Boas-vindas](docs/screens/welcome.jpg) | ![Início](docs/screens/home.jpg) | ![Post de treino](docs/screens/post.jpg) |
+
+| Evento | Desafio | Perfil |
+|---|---|---|
+| ![Evento](docs/screens/event.jpg) | ![Desafio](docs/screens/challenge.jpg) | ![Perfil](docs/screens/profile.jpg) |
+
+O 3.0 refaz o visual do 2.0: preto, branco e um azul só, fotos reais e uma ação principal por tela. O comportamento é o mesmo.
 
 ## Como rodar
 
@@ -29,7 +43,8 @@ Na tela de boas-vindas, toque em **Ver demonstração**: você entra como Gabrie
 | `npm run lint` | ESLint, com as regras contra botão morto e cor fora dos tokens |
 | `npm test` | Contraste das cores e testes de unidade |
 | `npm run e2e` | Gera o build web e abre todas as rotas e fluxos no Playwright |
-| `npx expo export -p web` | Build web para publicar. Não use `build:web`, que inclui as telas de desenvolvimento |
+| `npm run build:web:prod` | Build web para publicar. Não use `build:web`, que inclui as telas de desenvolvimento |
+| `npm run shots` | Capturas de todas as telas, nos dois temas, em `/tmp/screens/` |
 
 ## Estrutura
 
@@ -55,20 +70,23 @@ As telas falam só com hooks, e os hooks só com `src/services`. Para ligar um b
 - **IA simulada.** O plano e o Coach seguem regras fixas, com a mesma resposta para a mesma entrada. [src/ai/README.md](src/ai/README.md) explica como trocar por um modelo real, sempre por um servidor.
 - **Integrações simuladas.** Conectar um relógio gera dados fictícios. Não há importação do Strava.
 - **Uma conta por aparelho.** A senha não é guardada nem conferida.
-- **Arte no lugar de fotos.** Sem fotos em `assets/images/sports/`, o app desenha as imagens.
+- **Fotos reais, com crédito.** São 85, do Unsplash, listadas em [CREDITS.md](CREDITS.md) e na tela Configurações > Créditos das fotos. Nenhuma imagem de IA.
 
 As demais estão em [PROGRESS.md](PROGRESS.md).
 
-## Próximos passos
+## Depois do 3.0
 
-1. Backend real (Supabase ou API em Java com PostgreSQL), autenticação e armazenamento de fotos.
-2. Apple Saúde e Health Connect de verdade; depois Garmin, Whoop e Oura, conforme a aprovação das marcas.
-3. Coach e plano com IA real, via servidor.
-4. Assinatura pela App Store e pelo Google Play, com preço definido em pesquisa com atletas.
-5. Moderação de comunidades, denúncias e LGPD completa: consentimento, exportação e exclusão de dados.
+1. Login real com Supabase Auth e banco Postgres com regras por linha.
+2. Upload de fotos e vídeos com moderação.
+3. Apple Saúde, Health Connect, Garmin e Whoop; o Strava, conforme os termos da API.
+4. Pagamento do Pro: App Store, Google Play e Pix no web.
+5. Coach com IA real pelo backend.
+6. Build nativa com EAS e TestFlight para o beta fechado no Rio e em São Paulo.
+
+A lista completa, por área, está em [PENDENCIAS.md](PENDENCIAS.md).
 
 ## Documentos
 
-- [APP.md](APP.md): especificação do produto e plano por fases.
+- [APP-3.0.md](APP-3.0.md): especificação visual do 3.0. [APP.md](APP.md): produto, dados e regras.
 - [PROGRESS.md](PROGRESS.md): o que está pronto, decisões e problemas conhecidos.
 - [CLAUDE.md](CLAUDE.md): comandos e regras do projeto.
