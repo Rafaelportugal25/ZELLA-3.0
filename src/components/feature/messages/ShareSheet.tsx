@@ -73,13 +73,13 @@ function ShareSheet({ attachment, text, path }: Shareable) {
     <View style={styles.root}>
       <Button
         full
-        variant="outline"
+        variant="secondary"
         icon={isWeb ? Link2 : Share2}
         label={isWeb ? t.link : t.outside}
         testID="share-link"
         onPress={() => void shareLink()}
       />
-      <Text variant="h3">{t.to}</Text>
+      <Text variant="headline">{t.to}</Text>
       {order ? (
         order.length === 0 ? (
           <Text color="muted">{t.nobody}</Text>
@@ -89,12 +89,12 @@ function ShareSheet({ attachment, text, path }: Shareable) {
             return (
               <View key={target.id} style={styles.row}>
                 <Avatar id={target.id} name={target.name} />
-                <Text variant="h3" numberOfLines={1} style={styles.name}>
+                <Text variant="headline" numberOfLines={1} style={styles.name}>
                   {target.name}
                 </Text>
                 <Button
                   size="sm"
-                  variant={isSent ? 'outline' : 'dark'}
+                  variant={isSent ? 'secondary' : 'secondary'}
                   disabled={isSent}
                   loading={status[target.id] === 'sending'}
                   label={isSent ? t.sent : t.send}

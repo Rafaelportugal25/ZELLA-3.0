@@ -44,7 +44,7 @@ function Story() {
       ) : stories.isError ? (
         <LoadError onRetry={() => stories.refetch()} />
       ) : (
-        <Skeleton height={560} round={radius.card} />
+        <Skeleton height={560} round={radius.lg} />
       )}
     </Screen>
   );

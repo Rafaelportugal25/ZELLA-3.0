@@ -39,10 +39,8 @@ export function StoryRow() {
         ) : (
           <View style={styles.mine}>
             <Avatar id={me?.id ?? 'me'} name={me?.name ?? 'Z'} size="story" />
-            <View
-              style={[styles.plus, { backgroundColor: colors.brandFill, borderColor: colors.bg }]}
-            >
-              <Plus size={14} color={colors.onFill} strokeWidth={3} />
+            <View style={[styles.plus, { backgroundColor: colors.blue, borderColor: colors.bg }]}>
+              <Plus size={14} color={colors.onBlue} strokeWidth={3} />
             </View>
           </View>
         )}
@@ -73,7 +71,7 @@ export function StoryRow() {
 }
 
 const Name = ({ text, seen }: { text: string; seen: boolean }) => (
-  <Text variant="caption" color={seen ? 'muted' : 'ink'} align="center" numberOfLines={1}>
+  <Text variant="callout" color={seen ? 'muted' : 'ink'} align="center" numberOfLines={1}>
     {text}
   </Text>
 );

@@ -39,8 +39,8 @@ export function Pinned({ user, onMedal }: { user: UserView; onMedal: () => void 
   return (
     <View style={styles.root} testID="pinned">
       <View style={styles.header}>
-        <Pin size={16} color={colors.brandText} strokeWidth={2} />
-        <Text variant="h2" style={styles.flex}>
+        <Pin size={16} color={colors.blueText} strokeWidth={2} />
+        <Text variant="headline" accessibilityRole="header" style={styles.flex}>
           {t.pinned}
         </Text>
         {user.isMe ? (
@@ -82,7 +82,7 @@ export function Pinned({ user, onMedal }: { user: UserView; onMedal: () => void 
                   <MedalArt id={item.medal.id} />
                 )}
               </View>
-              <Text variant="caption" align="center" numberOfLines={2} style={styles.name}>
+              <Text variant="callout" align="center" numberOfLines={2} style={styles.name}>
                 {name}
               </Text>
             </PressableScale>
@@ -126,19 +126,20 @@ function Choose({ user, posts, current }: ChooseProps) {
       <Text color="muted" accessibilityLiveRegion="polite">
         {t.pinnedCount(chosen.length, MAX_PINNED)}
       </Text>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.pinnedMedals}
       </Text>
       {medals
         .filter(({ id }) => user.medalIds.includes(id))
         .map(({ id, name }) => row(`medal:${id}`, name))}
       {recent.length > 0 ? (
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.pinnedPosts}
         </Text>
       ) : null}
       {recent.map((post) => row(`post:${post.id}`, postTitle(post)))}
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.pinnedSave}
@@ -180,14 +181,14 @@ function Option({
       testID={`pin-${id}`}
       style={[
         styles.option,
-        { borderColor: isOn ? colors.brand : colors.line },
+        { borderColor: isOn ? colors.blue : colors.line },
         disabled ? styles.disabled : null,
       ]}
     >
-      <Text variant="h3" numberOfLines={1} style={styles.flex}>
+      <Text variant="headline" numberOfLines={1} style={styles.flex}>
         {name}
       </Text>
-      {isOn ? <Check size={18} color={colors.brandText} strokeWidth={2.5} /> : null}
+      {isOn ? <Check size={18} color={colors.blueText} strokeWidth={2.5} /> : null}
     </PressableScale>
   );
 }
@@ -204,10 +205,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.sm,
     borderWidth: 1,
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
   },
   art: { height: 68, justifyContent: 'center' },
-  picture: { width: 68, height: 68, borderRadius: radius.inner, overflow: 'hidden' },
+  picture: { width: 68, height: 68, borderRadius: radius.md, overflow: 'hidden' },
   name: { minHeight: 32, alignSelf: 'stretch' },
   sheet: { gap: space.sm },
   option: {
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: space.lg,
     borderWidth: 1,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
   },
   disabled: { opacity: 0.4 },
 });

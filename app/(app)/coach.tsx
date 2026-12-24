@@ -46,8 +46,10 @@ export default function CoachScreen() {
       header={{
         center: (
           <View>
-            <Text variant="h2">{t.title}</Text>
-            <Text variant="caption" color="muted" numberOfLines={1}>
+            <Text variant="headline" accessibilityRole="header">
+              {t.title}
+            </Text>
+            <Text variant="callout" color="muted" numberOfLines={1}>
               {t.subtitle}
             </Text>
           </View>
@@ -101,7 +103,7 @@ export default function CoachScreen() {
       ) : (
         <>
           <Skeleton height={64} width="80%" />
-          <Skeleton height={260} round={radius.card} />
+          <Skeleton height={260} round={radius.lg} />
         </>
       )}
     </Screen>

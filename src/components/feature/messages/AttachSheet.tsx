@@ -50,7 +50,7 @@ export function AttachSheet({ onPick }: { onPick: (attachment: Attachment) => vo
           id: event.id,
           title: event.name,
           line: whenText(event),
-          picture: <EventPhoto event={event} shape="square" />,
+          picture: <EventPhoto event={event} thumb />,
         }));
 
   return (
@@ -77,10 +77,10 @@ export function AttachSheet({ onPick }: { onPick: (attachment: Attachment) => vo
             >
               <View style={[styles.picture, { backgroundColor: colors.track }]}>{picture}</View>
               <View style={styles.text}>
-                <Text variant="h3" numberOfLines={1}>
+                <Text variant="headline" numberOfLines={1}>
                   {title}
                 </Text>
-                <Text variant="caption" color="muted">
+                <Text variant="callout" color="muted">
                   {line}
                 </Text>
               </View>
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   picture: {
     width: 48,
     height: 48,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

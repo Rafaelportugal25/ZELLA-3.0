@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const out = (name) => fileURLToPath(new URL(`../assets/images/${name}`, import.meta.url));
-const NAVY = '#0E1F45';
+const BLUE = '#1F4BFF';
 // Same path as src/components/ui/Logo.tsx, drawn on a 100 x 100 grid.
 const Z = 'M24 24H78L76 38L45 62H74L71 76H20L22 62L53 38H22Z';
 
@@ -14,11 +14,11 @@ const svg = ({ size, bg = null, rounded = 0, scale = 1, color = '#FFFFFF' }) => 
 </svg>`;
 
 const icons = {
-  'icon.png': { size: 1024, bg: NAVY },
+  'icon.png': { size: 1024, bg: BLUE },
   'android-icon-foreground.png': { size: 1024, scale: 0.62 },
   'android-icon-monochrome.png': { size: 1024, scale: 0.62 },
-  'splash-icon.png': { size: 512, bg: NAVY, rounded: 24 },
-  'favicon.png': { size: 64, bg: NAVY, rounded: 24 },
+  'splash-icon.png': { size: 512, bg: BLUE, rounded: 24 },
+  'favicon.png': { size: 64, bg: BLUE, rounded: 24 },
 };
 
 const browser = await chromium.launch();

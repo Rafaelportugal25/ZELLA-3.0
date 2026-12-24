@@ -116,17 +116,17 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
       <Avatar id={thread.communityId ?? thread.members[0].id} name={title} />
       <View style={styles.text}>
         <View style={styles.line}>
-          <Text variant="h3" numberOfLines={1} style={styles.flex}>
+          <Text variant="headline" numberOfLines={1} style={styles.flex}>
             {title}
           </Text>
-          <Text variant="caption" color={isNew ? 'ink' : 'muted'}>
+          <Text variant="callout" color={isNew ? 'ink' : 'muted'}>
             {when}
           </Text>
         </View>
         <View style={styles.line}>
           <Text
-            variant="caption"
-            color={isTyping ? 'brandText' : isNew ? 'ink' : 'muted'}
+            variant="callout"
+            color={isTyping ? 'blueText' : isNew ? 'ink' : 'muted'}
             numberOfLines={1}
             style={[styles.flex, isNew ? styles.bold : null]}
           >
@@ -135,7 +135,7 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
           {isNew ? (
             <View
               testID="unread-dot"
-              style={[styles.dot, { backgroundColor: colors.volt, borderColor: colors.voltInk }]}
+              style={[styles.dot, { backgroundColor: colors.blue, borderColor: colors.onBlue }]}
             />
           ) : null}
         </View>

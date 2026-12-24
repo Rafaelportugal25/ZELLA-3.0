@@ -56,7 +56,7 @@ export function Skeleton({ width = '100%', height = 16, round = 8, style }: Skel
         {
           width,
           height,
-          borderRadius: Math.min(round, radius.card),
+          borderRadius: Math.min(round, radius.lg),
           backgroundColor: colors.track,
         },
         style,

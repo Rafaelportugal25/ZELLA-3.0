@@ -8,7 +8,7 @@ import { copy } from '@/lib/copy';
 import { formatDay, formatTime } from '@/lib/dates';
 import { goingText, openLot, priceText } from '@/lib/events';
 import type { EventView } from '@/services';
-import { fonts, gradients, radius, space, ThemeScope, useTheme } from '@/theme';
+import { fonts, gradients, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 import { EventPhoto } from './EventPhoto';
 
@@ -21,8 +21,8 @@ export const whenText = ({ startsAt }: Pick<EventView, 'startsAt'>) =>
 export function PhotoTag({ label }: { label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.tag, { backgroundColor: colors.tabBar, borderColor: colors.line }]}>
-      <Text variant="caption" style={styles.tagText}>
+    <View style={[styles.tag, { backgroundColor: colors.bar, borderColor: colors.line }]}>
+      <Text variant="callout" style={styles.tagText}>
         {label}
       </Text>
     </View>
@@ -40,10 +40,10 @@ export function FeaturedEvent({ event, width }: { event: EventView; width: numbe
       testID={`featured-${event.id}`}
       style={[styles.featured, { width }]}
     >
-      <EventPhoto event={event} shape="tall" />
+      <EventPhoto event={event} />
       <LinearGradient
         colors={gradients.photoScrim}
-        locations={[0.25, 0.9]}
+        locations={scrimStops}
         style={StyleSheet.absoluteFill}
       />
       <ThemeScope scheme="dark">
@@ -55,12 +55,12 @@ export function FeaturedEvent({ event, width }: { event: EventView; width: numbe
           <Text style={styles.name} numberOfLines={2}>
             {event.name}
           </Text>
-          <Text variant="h3" style={styles.small}>
+          <Text variant="headline" style={styles.small}>
             {whenText(event)}
           </Text>
           <View style={styles.going}>
             {going.length > 0 ? <AvatarStack people={going} max={3} on="bg" /> : null}
-            <Text variant="caption" style={styles.flex} numberOfLines={1}>
+            <Text variant="callout" style={styles.flex} numberOfLines={1}>
               {goingText(going)}
             </Text>
           </View>
@@ -88,23 +88,23 @@ export function EventRow({ event }: { event: EventView }) {
       style={styles.row}
     >
       <View style={styles.thumb}>
-        <EventPhoto event={event} shape="square" />
+        <EventPhoto event={event} thumb />
       </View>
       <View style={styles.rowText}>
-        <Text variant="h3" numberOfLines={2}>
+        <Text variant="headline" numberOfLines={2}>
           {event.name}
         </Text>
-        <Text variant="caption" color="brandText">
+        <Text variant="callout" color="blueText">
           {whenText(event)}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {place}
         </Text>
         <View style={styles.rowEnd}>
-          <Text variant="caption" style={styles.price}>
+          <Text variant="callout" style={styles.price}>
             {price}
           </Text>
-          <Text variant="caption" color={event.isGoing ? 'goodText' : 'muted'} numberOfLines={1}>
+          <Text variant="callout" color={event.isGoing ? 'blueText' : 'muted'} numberOfLines={1}>
             {people.join(' · ')}
           </Text>
         </View>
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: fonts.semibold },
   featured: {
     height: 320,
-    borderRadius: radius.hero,
+    borderRadius: radius.xl,
     overflow: 'hidden',
     padding: space.lg,
     justifyContent: 'space-between',
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   featuredText: { gap: space.sm },
   name: {
-    fontFamily: fonts.number,
+    fontFamily: fonts.tight,
     fontSize: 34,
     lineHeight: 36,
     textTransform: 'uppercase',
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   small: { fontSize: 14, lineHeight: 18 },
   going: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 },
   row: { flexDirection: 'row', gap: space.lg, padding: space.md },
-  thumb: { width: 84, minHeight: 96, borderRadius: radius.inner, overflow: 'hidden' },
+  thumb: { width: 84, minHeight: 96, borderRadius: radius.md, overflow: 'hidden' },
   rowText: { flex: 1, gap: 3, justifyContent: 'center' },
   rowEnd: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, marginTop: 2 },
   price: { fontFamily: fonts.semibold },

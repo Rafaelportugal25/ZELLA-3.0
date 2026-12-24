@@ -83,8 +83,8 @@ function Row({ icon: Icon, title, text, testID, onPress }: RowProps) {
     >
       <Icon size={22} color={colors.ink} strokeWidth={1.75} />
       <View style={styles.text}>
-        <Text variant="h3">{title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{title}</Text>
+        <Text variant="callout" color="muted">
           {text}
         </Text>
       </View>

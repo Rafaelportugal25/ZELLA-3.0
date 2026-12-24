@@ -43,10 +43,10 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
     const Icon = base.source === 'live' ? Timer : Watch;
     return (
       <Card style={styles.row} testID="imported">
-        <Icon size={24} color={colors.brandText} strokeWidth={1.75} />
+        <Icon size={24} color={colors.blueText} strokeWidth={1.75} />
         <View style={styles.text}>
-          <Text variant="h3">{base.source === 'live' ? t.filledLive : t.filled}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline">{base.source === 'live' ? t.filledLive : t.filled}</Text>
+          <Text variant="callout" color="muted">
             {whenOf(base)}
           </Text>
         </View>
@@ -61,15 +61,15 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
       </Card>
     );
   }
-  if (workouts === undefined) return <Skeleton height={74} round={radius.card} />;
+  if (workouts === undefined) return <Skeleton height={74} round={radius.lg} />;
 
   const text = !workouts ? t.noDevice : workouts.length > 0 ? t.ready(workouts.length) : t.none;
   const content = (
     <>
-      <Watch size={24} color={colors.brandText} strokeWidth={1.75} />
+      <Watch size={24} color={colors.blueText} strokeWidth={1.75} />
       <View style={styles.text}>
-        <Text variant="h3">{t.title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{t.title}</Text>
+        <Text variant="callout" color="muted">
           {text}
         </Text>
       </View>
@@ -121,11 +121,11 @@ function WorkoutRow({ workout, onPress }: { workout: NewActivity; onPress: () =>
     >
       <Icon size={24} color={color} strokeWidth={1.75} />
       <View style={styles.text}>
-        <Text variant="h3">{workout.title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{workout.title}</Text>
+        <Text variant="callout" color="muted">
           {whenOf(workout)}
         </Text>
-        <Text variant="caption">{summaryOf(workout, units)}</Text>
+        <Text variant="callout">{summaryOf(workout, units)}</Text>
       </View>
     </Card>
   );

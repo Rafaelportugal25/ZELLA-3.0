@@ -51,24 +51,24 @@ export function WeekView({ days, isPro, onOpen }: WeekViewProps) {
               ]}
             >
               <View style={styles.date}>
-                <Text variant="caption" color={isToday ? 'brandText' : 'muted'}>
+                <Text variant="callout" color={isToday ? 'blueText' : 'muted'}>
                   {isToday ? t.today : shortWeekday(date)}
                 </Text>
-                <Text variant="statSm">{date.getDate()}</Text>
+                <Text variant="metricSm">{date.getDate()}</Text>
               </View>
               <SportMark day={day} size={36} />
               <View style={styles.flex}>
-                <Text variant="h3" numberOfLines={1} style={styles.small}>
+                <Text variant="headline" numberOfLines={1} style={styles.small}>
                   {title}
                 </Text>
                 {line ? (
-                  <Text variant="caption" color="muted" numberOfLines={1}>
+                  <Text variant="callout" color="muted" numberOfLines={1}>
                     {line}
                   </Text>
                 ) : null}
               </View>
               {day.status === 'done' || day.status === 'missed' ? (
-                <Text variant="caption" color={day.status === 'done' ? 'goodText' : 'badText'}>
+                <Text variant="callout" color={day.status === 'done' ? 'blueText' : 'danger'}>
                   {status}
                 </Text>
               ) : null}
@@ -92,10 +92,10 @@ function Load({ days }: { days: PlanDay[] }) {
   return (
     <Card style={styles.card} testID="plan-load">
       <View>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.load.title}
         </Text>
-        <Text variant="stat" testID="plan-load-summary">
+        <Text variant="metric" testID="plan-load-summary">
           {t.load.summary(hoursText(done), hoursText(planned))}
         </Text>
       </View>
@@ -111,7 +111,7 @@ function Load({ days }: { days: PlanDay[] }) {
         format={hoursText}
         accessibilityLabel={t.load.chart}
       />
-      <Text variant="caption" color="muted" align="center" testID="plan-load-day">
+      <Text variant="callout" color="muted" align="center" testID="plan-load-day">
         {days[selected].trained?.title ?? shortLine(days[selected].workout)}
       </Text>
     </Card>
@@ -126,10 +126,12 @@ function Stage({ days, isPro }: { days: PlanDay[]; isPro: boolean }) {
   const at = STAGES.indexOf(day.phase);
   return (
     <Card style={styles.stage} testID="plan-stage">
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.stage}
       </Text>
-      <Text variant="h2">{name}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {name}
+      </Text>
       <Text color="muted" style={styles.small}>
         {isPro && day.isLight ? `${t.light}. ${text}` : text}
       </Text>
@@ -138,10 +140,10 @@ function Stage({ days, isPro }: { days: PlanDay[]; isPro: boolean }) {
           {STAGES.map((stage, i) => (
             <View key={stage} style={styles.flex}>
               <View
-                style={[styles.step, { backgroundColor: i <= at ? colors.brand : colors.track }]}
+                style={[styles.step, { backgroundColor: i <= at ? colors.blue : colors.track }]}
               />
               <Text
-                variant="caption"
+                variant="callout"
                 color={i === at ? 'ink' : 'muted'}
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.2}

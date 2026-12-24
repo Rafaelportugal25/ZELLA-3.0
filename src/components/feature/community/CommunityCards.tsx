@@ -47,7 +47,7 @@ export function CoverCard({ community, width }: { community: CommunityView; widt
       testID={`mine-${community.id}`}
       style={[styles.cover, { width, borderColor: colors.line }]}
     >
-      <EventPhoto event={coverOf(community)} shape="wide" />
+      <EventPhoto event={coverOf(community)} />
       <ThemeScope scheme="dark">
         <View style={styles.coverTop}>
           <PhotoTag label={t.kinds[community.kind]} />
@@ -55,14 +55,14 @@ export function CoverCard({ community, width }: { community: CommunityView; widt
         </View>
         <Glass>
           <View style={styles.flex}>
-            <Text variant="h2" numberOfLines={1}>
+            <Text variant="headline" accessibilityRole="header" numberOfLines={1}>
               {community.name}
             </Text>
-            <Text variant="caption">{membersText(community)}</Text>
+            <Text variant="callout">{membersText(community)}</Text>
           </View>
           <View style={styles.position}>
-            <Text variant="stat">{community.position}º</Text>
-            <Text variant="caption">{t.inCity[community.city]}</Text>
+            <Text variant="metric">{community.position}º</Text>
+            <Text variant="callout">{t.inCity[community.city]}</Text>
           </View>
         </Glass>
       </ThemeScope>
@@ -74,7 +74,7 @@ export function CoverCard({ community, width }: { community: CommunityView; widt
 function Glass({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.glass, { backgroundColor: colors.tabBar, borderColor: colors.line }]}>
+    <View style={[styles.glass, { backgroundColor: colors.bar, borderColor: colors.line }]}>
       {children}
     </View>
   );
@@ -83,7 +83,7 @@ function Glass({ children }: { children: React.ReactNode }) {
 /** Enters, asks to enter or shows that the person is in. A founder has nothing to leave. */
 export function JoinButton({
   community,
-  variant = 'dark',
+  variant = 'secondary',
   size = 'sm',
 }: {
   community: CommunityView;
@@ -94,7 +94,7 @@ export function JoinButton({
   const { id, name, role, isPrivate, isPending } = community;
   if (role === 'founder') {
     return (
-      <Text variant="h3" color="brandText" testID={`founder-of-${id}`}>
+      <Text variant="headline" color="blueText" testID={`founder-of-${id}`}>
         {t.founder}
       </Text>
     );
@@ -110,7 +110,7 @@ export function JoinButton({
   return (
     <Button
       size={size}
-      variant={isIn || isPending ? 'outline' : variant}
+      variant={isIn || isPending ? 'secondary' : variant}
       icon={isIn ? Check : undefined}
       label={label}
       accessibilityLabel={spoken}
@@ -135,19 +135,19 @@ export function CommunityCard({ community }: { community: CommunityView }) {
         style={styles.top}
       >
         <View style={styles.thumb}>
-          <EventPhoto event={coverOf(community)} shape="square" />
+          <EventPhoto event={coverOf(community)} thumb />
         </View>
         <View style={styles.text}>
           <View style={styles.name}>
-            <Text variant="h3" numberOfLines={1} style={styles.shrink}>
+            <Text variant="headline" numberOfLines={1} style={styles.shrink}>
               {name}
             </Text>
             {isPrivate ? <Lock size={14} color={colors.muted} strokeWidth={2} /> : null}
           </View>
-          <Text variant="caption" color="muted" numberOfLines={1}>
+          <Text variant="callout" color="muted" numberOfLines={1}>
             {kindText(community)}
           </Text>
-          <Text variant="caption" numberOfLines={2}>
+          <Text variant="callout" numberOfLines={2}>
             {names}
           </Text>
         </View>
@@ -172,10 +172,10 @@ export function CommunityLine({ community, text }: { community: Community; text:
     >
       <Avatar id={community.id} name={community.name} />
       <View style={styles.text}>
-        <Text variant="h3" numberOfLines={1}>
+        <Text variant="headline" numberOfLines={1}>
           {community.name}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {text}
         </Text>
       </View>
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   cover: {
     height: 220,
-    borderRadius: radius.hero,
+    borderRadius: radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
     padding: space.md,
@@ -201,13 +201,13 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
     borderWidth: 1,
   },
   position: { alignItems: 'flex-end' },
   card: { gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  thumb: { width: 72, height: 72, borderRadius: radius.inner, overflow: 'hidden' },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, overflow: 'hidden' },
   text: { flex: 1, gap: 2 },
   name: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

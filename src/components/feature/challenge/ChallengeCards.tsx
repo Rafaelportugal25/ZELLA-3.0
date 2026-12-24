@@ -31,10 +31,10 @@ export function Goal({ title, value, challenge, goal, testID }: GoalProps) {
   return (
     <Card style={styles.goal} testID={testID}>
       <View style={styles.row}>
-        <Text variant="h3" style={styles.flex}>
+        <Text variant="headline" style={styles.flex}>
           {title}
         </Text>
-        <Text variant="statSm">{percentText(value, goal)}</Text>
+        <Text variant="metricSm">{percentText(value, goal)}</Text>
       </View>
       <ProgressBar
         value={share(value, goal)}
@@ -43,10 +43,10 @@ export function Goal({ title, value, challenge, goal, testID }: GoalProps) {
       <View style={styles.facts}>
         {facts.map(([label, text]) => (
           <View key={label} style={styles.flex}>
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {label}
             </Text>
-            <Text variant="statSm" numberOfLines={1} adjustsFontSizeToFit>
+            <Text variant="metricSm" numberOfLines={1} adjustsFontSizeToFit>
               {text}
             </Text>
           </View>
@@ -79,24 +79,20 @@ export function ChallengeCard({ challenge }: { challenge: ChallengeView }) {
     >
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Text variant="h3">{title}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline">{title}</Text>
+          <Text variant="callout" color="muted">
             {community.name}
           </Text>
         </View>
-        {isDone ? <Check size={18} color={colors.goodText} strokeWidth={2.5} /> : null}
-        <Text variant="statSm">{percentText(value, target)}</Text>
+        {isDone ? <Check size={18} color={colors.blueText} strokeWidth={2.5} /> : null}
+        <Text variant="metricSm">{percentText(value, target)}</Text>
       </View>
-      <ProgressBar
-        value={share(value, target)}
-        label={progress}
-        color={isDone ? 'good' : 'brand'}
-      />
+      <ProgressBar value={share(value, target)} label={progress} color={isDone ? 'blue' : 'blue'} />
       <View style={styles.row}>
-        <Text variant="caption" color="muted" style={styles.flex}>
+        <Text variant="callout" color="muted" style={styles.flex}>
           {joined ? t.mine : t.ours}: {progress}
         </Text>
-        <Text variant="caption">{deadlineText(challenge)}</Text>
+        <Text variant="callout">{deadlineText(challenge)}</Text>
       </View>
     </Card>
   );
@@ -128,16 +124,16 @@ export function Leaders({
               isMe ? { backgroundColor: colors.track } : null,
             ]}
           >
-            <Text variant="statSm" style={styles.place}>
+            <Text variant="metricSm" style={styles.place}>
               {i + 1}
             </Text>
             <Avatar id={user.id} name={user.name} size="sm" />
-            <Text variant="h3" numberOfLines={1} style={styles.flex}>
+            <Text variant="headline" numberOfLines={1} style={styles.flex}>
               {isMe ? copy.community.you : user.name}
             </Text>
             <View style={styles.amount}>
-              <Text variant="statSm">{value}</Text>
-              <Text variant="caption" color="muted">
+              <Text variant="metricSm">{value}</Text>
+              <Text variant="callout" color="muted">
                 {unit}
               </Text>
             </View>

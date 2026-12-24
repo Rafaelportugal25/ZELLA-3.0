@@ -2,7 +2,9 @@ import { Bell, MessageCircle, Search, UsersRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { HomeHero } from '@/components/feature/home/Hero';
 import { Pulse } from '@/components/feature/home/Pulse';
+import { Shortcuts } from '@/components/feature/home/Shortcuts';
 import { StoryRow } from '@/components/feature/home/StoryRow';
 import { YourDay } from '@/components/feature/home/YourDay';
 import { LoadError } from '@/components/feature/LoadError';
@@ -15,7 +17,6 @@ import {
   IconButton,
   ListScreen,
   PressableScale,
-  ProBadge,
   SegmentedControl,
   Text,
   useToast,
@@ -32,9 +33,7 @@ import {
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useDuePaywall } from '@/hooks/use-paywall';
 import { copy } from '@/lib/copy';
-import { formatDay } from '@/lib/dates';
-import { greetingFor } from '@/lib/day';
-import { fonts, space } from '@/theme';
+import { space } from '@/theme';
 
 const t = copy.home;
 /** The race may come from the first steps, and a challenge ends with a post in the feed. */
@@ -83,7 +82,7 @@ export default function Home() {
     <ListScreen
       name="home"
       withTabBar
-      header={{ leading: <Me />, center: <Today />, actions: <Shortcuts /> }}
+      header={{ leading: <Me />, center: <View />, actions: <Actions /> }}
       data={posts}
       keyExtractor={(post) => post.id}
       renderItem={({ item, index }) =>
@@ -96,6 +95,7 @@ export default function Home() {
           <PostCard post={item} />
         )
       }
+      contentStyle={styles.list}
       onEndReached={() => {
         if (isPulse) return;
         if (isFetching) wantsMore.current = true;
@@ -105,8 +105,9 @@ export default function Home() {
       refreshing={refreshing}
       ListHeaderComponent={
         <View style={styles.top}>
-          <Greeting />
+          <HomeHero />
           <YourDay />
+          <Shortcuts />
           <StoryRow />
           <SegmentedControl
             options={tabs}
@@ -159,31 +160,7 @@ function Me() {
   );
 }
 
-const Today = () => (
-  <Text variant="caption" color="muted">
-    {formatDay(new Date())}
-  </Text>
-);
-
-function Greeting() {
-  const me = useMe().data;
-  const greeting = t.greeting[greetingFor(new Date())];
-  return (
-    <View accessible accessibilityRole="header" testID="greeting">
-      <Text variant="h1" style={[styles.greeting, styles.light]} accessibilityRole="none">
-        {greeting}
-      </Text>
-      <View style={styles.me}>
-        <Text variant="h1" style={styles.greeting} accessibilityRole="none">
-          {me?.name.split(' ')[0] ?? ' '}
-        </Text>
-        {me?.isPro ? <ProBadge /> : null}
-      </View>
-    </View>
-  );
-}
-
-function Shortcuts() {
+function Actions() {
   const router = useAppRouter();
   const notifications = useNotifications().data?.filter((n) => !n.read).length;
   const requests = useRequests().data?.length;
@@ -191,12 +168,14 @@ function Shortcuts() {
   return (
     <>
       <IconButton
+        variant="onPhoto"
         icon={Search}
         label={t.search}
         testID="home-search"
         onPress={() => router.push('/search')}
       />
       <IconButton
+        variant="onPhoto"
         icon={Bell}
         label={t.notifications}
         badge={notifications}
@@ -204,6 +183,7 @@ function Shortcuts() {
         onPress={() => router.push('/notifications')}
       />
       <IconButton
+        variant="onPhoto"
         icon={UsersRound}
         label={copy.people.open}
         badge={requests}
@@ -211,6 +191,7 @@ function Shortcuts() {
         onPress={() => router.push('/people')}
       />
       <IconButton
+        variant="onPhoto"
         icon={MessageCircle}
         label={t.messages}
         badge={messages}
@@ -234,10 +215,9 @@ function NoPosts() {
 }
 
 const styles = StyleSheet.create({
-  me: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  top: { gap: space.xxl, paddingTop: space.sm, paddingBottom: space.lg },
-  greeting: { fontSize: 34, lineHeight: 39, letterSpacing: -1 },
-  light: { fontFamily: fonts.regular },
+  // The photo of the hero goes up to the top of the screen, under the header.
+  list: { paddingTop: 0 },
+  top: { gap: space.xxl, paddingBottom: space.lg },
   people: { gap: space.xl },
   more: { marginTop: space.lg },
 });

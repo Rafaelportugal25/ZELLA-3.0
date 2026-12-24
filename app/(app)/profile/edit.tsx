@@ -5,7 +5,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Editor, Field, WithMe } from '@/components/feature/create/Editor';
 import { useReject } from '@/components/feature/create/use-reject';
-import { PostPhoto } from '@/components/feature/PostPhoto';
 import {
   ChipGroup,
   OptionChips,
@@ -14,6 +13,7 @@ import {
   Text,
   TextField,
   useToast,
+  Photo,
 } from '@/components/ui';
 import { cities } from '@/data/places';
 import { sportList } from '@/data/sports';
@@ -154,7 +154,7 @@ function Form({ me }: { me: UserView }) {
           />
         </Field>
         {errors.sports ? (
-          <Text variant="caption" color="badText" accessibilityLiveRegion="polite">
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
             {errors.sports}
           </Text>
         ) : null}
@@ -173,12 +173,14 @@ function Form({ me }: { me: UserView }) {
           testID="profile-form-links"
           onChangeText={(links) => change({ links })}
         />
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.linksNote}
         </Text>
       </View>
       <View style={styles.links}>
-        <Text variant="h2">{t.visibility}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.visibility}
+        </Text>
         <Text color="muted">{t.visibilityNote}</Text>
       </View>
       {PROFILE_SECTIONS.map((section) => (
@@ -228,7 +230,7 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
             testID="photo-none"
             onPress={() => onPhoto(null)}
           >
-            <Text variant="h3">{initialsOf(form.name)}</Text>
+            <Text variant="headline">{initialsOf(form.name)}</Text>
           </Choice>
           {photos.map((seed, i) => (
             <Choice
@@ -239,7 +241,7 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
               testID={`photo-${i}`}
               onPress={() => onPhoto(seed)}
             >
-              <PostPhoto sport={main} seed={seed} shape="square" />
+              <Photo sport={main} seed={seed} thumb />
             </Choice>
           ))}
         </Row>
@@ -262,7 +264,7 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
               testID={`cover-${i}`}
               onPress={() => onCover(cover)}
             >
-              <PostPhoto sport={cover.sport} seed={cover.seed} shape="wide" />
+              <Photo sport={cover.sport} seed={cover.seed} />
             </Choice>
           ))}
         </Row>
@@ -311,7 +313,7 @@ function Choice({ label, isOn, isRound = false, testID, onPress, children }: Cho
       testID={testID}
       style={[
         isRound ? styles.round : styles.wide,
-        { borderColor: isOn ? colors.brand : 'transparent' },
+        { borderColor: isOn ? colors.blue : 'transparent' },
       ]}
     >
       <View
@@ -333,6 +335,6 @@ const styles = StyleSheet.create({
   rowContent: { gap: space.sm },
   links: { gap: space.sm },
   round: { width: 76, height: 76, padding: 3, borderWidth: 2.5, borderRadius: radius.pill },
-  wide: { width: 132, height: 80, padding: 3, borderWidth: 2.5, borderRadius: radius.inner },
+  wide: { width: 132, height: 80, padding: 3, borderWidth: 2.5, borderRadius: radius.md },
   picture: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
 });

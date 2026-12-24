@@ -38,11 +38,13 @@ const SAMPLE: AdvancedInsights = {
 export function Advanced({ isPro }: { isPro: boolean }) {
   const advanced = useAdvancedInsights(isPro);
   if (isPro && advanced.isError) return <LoadError onRetry={() => advanced.refetch()} />;
-  if (isPro && !advanced.data) return <Skeleton height={420} round={radius.card} />;
+  if (isPro && !advanced.data) return <Skeleton height={420} round={radius.lg} />;
   const data = advanced.data ?? SAMPLE;
   return (
     <View style={styles.root} testID="insights-advanced">
-      <Text variant="h2">{t.pro}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.pro}
+      </Text>
       <Locked isPro={isPro} feature="advanced_insights" title={t.trends} text={t.trendsText}>
         <Trends data={data} />
       </Locked>
@@ -68,9 +70,9 @@ export function Advanced({ isPro }: { isPro: boolean }) {
 
 const Title = ({ title, text }: { title: string; text?: string }) => (
   <View>
-    <Text variant="h3">{title}</Text>
+    <Text variant="headline">{title}</Text>
     {text ? (
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {text}
       </Text>
     ) : null}
@@ -100,14 +102,14 @@ function Trends({ data }: { data: AdvancedInsights }) {
   const { load, recovery, sleep } = data;
   const hours = (value: number) => `${formatNumber(value, 1)} h`;
   const lines = [
-    { name: t.load, values: load, format: hours, color: colors.brand },
+    { name: t.load, values: load, format: hours, color: colors.blue },
     {
       name: t.recovery,
       values: recovery,
       format: (value: number) => `${formatNumber(value)}%`,
-      color: colors.good,
+      color: colors.blue,
     },
-    { name: t.sleep, values: sleep, format: hours, color: colors.warn },
+    { name: t.sleep, values: sleep, format: hours, color: colors.muted },
   ].filter(({ values }) => values.length > 1);
   return (
     <View style={styles.trends}>
@@ -117,7 +119,7 @@ function Trends({ data }: { data: AdvancedInsights }) {
           <View key={name} style={styles.trend}>
             <View style={styles.spread}>
               <Text>{name}</Text>
-              <Text variant="statSm">{last}</Text>
+              <Text variant="metricSm">{last}</Text>
             </View>
             <LineChart
               height={72}
@@ -135,7 +137,7 @@ function Trends({ data }: { data: AdvancedInsights }) {
           <Text color="muted">{t.noDevice}</Text>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={copy.plan.recovery.device.cta}
             testID="insights-connect"
             onPress={() => router.push('/devices')}
@@ -158,7 +160,7 @@ function Evolution({ data }: { data: AdvancedInsights }) {
             <Text numberOfLines={1} style={styles.flex}>
               {name}
             </Text>
-            <Text variant="statSm">{formatNumber(hours, 1)} h</Text>
+            <Text variant="metricSm">{formatNumber(hours, 1)} h</Text>
             <View style={styles.change}>
               <Delta
                 text={`${formatNumber(Math.abs(change), 1)} h`}
@@ -180,24 +182,26 @@ function Compared({ peers }: { peers: NonNullable<AdvancedInsights['peers']> }) 
   const { colors } = useTheme();
   return (
     <View style={styles.trend}>
-      <Text variant="h2">{t.position(peers.position, peers.count + 1)}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.position(peers.position, peers.count + 1)}
+      </Text>
       {peers.rows.map(({ metric, mine, theirs }) => {
         const top = Math.max(mine, theirs, 0.1);
         // The better number has the longer bar, also when it is a time.
         const widthOf = (value: number) =>
           (metric === 'tenK' ? Math.min(mine, theirs) / value : value / top) * 100;
         const bars = [
-          { name: t.you, value: mine, color: colors.brand },
+          { name: t.you, value: mine, color: colors.blue },
           { name: t.average, value: theirs, color: colors.muted },
         ];
         return (
           <View key={metric} style={styles.metric}>
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {t.metrics[metric]}
             </Text>
             {bars.map(({ name, value, color }) => (
               <View key={name} style={styles.peer}>
-                <Text variant="caption" style={styles.who}>
+                <Text variant="callout" style={styles.who}>
                   {name}
                 </Text>
                 <View style={styles.flex}>
@@ -205,7 +209,7 @@ function Compared({ peers }: { peers: NonNullable<AdvancedInsights['peers']> }) 
                     style={[styles.bar, { width: `${widthOf(value)}%`, backgroundColor: color }]}
                   />
                 </View>
-                <Text variant="h3" style={styles.value}>
+                <Text variant="headline" style={styles.value}>
                   {metricText(metric, value)}
                 </Text>
               </View>

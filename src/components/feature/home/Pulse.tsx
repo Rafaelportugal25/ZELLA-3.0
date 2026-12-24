@@ -7,7 +7,7 @@ import {
   PressableScale,
   ProgressBar,
   Skeleton,
-  SportImage,
+  Photo,
   StatBlock,
   Text,
   Ticker,
@@ -20,7 +20,7 @@ import { copy } from '@/lib/copy';
 import { timeAgo } from '@/lib/dates';
 import { formatNumber } from '@/lib/format';
 import type { PulseView } from '@/services';
-import { gradients, radius, space, ThemeScope, useTheme } from '@/theme';
+import { gradients, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 import type { News } from '@/types/models';
 
 import { LoadError } from '../LoadError';
@@ -35,9 +35,9 @@ export function Pulse() {
   if (!pulse.data) {
     return (
       <View style={styles.root}>
-        <Skeleton height={44} round={radius.inner} />
-        <Skeleton height={260} round={radius.card} />
-        <Skeleton height={150} round={radius.card} />
+        <Skeleton height={44} round={radius.md} />
+        <Skeleton height={260} round={radius.lg} />
+        <Skeleton height={150} round={radius.lg} />
       </View>
     );
   }
@@ -51,14 +51,14 @@ export function Pulse() {
       <SellingOut events={sellingOut} />
       <Trends trends={trends} />
       <Card style={styles.module}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.latest}
         </Text>
         {rest.map((item, i) => (
           <NewsRow key={item.id} news={item} first={i === 0} />
         ))}
       </Card>
-      <Text variant="caption" color="muted" align="center">
+      <Text variant="callout" color="muted" align="center">
         {t.demo}
       </Text>
     </View>
@@ -74,18 +74,18 @@ function Headline({ news }: { news: News }) {
       testID="headline"
       style={styles.headline}
     >
-      <SportImage sport={news.sport} seed={news.id} shape="square" landscape="rio" runners={3} />
+      <Photo sport={news.sport} seed={news.id} thumb />
       <LinearGradient
         colors={gradients.photoScrim}
-        locations={[0.1, 0.85]}
+        locations={scrimStops}
         style={StyleSheet.absoluteFill}
       />
       <ThemeScope scheme="dark">
-        <Text variant="overline">
+        <Text variant="label">
           {t.headline} · {t.sections[news.section]}
         </Text>
-        <Text variant="h1">{news.title}</Text>
-        <Text variant="caption">
+        <Text variant="title">{news.title}</Text>
+        <Text variant="callout">
           {news.source} · {timeAgo(news.publishedAt)}
         </Text>
       </ThemeScope>
@@ -108,10 +108,10 @@ function Week({ week, previous }: { week: PulseView['week']; previous: PulseView
       accessibilityLabel={`${t.yourWeek}. ${t.openInsights}`}
     >
       <View style={styles.spread}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.yourWeek}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.versus}
         </Text>
       </View>
@@ -140,7 +140,7 @@ function SellingOut({ events }: { events: PulseView['sellingOut'] }) {
   const router = useAppRouter();
   return (
     <Card style={styles.module}>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.sellingOut}
       </Text>
       {events.map((event) => {
@@ -155,17 +155,17 @@ function SellingOut({ events }: { events: PulseView['sellingOut'] }) {
             style={styles.selling}
           >
             <View style={styles.spread}>
-              <Text variant="h3" numberOfLines={1} style={[styles.flex, styles.dense]}>
+              <Text variant="headline" numberOfLines={1} style={[styles.flex, styles.dense]}>
                 {event.name}
               </Text>
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {filled}
               </Text>
             </View>
             <ProgressBar
               value={fill}
               label={filled}
-              color={fill >= 0.95 ? 'bad' : fill >= 0.9 ? 'warn' : 'brand'}
+              color={fill >= 0.95 ? 'danger' : fill >= 0.9 ? 'muted' : 'blue'}
             />
           </PressableScale>
         );
@@ -180,10 +180,10 @@ function Trends({ trends }: { trends: PulseView['trends'] }) {
   return (
     <Card style={styles.module}>
       <View>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.trending(me ? cities[me.city].name : '')}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.trendingNote}
         </Text>
       </View>
@@ -191,10 +191,10 @@ function Trends({ trends }: { trends: PulseView['trends'] }) {
         {trends.map(({ sport, change }) => {
           const { icon: Icon, name } = sports[sport];
           return (
-            <View key={sport} style={[styles.trend, { backgroundColor: colors.surfaceRaised }]}>
+            <View key={sport} style={[styles.trend, { backgroundColor: colors.surface2 }]}>
               <Icon size={18} color={colors.ink} strokeWidth={2} />
               <View style={styles.flex}>
-                <Text variant="caption" numberOfLines={1}>
+                <Text variant="callout" numberOfLines={1}>
                   {name}
                 </Text>
                 <Delta
@@ -222,14 +222,14 @@ function NewsRow({ news, first }: { news: News; first: boolean }) {
       style={[styles.news, first ? null : { borderTopWidth: 1, borderTopColor: colors.line }]}
     >
       <View style={styles.spread}>
-        <Text variant="caption" color="brandText">
+        <Text variant="callout" color="blueText">
           {t.sections[news.section]}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {timeAgo(news.publishedAt)}
         </Text>
       </View>
-      <Text variant="h3" style={styles.dense}>
+      <Text variant="headline" style={styles.dense}>
         {news.title}
       </Text>
     </PressableScale>
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.sm,
     justifyContent: 'flex-end',
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   module: { gap: space.md },
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     paddingHorizontal: space.md,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
   },
   news: { gap: 2, paddingTop: space.md },
 });

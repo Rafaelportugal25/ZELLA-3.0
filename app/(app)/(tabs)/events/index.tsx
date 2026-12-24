@@ -101,7 +101,7 @@ export default function EventsScreen() {
           />
         </View>
         <Button
-          variant="outline"
+          variant="secondary"
           icon={CalendarDays}
           label={t.agenda}
           testID="open-agenda"
@@ -119,10 +119,10 @@ export default function EventsScreen() {
         />
       ) : (
         <>
-          <Skeleton height={320} round={radius.hero} />
-          <Skeleton height={84} round={radius.inner} />
+          <Skeleton height={320} round={radius.xl} />
+          <Skeleton height={84} round={radius.md} />
           <Skeleton height={46} round={radius.pill} />
-          <Skeleton height={120} round={radius.card} />
+          <Skeleton height={120} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -160,7 +160,9 @@ function Explore({
     <>
       {featured.length > 0 ? (
         <View style={styles.block}>
-          <Text variant="h2">{t.featured}</Text>
+          <Text variant="headline" accessibilityRole="header">
+            {t.featured}
+          </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -197,7 +199,9 @@ function Explore({
       ) : (
         sections.map((section) => (
           <View key={section.id} style={styles.section} testID={`section-${section.id}`}>
-            <Text variant="h2">{section.title}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {section.title}
+            </Text>
             {section.events.map((event) => (
               <EventRow key={event.id} event={event} />
             ))}

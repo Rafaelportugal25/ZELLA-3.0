@@ -55,7 +55,7 @@ export function TextField({
   return (
     <View style={styles.root}>
       {hideLabel ? null : (
-        <Text variant="h3" style={styles.label}>
+        <Text variant="headline" style={styles.label}>
           {label}
         </Text>
       )}
@@ -65,7 +65,7 @@ export function TextField({
           multiline ? styles.tall : null,
           {
             backgroundColor: colors.surface,
-            borderColor: invalid ? colors.badText : focused ? colors.brand : colors.line,
+            borderColor: invalid ? colors.danger : focused ? colors.blue : colors.line,
           },
         ]}
       >
@@ -75,7 +75,7 @@ export function TextField({
           aria-invalid={invalid}
           placeholderTextColor={colors.muted}
           keyboardAppearance={isDark ? 'dark' : 'light'}
-          selectionColor={colors.brand}
+          selectionColor={colors.blue}
           {...input}
           multiline={multiline}
           secureTextEntry={secure && !visible}
@@ -96,7 +96,7 @@ export function TextField({
           ]}
         />
         {suffix ? (
-          <Text variant="caption" color="muted" aria-hidden style={styles.suffix}>
+          <Text variant="callout" color="muted" aria-hidden style={styles.suffix}>
             {suffix}
           </Text>
         ) : null}
@@ -123,7 +123,7 @@ export function TextField({
         ) : null}
       </View>
       {error ? (
-        <Text variant="caption" color="badText" accessibilityLiveRegion="polite">
+        <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     paddingLeft: space.lg,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     overflow: 'hidden',
   },

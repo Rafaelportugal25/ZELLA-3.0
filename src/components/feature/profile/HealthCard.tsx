@@ -32,7 +32,7 @@ export function HealthCard({ user }: { user: UserView }) {
       style={styles.card}
     >
       <View style={styles.title}>
-        <Text variant="h3" style={styles.flex}>
+        <Text variant="headline" style={styles.flex}>
           {t.title}
         </Text>
         {isPrivate ? <Lock size={16} color={colors.muted} strokeWidth={2} /> : null}
@@ -41,7 +41,7 @@ export function HealthCard({ user }: { user: UserView }) {
         {METRICS.map((id) => (
           <View key={id} style={styles.flex}>
             <StatBlock
-              size="statSm"
+              size="metricSm"
               label={metrics[id]}
               value={today[id]}
               decimals={id === 'sleepHours' ? 1 : 0}
@@ -51,7 +51,7 @@ export function HealthCard({ user }: { user: UserView }) {
         ))}
       </View>
       {isPrivate ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.note}
         </Text>
       ) : null}

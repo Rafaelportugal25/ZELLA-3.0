@@ -14,8 +14,8 @@ export interface TextProps extends RNTextProps {
   align?: 'left' | 'center' | 'right';
 }
 
-const NUMERIC: TypographyVariant[] = ['display', 'stat', 'statSm'];
-const HEADINGS: TypographyVariant[] = ['h1', 'h2'];
+const NUMERIC: TypographyVariant[] = ['metricXl', 'metric', 'metricSm'];
+const HEADINGS: TypographyVariant[] = ['display', 'hero', 'title', 'serif'];
 
 export function Text({ variant = 'body', color = 'ink', align, style, ...rest }: TextProps) {
   const { colors } = useTheme();

@@ -33,7 +33,7 @@ export default function SettingsPrivacyScreen() {
       ) : me.isError ? (
         <LoadError onRetry={() => me.refetch()} />
       ) : (
-        [1, 2, 3, 4, 5].map((i) => <Skeleton key={i} height={84} round={radius.card} />)
+        [1, 2, 3, 4, 5].map((i) => <Skeleton key={i} height={84} round={radius.lg} />)
       )}
     </Screen>
   );
@@ -79,7 +79,9 @@ function Muted() {
   const { mutateAsync: mute, isPending, variables } = useMuteUser();
   return (
     <View style={styles.muted} testID="muted">
-      <Text variant="h2">{t.muted}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.muted}
+      </Text>
       {muted.isError ? (
         <LoadError onRetry={() => muted.refetch()} />
       ) : !muted.data ? (
@@ -95,12 +97,12 @@ function Muted() {
             style={styles.person}
           >
             <Avatar id={id} name={name} />
-            <Text variant="h3" numberOfLines={1} style={styles.name}>
+            <Text variant="headline" numberOfLines={1} style={styles.name}>
               {name}
             </Text>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               label={t.unmute}
               accessibilityLabel={t.unmuteName(name)}
               loading={isPending && variables.userId === id}

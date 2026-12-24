@@ -47,8 +47,8 @@ export default function AgendaScreen() {
         <LoadError onRetry={() => agenda.refetch()} />
       ) : (
         <>
-          <Skeleton height={360} round={radius.card} />
-          <Skeleton height={200} round={radius.card} />
+          <Skeleton height={360} round={radius.lg} />
+          <Skeleton height={200} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -81,7 +81,9 @@ function Agenda({ events }: { events: EventView[] }) {
       />
       {day ? (
         <View style={styles.filter}>
-          <Text variant="h2">{formatDay(day)}</Text>
+          <Text variant="headline" accessibilityRole="header">
+            {formatDay(day)}
+          </Text>
           <Button
             size="sm"
             variant="ghost"
@@ -93,7 +95,7 @@ function Agenda({ events }: { events: EventView[] }) {
       ) : null}
       {months.map((start) => (
         <Card key={start.getTime()} style={styles.month} testID="agenda-month">
-          <Text variant="h1">{monthTitle(start)}</Text>
+          <Text variant="title">{monthTitle(start)}</Text>
           {shown
             .filter(({ startsAt }) => isSameMonth(new Date(startsAt), start))
             .map((event, i) => (
@@ -134,7 +136,7 @@ function Calendar({ month, events, selected, onSelect, onMonth }: CalendarProps)
         {([true, false] as const).map((isGoing) => (
           <View key={String(isGoing)} style={styles.legendItem}>
             <Dot isGoing={isGoing} />
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {isGoing ? t.legend.going : t.legend.saved}
             </Text>
           </View>
@@ -151,7 +153,7 @@ function Dot({ isGoing }: { isGoing: boolean }) {
     <View
       style={[
         styles.dot,
-        { borderColor: colors.brand, backgroundColor: isGoing ? colors.brand : 'transparent' },
+        { borderColor: colors.blue, backgroundColor: isGoing ? colors.blue : 'transparent' },
       ]}
     />
   );
@@ -176,21 +178,21 @@ function Row({ event, first }: { event: EventView; first: boolean }) {
       style={[styles.row, first ? null : { borderTopWidth: 1, borderTopColor: colors.line }]}
     >
       <View style={styles.rowText}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {whenText(event)}
         </Text>
-        <Text variant="h3" numberOfLines={2}>
+        <Text variant="headline" numberOfLines={2}>
           {event.name}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {event.venue}
         </Text>
       </View>
       <View style={styles.rowEnd}>
-        <Text variant="h3" style={styles.small}>
+        <Text variant="headline" style={styles.small}>
           {price}
         </Text>
-        <Text variant="caption" color={event.isGoing ? 'goodText' : 'muted'}>
+        <Text variant="callout" color={event.isGoing ? 'blueText' : 'muted'}>
           {status}
         </Text>
       </View>

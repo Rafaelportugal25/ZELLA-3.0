@@ -31,8 +31,10 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
   return (
     <Card style={styles.card} testID="coach-change">
       <View>
-        <Text variant="h2">{t.change}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline" accessibilityRole="header">
+          {t.change}
+        </Text>
+        <Text variant="callout" color="muted">
           {t.changeLabel(change.days.length)}
         </Text>
       </View>
@@ -53,7 +55,7 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
             }
           />
           {status === 'undone' ? (
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {t.undone}
             </Text>
           ) : null}
@@ -63,7 +65,7 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
         <View style={styles.buttons}>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             icon={Undo2}
             label={t.undo}
             loading={undoing}
@@ -72,7 +74,7 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
           />
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.seePlan}
             testID="coach-plan"
             onPress={() => router.dismissTo('/plan')}
@@ -80,12 +82,12 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
         </View>
       ) : null}
       {status === 'applied' || status === 'kept' ? (
-        <Text variant="caption" color="goodText" testID="coach-applied">
+        <Text variant="callout" color="blueText" testID="coach-applied">
           {t.applied}
         </Text>
       ) : null}
       {status === 'expired' ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.expired}
         </Text>
       ) : null}
@@ -106,19 +108,19 @@ export function ChangeRows({ change }: { change: PlanChange }) {
           accessibilityLabel={`${formatDay(date)}. ${t.before}: ${shortLine(before)}. ${t.after}: ${shortLine(after)}`}
           style={[styles.row, { borderTopColor: colors.line }]}
         >
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {formatDay(date)}
           </Text>
           <Text color="muted" style={[styles.small, styles.old]}>
             {shortLine(before)}
           </Text>
-          <Text variant="h3" style={styles.small}>
+          <Text variant="headline" style={styles.small}>
             {shortLine(after)}
           </Text>
         </View>
       ))}
       {days.length > MAX_ROWS ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.more(days.length - MAX_ROWS)}
         </Text>
       ) : null}
@@ -127,14 +129,14 @@ export function ChangeRows({ change }: { change: PlanChange }) {
         accessibilityLabel={`${t.load}. ${t.before}: ${hoursText(minutes.before)}. ${t.after}: ${hoursText(minutes.after)}`}
         style={[styles.load, { borderTopColor: colors.line }]}
       >
-        <Text variant="caption" color="muted" style={styles.flex}>
+        <Text variant="callout" color="muted" style={styles.flex}>
           {t.load}
         </Text>
-        <Text variant="statSm" color="muted">
+        <Text variant="metricSm" color="muted">
           {hoursText(minutes.before)}
         </Text>
         <ArrowRight size={16} color={colors.muted} strokeWidth={2} />
-        <Text variant="statSm">{hoursText(minutes.after)}</Text>
+        <Text variant="metricSm">{hoursText(minutes.after)}</Text>
       </View>
     </>
   );

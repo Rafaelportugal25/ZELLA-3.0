@@ -59,5 +59,5 @@ function Code({ seed, accessibilityLabel, size = 200 }: QrCodeProps) {
 }
 
 const styles = StyleSheet.create({
-  paper: { padding: space.lg, borderRadius: radius.card, alignSelf: 'center' },
+  paper: { padding: space.lg, borderRadius: radius.lg, alignSelf: 'center' },
 });

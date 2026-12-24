@@ -50,6 +50,7 @@ function CardScreen({ me }: { me: UserView }) {
       footer={
         <View style={styles.footer}>
           <Button
+            variant="primary"
             full
             size="lg"
             icon={Share2}
@@ -87,7 +88,7 @@ function AthleteCard({ me }: { me: UserView }) {
       style={[styles.card, { borderColor: colors.glass }]}
     >
       <LinearGradient
-        colors={gradients.achievement}
+        colors={gradients.blue}
         locations={[0, 0.72, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -107,21 +108,21 @@ function AthleteCard({ me }: { me: UserView }) {
         </View>
       </View>
       <View style={styles.who}>
-        <LevelRing tier={me.tier.tier} progress={me.tier.progress} size={64}>
+        <LevelRing progress={me.tier.progress} size={64}>
           <Avatar id={me.id} name={me.name} size="lg" />
         </LevelRing>
         <View style={styles.flex}>
           <Text numberOfLines={2} style={styles.name}>
             {me.name}
           </Text>
-          <Text variant="caption">{me.sports.map((id) => sports[id].name).join(' · ')}</Text>
+          <Text variant="callout">{me.sports.map((id) => sports[id].name).join(' · ')}</Text>
         </View>
       </View>
       <View style={styles.numbers}>
         {NUMBERS.map((id) => (
           <View key={id} style={styles.flex}>
-            <Text variant="stat">{formatNumber(me.stats[id])}</Text>
-            <Text variant="caption">{copy.profile.stats[id]}</Text>
+            <Text variant="metric">{formatNumber(me.stats[id])}</Text>
+            <Text variant="callout">{copy.profile.stats[id]}</Text>
           </View>
         ))}
       </View>
@@ -129,7 +130,7 @@ function AthleteCard({ me }: { me: UserView }) {
         <View style={styles.best}>
           {best ? (
             <>
-              <Text variant="caption">
+              <Text variant="callout">
                 {t.best} · {best.label}
               </Text>
               <Text numberOfLines={1} style={styles.record}>
@@ -137,7 +138,7 @@ function AthleteCard({ me }: { me: UserView }) {
               </Text>
             </>
           ) : null}
-          <Text variant="caption">{t.scan}</Text>
+          <Text variant="callout">{t.scan}</Text>
         </View>
         <QrCode seed={me.id} size={92} accessibilityLabel={t.qr} />
       </View>
@@ -155,15 +156,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.xl,
     borderWidth: 1,
-    borderRadius: radius.hero,
+    borderRadius: radius.xl,
     overflow: 'hidden',
   },
   spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badges: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  name: { fontFamily: fonts.number, fontSize: 38, lineHeight: 39, textTransform: 'uppercase' },
+  name: { fontFamily: fonts.tight, fontSize: 38, lineHeight: 39, textTransform: 'uppercase' },
   numbers: { flexDirection: 'row', gap: space.md },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: space.lg },
-  record: { fontFamily: fonts.number, fontSize: 46, lineHeight: 50 },
+  record: { fontFamily: fonts.tight, fontSize: 46, lineHeight: 50 },
   best: { flex: 1, gap: space.xs },
 });

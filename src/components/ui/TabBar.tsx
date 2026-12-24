@@ -18,12 +18,17 @@ import { layout, motion, radius, space, useTheme } from '@/theme';
 
 import { PressableScale } from './PressableScale';
 import { useTabBarHidden } from './TabBarVisibility';
+import { Text } from './Text';
 
-const items: Record<string, { label: string; icon: LucideIcon }> = {
+const items: Record<string, { label: string; short?: string; icon: LucideIcon }> = {
   'home/index': { label: copy.tabs.home, icon: House },
   'events/index': { label: copy.tabs.events, icon: CalendarDays },
   create: { label: copy.tabs.create, icon: Plus },
-  'communities/index': { label: copy.tabs.communities, icon: Users },
+  'communities/index': {
+    label: copy.tabs.communities,
+    short: copy.tabs.communitiesShort,
+    icon: Users,
+  },
   'plan/index': { label: copy.tabs.plan, icon: ChartNoAxesColumn },
 };
 
@@ -51,7 +56,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         styles.bar,
         {
           bottom,
-          backgroundColor: ios ? colors.tabBarBlur : colors.tabBar,
+          backgroundColor: ios ? colors.barBlur : colors.bar,
           borderColor: colors.line,
           boxShadow: isDark ? undefined : `0px 8px 24px ${colors.shadow}`,
         },
@@ -96,6 +101,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 interface TabItemProps {
   label: string;
+  /** On the bar, when the name does not fit. */
+  short?: string;
   icon: LucideIcon;
   focused: boolean;
   raised: boolean;
@@ -103,7 +110,15 @@ interface TabItemProps {
   testID: string;
 }
 
-function TabItem({ label, icon: Icon, focused, raised, onPress, testID }: TabItemProps) {
+function TabItem({
+  label,
+  short = label,
+  icon: Icon,
+  focused,
+  raised,
+  onPress,
+  testID,
+}: TabItemProps) {
   const { colors } = useTheme();
   const active = useSharedValue(focused ? 1 : 0);
 
@@ -122,9 +137,9 @@ function TabItem({ label, icon: Icon, focused, raised, onPress, testID }: TabIte
         onPress={onPress}
         testID={testID}
         accessibilityLabel={label}
-        style={[styles.plus, { backgroundColor: colors.volt, borderColor: colors.bg }]}
+        style={[styles.plus, { backgroundColor: colors.blue }]}
       >
-        <Icon size={28} color={colors.voltInk} strokeWidth={2.25} />
+        <Icon size={28} color={colors.onBlue} strokeWidth={2.25} />
       </PressableScale>
     );
   }
@@ -136,12 +151,17 @@ function TabItem({ label, icon: Icon, focused, raised, onPress, testID }: TabIte
       accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
       aria-selected={focused}
-      style={styles.item}
+      style={[styles.item, focused ? styles.wide : null]}
     >
-      <Animated.View style={[styles.dot, { backgroundColor: colors.volt }, dot]} />
+      <Animated.View style={[styles.dot, { backgroundColor: colors.ink }, dot]} />
       {/* The View keeps the icon above the absolutely positioned dot on the web. */}
-      <View>
-        <Icon size={24} color={focused ? colors.voltInk : colors.muted} strokeWidth={1.75} />
+      <View style={styles.inside}>
+        <Icon size={22} color={focused ? colors.bg : colors.muted} strokeWidth={1.75} />
+        {focused ? (
+          <Text variant="callout" color="bg" numberOfLines={1} maxFontSizeMultiplier={1.1}>
+            {short}
+          </Text>
+        ) : null}
       </View>
     </PressableScale>
   );
@@ -150,12 +170,12 @@ function TabItem({ label, icon: Icon, focused, raised, onPress, testID }: TabIte
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: layout.gutter,
-    right: layout.gutter,
+    left: layout.tabBarGutter,
+    right: layout.tabBarGutter,
     height: layout.tabBarHeight,
     borderRadius: radius.pill,
     borderWidth: 1,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -169,7 +189,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
-  item: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  item: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  wide: { paddingHorizontal: space.md + 2 },
+  inside: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: {
     position: 'absolute',
     top: 0,
@@ -179,11 +201,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   plus: {
-    width: 64,
-    height: 64,
-    marginTop: -24,
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
-    borderWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },

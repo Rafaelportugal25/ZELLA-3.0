@@ -33,7 +33,9 @@ const t = copy.event;
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text variant="h2">{title}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {title}
+      </Text>
       {children}
     </View>
   );
@@ -46,19 +48,19 @@ export function WhenAndWhere({ event }: { event: EventView }) {
   return (
     <Card style={styles.info}>
       <View style={styles.line}>
-        <Clock size={20} color={colors.brandText} strokeWidth={1.75} />
+        <Clock size={20} color={colors.blueText} strokeWidth={1.75} />
         <View style={styles.flex}>
-          <Text variant="h3">{formatDay(event.startsAt)}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline">{formatDay(event.startsAt)}</Text>
+          <Text variant="callout" color="muted">
             {formatTime(event.startsAt)}
           </Text>
         </View>
       </View>
       <View style={styles.line}>
-        <MapPin size={20} color={colors.brandText} strokeWidth={1.75} />
+        <MapPin size={20} color={colors.blueText} strokeWidth={1.75} />
         <View style={styles.flex}>
-          <Text variant="h3">{event.venue}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline">{event.venue}</Text>
+          <Text variant="callout" color="muted">
             {event.neighborhood}
           </Text>
         </View>
@@ -74,10 +76,10 @@ export function WhenAndWhere({ event }: { event: EventView }) {
       >
         <Avatar id={organizer.id} name={organizer.name} />
         <View style={styles.flex}>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {t.organizer}
           </Text>
-          <Text variant="h3">{organizer.name}</Text>
+          <Text variant="headline">{organizer.name}</Text>
         </View>
         <ChevronRight size={20} color={colors.muted} strokeWidth={1.75} />
       </PressableScale>
@@ -101,10 +103,10 @@ export function WhoGoes({ event }: { event: EventView }) {
       >
         {going.length > 0 ? <AvatarStack people={going} max={3} /> : null}
         <View style={styles.flex}>
-          <Text variant="h3" style={styles.small}>
+          <Text variant="headline" style={styles.small}>
             {text}
           </Text>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {count}
           </Text>
         </View>
@@ -135,7 +137,7 @@ function People({ event }: { event: EventView }) {
       <Group title={t.connections} users={people.data.filter(isClose)} meId={me.id} />
       <Group title={t.others} users={others} meId={me.id} />
       {rest > 0 ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.more(formatNumber(rest), rest === 1)}
         </Text>
       ) : null}
@@ -149,7 +151,7 @@ function Group({ title, users, meId }: { title: string; users: User[]; meId: str
   if (users.length === 0) return null;
   return (
     <>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {title}
       </Text>
       {users.map((user) => (
@@ -162,8 +164,8 @@ function Group({ title, users, meId }: { title: string; users: User[]; meId: str
         >
           <Avatar id={user.id} name={user.name} />
           <View style={styles.flex}>
-            <Text variant="h3">{user.id === meId ? t.you : user.name}</Text>
-            <Text variant="caption" color="muted" numberOfLines={1}>
+            <Text variant="headline">{user.id === meId ? t.you : user.name}</Text>
+            <Text variant="callout" color="muted" numberOfLines={1}>
               {user.headline}
             </Text>
           </View>
@@ -181,23 +183,19 @@ export function Course({ event }: { event: EventView }) {
   return (
     <Section title={t.course}>
       <View style={styles.map}>
-        <ActivityMap
-          activityId={event.id}
-          color={colors.brand}
-          accessibilityLabel={t.courseMap(event.name)}
-        />
+        <ActivityMap activityId={event.id} accessibilityLabel={t.courseMap(event.name)} />
       </View>
       <Card style={styles.climb}>
         <View style={styles.spread}>
-          <Text variant="h3">{event.distance}</Text>
-          <Text variant="h3" color="muted">
+          <Text variant="headline">{event.distance}</Text>
+          <Text variant="headline" color="muted">
             {climb}
           </Text>
         </View>
         <LineChart
           values={buildElevation(event)}
           format={(value) => `${formatNumber(value)} m`}
-          color={colors.brand}
+          color={colors.blue}
           ends={[t.start, t.finish]}
           height={96}
           accessibilityLabel={`${t.climbChart}. ${climb}`}
@@ -215,7 +213,7 @@ export function Bullets({ title, items }: { title: string; items: string[] }) {
       <Card style={styles.bullets}>
         {items.map((item) => (
           <View key={item} style={styles.bullet}>
-            <Check size={18} color={colors.goodText} strokeWidth={2} />
+            <Check size={18} color={colors.blueText} strokeWidth={2} />
             <Text style={styles.flex}>{item}</Text>
           </View>
         ))}
@@ -262,9 +260,9 @@ const styles = StyleSheet.create({
   info: { gap: space.lg },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   small: { fontSize: 14, lineHeight: 20 },
-  place: { height: 130, borderRadius: radius.inner, overflow: 'hidden' },
+  place: { height: 130, borderRadius: radius.md, overflow: 'hidden' },
   people: { gap: space.md },
-  map: { height: 180, borderRadius: radius.card, overflow: 'hidden' },
+  map: { height: 180, borderRadius: radius.lg, overflow: 'hidden' },
   climb: { gap: space.md },
   spread: { flexDirection: 'row', justifyContent: 'space-between' },
   bullets: { gap: space.md },

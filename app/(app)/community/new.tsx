@@ -84,7 +84,7 @@ function Edit({ id }: { id: string }) {
       ) : community.isError ? (
         <LoadError onRetry={() => community.refetch()} />
       ) : (
-        <Skeleton height={320} round={radius.card} />
+        <Skeleton height={320} round={radius.lg} />
       )}
     </Screen>
   );
@@ -186,7 +186,7 @@ function Form({ initial, mine, current }: FormProps) {
           />
         </Field>
         {errors.sports ? (
-          <Text variant="caption" color="badText" accessibilityLiveRegion="polite">
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
             {errors.sports}
           </Text>
         ) : null}
@@ -282,11 +282,11 @@ function Covers({
             style={[styles.cover, { borderColor: selected ? colors.ink : 'transparent' }]}
           >
             <View style={styles.picture}>
-              <EventPhoto event={{ id: seed, sport, city: form.city }} shape="wide" />
+              <EventPhoto event={{ id: seed, sport }} />
             </View>
             {selected ? (
-              <View style={[styles.check, { backgroundColor: colors.solid }]}>
-                <Check size={14} color={colors.onSolid} strokeWidth={3} />
+              <View style={[styles.check, { backgroundColor: colors.ink }]}>
+                <Check size={14} color={colors.bg} strokeWidth={3} />
               </View>
             ) : null}
           </PressableScale>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     height: 92,
     padding: 3,
     borderWidth: 2,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
   },
   picture: { flex: 1, borderRadius: 11, overflow: 'hidden' },
   check: {

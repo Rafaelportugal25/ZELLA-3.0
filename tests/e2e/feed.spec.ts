@@ -310,7 +310,7 @@ test('without network: everything can be tried again, and a failed kudos is undo
   await page.addInitScript(() => Object.assign(window, { offline: true }));
   await page.goto('/home');
   const retries = page.getByRole('button', { name: 'Tentar de novo' });
-  await expect(retries).toHaveCount(5, { timeout: 15_000 });
+  await expect(retries).toHaveCount(4, { timeout: 15_000 });
   await page.evaluate(() => Object.assign(window, { offline: false }));
   await retries.first().click();
   await expect(page.getByTestId('day-race')).toContainText('Desafio Híbrido Rio');

@@ -20,7 +20,7 @@ const pieces = Array.from({ length: 28 }, (_, i) => ({
   spin: random.between(-540, 540),
   width: random.between(4, 8),
   height: random.between(6, 13),
-  color: (['volt', 'volt', 'ink', 'brand'] satisfies (keyof Palette)[])[i % 4],
+  color: (['blue', 'blue', 'ink', 'blueText'] satisfies (keyof Palette)[])[i % 4],
 }));
 
 /** One burst from the center of its container. Nothing at all with "reduce motion". */

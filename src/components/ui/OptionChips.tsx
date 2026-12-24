@@ -29,7 +29,7 @@ export function OptionChips<T extends string>({
 }: OptionChipsProps<T>) {
   return (
     <View style={styles.group}>
-      <Text variant="h3" style={isField ? styles.field : null}>
+      <Text variant="headline" style={isField ? styles.field : null}>
         {label}
       </Text>
       <View style={styles.chips}>

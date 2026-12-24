@@ -40,9 +40,9 @@ export function PlaceMap({ seed, accessibilityLabel }: PlaceMapProps) {
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="xMidYMid slice"
       >
-        <Rect width={W} height={H} fill={isDark ? colors.surfaceRaised : colors.track} />
+        <Rect width={W} height={H} fill={isDark ? colors.surface2 : colors.track} />
         <G transform={`rotate(${tilt} ${W / 2} ${H / 2})`}>
-          <Rect {...park} width={92} height={52} rx={10} fill={colors.good} opacity={0.14} />
+          <Rect {...park} width={92} height={52} rx={10} fill={colors.blue} opacity={0.14} />
           {streets.map(({ vertical, at, wide }, i) => (
             <Path
               key={i}
@@ -54,9 +54,9 @@ export function PlaceMap({ seed, accessibilityLabel }: PlaceMapProps) {
         </G>
       </Svg>
       <View style={styles.center}>
-        <View style={[styles.halo, { backgroundColor: colors.brand }]} />
-        <View style={[styles.pin, { backgroundColor: colors.brandFill }]}>
-          <MapPin size={18} color={colors.onFill} strokeWidth={2} />
+        <View style={[styles.halo, { backgroundColor: colors.blue }]} />
+        <View style={[styles.pin, { backgroundColor: colors.blue }]}>
+          <MapPin size={18} color={colors.onBlue} strokeWidth={2} />
         </View>
       </View>
     </View>

@@ -15,7 +15,9 @@ export function AdviceCard({ advice }: { advice: PlanAdvice }) {
   const { water, sleepHours, sleepReason } = advice;
   return (
     <Card style={styles.card} testID="plan-advice">
-      <Text variant="h2">{t.title}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.title}
+      </Text>
       <Item
         icon={Droplets}
         title={water ? t.waterToday(formatNumber(water.from), formatNumber(water.to)) : t.waterRest}
@@ -26,7 +28,7 @@ export function AdviceCard({ advice }: { advice: PlanAdvice }) {
         title={t.sleepGoal(hoursText(sleepHours * 60))}
         text={t.sleepReasons[sleepReason]}
       />
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.note}
       </Text>
     </Card>
@@ -41,7 +43,7 @@ function Item({ icon: Icon, title, text }: { icon: LucideIcon; title: string; te
         <Icon size={18} color={colors.ink} strokeWidth={1.75} />
       </View>
       <View style={styles.text}>
-        <Text variant="h3" style={styles.small}>
+        <Text variant="headline" style={styles.small}>
           {title}
         </Text>
         <Text color="muted" style={styles.small}>

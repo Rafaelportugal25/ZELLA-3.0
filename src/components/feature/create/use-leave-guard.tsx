@@ -26,7 +26,7 @@ export function useConfirm() {
     openSheet(
       <View style={styles.sheet}>
         <Text color="muted">{text}</Text>
-        <Button full size="lg" variant="dark" label={cancel} onPress={() => closeSheet()} />
+        <Button full size="lg" variant="secondary" label={cancel} onPress={() => closeSheet()} />
         <Button
           full
           size="lg"

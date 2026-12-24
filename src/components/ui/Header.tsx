@@ -74,7 +74,7 @@ export function Header({
           <View style={styles.title}>{center}</View>
         ) : (
           <Animated.View style={[styles.title, shrink]}>
-            <Text variant="h1" numberOfLines={1}>
+            <Text variant="title" numberOfLines={1}>
               {title}
             </Text>
           </Animated.View>

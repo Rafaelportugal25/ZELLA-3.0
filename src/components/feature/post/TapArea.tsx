@@ -88,8 +88,8 @@ export function TapArea({
       {children}
       <View style={styles.burst}>
         <Sparks progress={sparks} reach={96} />
-        <Animated.View style={[styles.bolt, { backgroundColor: colors.brandFill }, burstStyle]}>
-          <Zap size={44} color={colors.onFill} fill={colors.onFill} />
+        <Animated.View style={[styles.bolt, { backgroundColor: colors.blue }, burstStyle]}>
+          <Zap size={44} color={colors.onBlue} fill={colors.onBlue} />
         </Animated.View>
       </View>
     </Pressable>

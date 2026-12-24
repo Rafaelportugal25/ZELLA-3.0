@@ -1,5 +1,13 @@
 /** Every UI string lives here (pt-BR), ready for i18n later. */
 export const copy = {
+  photos: {
+    open: 'Crédito da foto',
+    by: (name: string | null, source: string) =>
+      name ? `Foto: ${name} · ${source}` : `Foto: ${source}`,
+    title: 'Créditos das fotos',
+    text: 'Fotos reais, publicadas no Unsplash com licença gratuita. As pessoas retratadas não usam nem recomendam o ZELLA.',
+    unknown: 'Autor não informado no arquivo',
+  },
   common: {
     back: 'Voltar',
     close: 'Fechar',
@@ -13,14 +21,9 @@ export const copy = {
     decrease: 'caiu',
   },
   welcome: {
-    title: 'Seu esporte inteiro. Num app só.',
+    title: ['Seu esporte inteiro.', 'Num app só.'],
+    scene: (index: number, total: number) => `Foto ${index} de ${total}`,
     text: 'Perfil, treinos, eventos e comunidades. Com gente para treinar junto.',
-    slides: [
-      { title: 'Identidade', text: 'Suas provas, recordes e medalhas num perfil.' },
-      { title: 'Comunidade', text: 'Encontre quem treina perto de você, no seu ritmo.' },
-      { title: 'Plano com IA', text: 'Treinos que se ajustam à sua recuperação.' },
-    ],
-    slidesLabel: 'O que você encontra no ZELLA',
     signup: 'Criar conta',
     login: 'Já tenho conta',
     demo: 'Ver demonstração',
@@ -169,11 +172,22 @@ export const copy = {
     synced: (when: string) => `Sincronizado ${when}`,
   },
   tabs: {
+    communitiesShort: 'Grupos',
     home: 'Início',
     events: 'Eventos',
     create: 'Criar',
     communities: 'Comunidades',
     plan: 'Plano',
+  },
+  shortcuts: {
+    title: 'Atalhos',
+    event: (when: string) => `Evento ${when}`,
+    todayAt: (time: string) => `hoje às ${time}`,
+    challenge: 'Desafio',
+    requests: (count: number) => (count === 1 ? '1 pedido' : `${count} pedidos`),
+    requestsNote: 'de conexão',
+    noRequests: 'Pessoas',
+    noRequestsNote: 'perto de você',
   },
   home: {
     greeting: { morning: 'Bom dia,', afternoon: 'Boa tarde,', evening: 'Boa noite,' },
@@ -206,7 +220,12 @@ export const copy = {
     today: 'Treino de hoje',
     minutes: (count: number) => `${count} min`,
     zone: (zone: number) => `Zona ${zone}`,
-    start: 'Começar',
+    start: 'Começar treino',
+    device: (name: string) => `${name} conectado`,
+    numbers: { km: 'Distância', time: 'Tempo', kcal: 'Calorias' },
+    now: 'Hoje',
+    streakLabel: (count: number) =>
+      `${count} ${count === 1 ? 'dia seguido' : 'dias seguidos'} de treino`,
     seePlan: 'Ver plano',
     done: 'Feito. Bom trabalho!',
     rest: { title: 'Dia de descanso', text: 'Descansar também é treinar.' },
@@ -1382,7 +1401,7 @@ export const copy = {
   storyForm: {
     placeholder: 'Escreva algo',
     background: 'Fundo',
-    gradients: { blue: 'Azul', night: 'Noite', ember: 'Brasa', forest: 'Mata' },
+    gradients: { blue: 'Azul', night: 'Noite', graphite: 'Grafite', ink: 'Preto' },
     publish: 'Publicar story',
     published: 'Story publicado. Ele some em 24 horas.',
   },
@@ -1692,6 +1711,7 @@ export const copy = {
     themes: { dark: 'Escuro', light: 'Claro', system: 'Sistema' },
     panel: { dark: 'Midnight Volt · escuro', light: 'Paper · claro' },
     sections: {
+      blocks: 'Blocos',
       level: 'Nível',
       insights: 'Gráficos de insights',
       typography: 'Tipografia',

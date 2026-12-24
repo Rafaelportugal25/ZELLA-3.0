@@ -110,7 +110,7 @@ export default function NotificationsScreen() {
             const items = all.filter((item) => groupOf(item) === group);
             return items.length === 0 ? null : (
               <View key={group} testID={`notifications-${group}`}>
-                <Text variant="h2" accessibilityRole="header" style={styles.title}>
+                <Text variant="headline" accessibilityRole="header" style={styles.title}>
                   {t.groups[group]}
                 </Text>
                 {items.map((item) => (
@@ -172,14 +172,14 @@ function Row({ item }: { item: NotificationView }) {
             {actor ? <Text style={styles.bold}>{actor.name} </Text> : null}
             {text}
           </Text>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {when}
           </Text>
         </View>
         {read ? null : (
           <View
             testID={`unread-${id}`}
-            style={[styles.dot, { backgroundColor: colors.volt, borderColor: colors.voltInk }]}
+            style={[styles.dot, { backgroundColor: colors.blue, borderColor: colors.onBlue }]}
           />
         )}
       </PressableScale>
@@ -203,7 +203,7 @@ function Answer({
     const isConnected = actor.connection === 'connected';
     return (
       <Animated.View entering={FadeIn.duration(260)} style={styles.answer}>
-        <Text variant="caption" color={isConnected ? 'goodText' : 'muted'}>
+        <Text variant="callout" color={isConnected ? 'blueText' : 'muted'}>
           {isConnected ? copy.people.nowConnected : copy.people.declined}
         </Text>
       </Animated.View>
@@ -223,7 +223,7 @@ function Answer({
     <View style={styles.answer}>
       <Button
         size="sm"
-        variant="dark"
+        variant="secondary"
         label={copy.people.accept}
         accessibilityLabel={copy.people.acceptName(actor.name)}
         disabled={isPending}
@@ -232,7 +232,7 @@ function Answer({
       />
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         label={copy.people.decline}
         accessibilityLabel={copy.people.declineName(actor.name)}
         disabled={isPending}

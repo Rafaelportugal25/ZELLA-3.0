@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card, MonthGrid, Skeleton, Text } from '@/components/ui';
-import { sports } from '@/data/sports';
 import { usePlanDays } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
@@ -67,19 +66,19 @@ export function MonthView() {
           {(['done', 'planned', 'missed'] as const).map((status) => (
             <View key={status} style={styles.legendItem}>
               <Shape status={status} />
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {t.month.legend[status]}
               </Text>
             </View>
           ))}
         </View>
         {done.length > 0 ? (
-          <Text variant="h3" align="center" style={styles.small} testID="plan-month-summary">
+          <Text variant="headline" align="center" style={styles.small} testID="plan-month-summary">
             {t.month.summary(done.length, hoursText(minutes))}
           </Text>
         ) : null}
       </Card>
-      {open ? <WorkoutCard day={open} /> : <Skeleton height={280} round={radius.card} />}
+      {open ? <WorkoutCard day={open} /> : <Skeleton height={280} round={radius.lg} />}
     </>
   );
 }
@@ -87,14 +86,14 @@ export function MonthView() {
 function Mark({ day }: { day: PlanDay }) {
   const sport = day.trained?.sport ?? day.workout?.sport;
   if (day.status === 'rest' || !sport) return null;
-  return <Shape status={day.status} color={sports[sport].color} />;
+  return <Shape status={day.status} />;
 }
 
-/** Full when done, hollow when planned, a red bar when missed: not by color alone. */
-function Shape({ status, color }: { status: 'done' | 'planned' | 'missed'; color?: string }) {
+/** Full when done, hollow when planned, a bar when missed: not by color alone. */
+function Shape({ status }: { status: 'done' | 'planned' | 'missed' }) {
   const { colors } = useTheme();
-  if (status === 'missed') return <View style={[styles.bar, { backgroundColor: colors.bad }]} />;
-  const tone = color ?? colors.muted;
+  if (status === 'missed') return <View style={[styles.bar, { backgroundColor: colors.muted }]} />;
+  const tone = colors.blue;
   return (
     <View
       style={[

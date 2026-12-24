@@ -10,7 +10,7 @@ import {
   Card,
   PressableScale,
   ProgressBar,
-  SportImage,
+  Photo,
   Text,
   useFrameSize,
 } from '@/components/ui';
@@ -19,10 +19,9 @@ import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { activityMetrics } from '@/lib/metrics';
 import type { PostView } from '@/services';
-import { fonts, gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { fonts, gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 import type { SportId } from '@/types/models';
 
-import { PostPhoto } from '../PostPhoto';
 import { AchievementArt } from './AchievementArt';
 import { useArticle } from './Article';
 import { RecordBadge } from './RecordBadge';
@@ -67,7 +66,7 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
   return (
     <View style={styles.stack}>
       <View style={styles.titleRow}>
-        <Text variant="h2" style={styles.fill}>
+        <Text variant="headline" accessibilityRole="header" style={styles.fill}>
           {activity.title}
         </Text>
         {activity.recordLabel ? <RecordBadge label={activity.recordLabel} /> : null}
@@ -110,13 +109,13 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
           .slice(0, 3)
           .map(({ id, label, value, unit }) => (
             <View key={id} style={styles.fill} accessible>
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {label}
               </Text>
-              <Text variant="statSm" style={styles.metric} numberOfLines={1}>
+              <Text variant="metricSm" style={styles.metric} numberOfLines={1}>
                 {value}
                 {unit ? (
-                  <Text variant="caption" color="muted">
+                  <Text variant="callout" color="muted">
                     {' '}
                     {unit}
                   </Text>
@@ -160,18 +159,19 @@ function CheckIn({ post, onKudos, onHold }: PostBodyProps) {
         testID={`media-${post.id}`}
         style={[styles.media, styles.photo]}
       >
-        <SportImage
-          sport={event.sport}
-          seed={event.id}
-          landscape={event.city === 'rj' ? 'rio' : 'sao_paulo'}
-          runners={event.sport === 'run' ? 3 : 0}
+        <Photo sport={event.sport} seed={event.id} />
+        <LinearGradient
+          colors={gradients.photoScrim}
+          locations={scrimStops}
+          style={StyleSheet.absoluteFill}
         />
-        <LinearGradient colors={gradients.photoScrim} style={StyleSheet.absoluteFill} />
         <ThemeScope scheme="dark">
           <View style={styles.caption}>
-            <Text variant="caption">{t.checkedIn(post.author.name.split(' ')[0])}</Text>
-            <Text variant="h2">{event.name}</Text>
-            <Text variant="caption">{event.venue}</Text>
+            <Text variant="callout">{t.checkedIn(post.author.name.split(' ')[0])}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {event.name}
+            </Text>
+            <Text variant="callout">{event.venue}</Text>
           </View>
         </ThemeScope>
       </TapArea>
@@ -179,10 +179,10 @@ function CheckIn({ post, onKudos, onHold }: PostBodyProps) {
         {companions.length > 0 ? <AvatarStack people={companions} /> : null}
         <View style={styles.fill}>
           {companions.length > 0 ? (
-            <Text variant="caption">{t.withPeople(companions.length)}</Text>
+            <Text variant="callout">{t.withPeople(companions.length)}</Text>
           ) : null}
           {community ? (
-            <Text variant="caption" color="goodText">
+            <Text variant="callout" color="blueText">
               {t.points(post.points)} {community.name}
             </Text>
           ) : null}
@@ -223,15 +223,7 @@ const photoSlides = (
     key: seed,
     label: [href ? `${t.open}. ` : '', t.photo(i + 1, images.length)].join(''),
     onOpen: href ? () => router.push(href) : undefined,
-    content: (
-      <PostPhoto
-        sport={sport}
-        seed={seed}
-        shape="square"
-        landscape={i === 0 ? (author.city === 'rj' ? 'rio' : 'sao_paulo') : undefined}
-        runners={sport === 'run' ? (i === 0 ? 3 : 1) : 0}
-      />
-    ),
+    content: <Photo sport={sport} seed={seed} thumb />,
   }));
 
 /** One or more pictures side by side, with dots. */
@@ -275,7 +267,7 @@ function Slides({
           {slides.map(({ key }, i) => (
             <View
               key={key}
-              style={[styles.dot, { backgroundColor: i === index ? colors.brand : colors.track }]}
+              style={[styles.dot, { backgroundColor: i === index ? colors.blue : colors.track }]}
             />
           ))}
         </View>
@@ -298,13 +290,15 @@ function NewsBody({ post, onKudos, onHold }: PostBodyProps) {
       style={styles.stack}
     >
       <View style={[styles.media, styles.newsImage]}>
-        <SportImage sport={news.sport} seed={news.id} />
+        <Photo sport={news.sport} seed={news.id} />
       </View>
-      <Text variant="overline" color="brandText">
+      <Text variant="label" color="blueText">
         {copy.pulse.sections[news.section]}
       </Text>
-      <Text variant="h2">{news.title}</Text>
-      <Text variant="caption" color="muted">
+      <Text variant="headline" accessibilityRole="header">
+        {news.title}
+      </Text>
+      <Text variant="callout" color="muted">
         {t.readTime(news.minutes)} · {copy.pulse.demo}
       </Text>
     </TapArea>
@@ -344,11 +338,11 @@ function Media({
           </ThemeScope>
         </View>
         <View style={styles.fill}>
-          <Text variant="overline" color="muted">
+          <Text variant="label" color="subtle">
             {t[kind]} · {t.minutes(minutes)}
           </Text>
-          <Text variant="h3">{title}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline">{title}</Text>
+          <Text variant="callout" color="muted">
             {by}
           </Text>
         </View>
@@ -356,14 +350,14 @@ function Media({
       {playing ? (
         <View style={styles.playing}>
           <ProgressBar label={t.playing} value={1} durationMs={PREVIEW_MS} />
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {t.playing}
           </Text>
         </View>
       ) : null}
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         icon={playing ? Pause : Play}
         label={playing ? t.pause : t.listen}
         style={{ borderColor: colors.muted }}
@@ -376,7 +370,7 @@ function Media({
 function CoverMark({ isBook, title }: { isBook: boolean; title: string }) {
   const { colors } = useTheme();
   return isBook ? (
-    <Text variant="caption" style={styles.coverTitle} numberOfLines={4}>
+    <Text variant="callout" style={styles.coverTitle} numberOfLines={4}>
       {title}
     </Text>
   ) : (
@@ -394,12 +388,12 @@ function Community({ post }: { post: PostView }) {
       onPress={() => router.push(`/community/${id}`)}
       accessibilityLabel={`${post.title}. ${t.seeCommunity}`}
       testID={`media-${post.id}`}
-      style={[styles.community, { backgroundColor: colors.surfaceRaised }]}
+      style={[styles.community, { backgroundColor: colors.surface2 }]}
     >
-      <Trophy size={24} color={colors.brandText} strokeWidth={1.75} />
+      <Trophy size={24} color={colors.blueText} strokeWidth={1.75} />
       <View style={styles.fill}>
-        <Text variant="h3">{post.title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{post.title}</Text>
+        <Text variant="callout" color="muted">
           {name}
         </Text>
       </View>
@@ -412,7 +406,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   stack: { gap: space.md },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  media: { borderRadius: radius.inner, overflow: 'hidden' },
+  media: { borderRadius: radius.md, overflow: 'hidden' },
   map: { height: 176 },
   photo: { height: 200, justifyContent: 'flex-end' },
   newsImage: { height: 150 },
@@ -431,13 +425,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  coverTitle: { padding: space.sm, fontFamily: fonts.bold },
+  coverTitle: { padding: space.sm, fontFamily: fonts.semibold },
   playing: { gap: space.sm },
   community: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.lg,
     padding: space.lg,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
   },
 });

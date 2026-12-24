@@ -63,7 +63,7 @@ export function Requests({ requests, me, onSuggestions }: RequestsProps) {
               <PersonLine user={user} text={user.headline} />
               {isAccepted ? (
                 <Animated.View entering={FadeIn.duration(260)} style={styles.card}>
-                  <Text color="goodText">{t.nowConnected}</Text>
+                  <Text color="blueText">{t.nowConnected}</Text>
                   <Actions>
                     <Button
                       size="sm"
@@ -87,7 +87,7 @@ export function Requests({ requests, me, onSuggestions }: RequestsProps) {
                     />
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       label={t.decline}
                       accessibilityLabel={t.declineName(user.name)}
                       testID={`decline-${user.id}`}

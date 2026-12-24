@@ -24,7 +24,7 @@ export function ProgressBar({
   value,
   from = 0,
   label,
-  color = 'brand',
+  color = 'blue',
   durationMs = motion.countMs,
 }: ProgressBarProps) {
   const { colors } = useTheme();
@@ -51,6 +51,6 @@ export function ProgressBar({
 }
 
 const styles = StyleSheet.create({
-  track: { height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  track: { height: 4, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
 });

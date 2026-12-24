@@ -124,7 +124,7 @@ function Communities() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {title}
       </Text>
       {children}
@@ -133,7 +133,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const Loading = ({ rows }: { rows: number }) =>
-  Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={70} round={radius.card} />);
+  Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={70} round={radius.lg} />);
 
 interface RowProps {
   id: string;
@@ -149,16 +149,16 @@ function Row({ id, name, text, on, labels, onToggle }: RowProps) {
     <Card style={styles.row}>
       <Avatar id={id} name={name} />
       <View style={styles.text}>
-        <Text variant="h3" numberOfLines={1}>
+        <Text variant="headline" numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {text}
         </Text>
       </View>
       <Button
         size="sm"
-        variant={on ? 'outline' : 'dark'}
+        variant={on ? 'secondary' : 'secondary'}
         label={labels[on ? 1 : 0]}
         style={styles.button}
         testID={`toggle-${id}`}
@@ -182,7 +182,7 @@ function Celebration({ name }: { name: string }) {
       <Confetti />
       <Animated.View entering={FadeIn.duration(300)} style={styles.doneText} testID="celebration">
         <Logo size={72} />
-        <Text variant="h1" align="center">
+        <Text variant="title" align="center">
           {copy.onboarding.done.title(name)}
         </Text>
         <Text color="muted">{copy.onboarding.done.text}</Text>

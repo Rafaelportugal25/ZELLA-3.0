@@ -16,7 +16,7 @@ interface CheckboxProps {
 
 export function Checkbox({ label, checked, onChange, error, testID }: CheckboxProps) {
   const { colors } = useTheme();
-  const border = error ? colors.badText : checked ? colors.brandFill : colors.muted;
+  const border = error ? colors.danger : checked ? colors.blue : colors.muted;
   return (
     <View>
       <PressableScale
@@ -31,15 +31,15 @@ export function Checkbox({ label, checked, onChange, error, testID }: CheckboxPr
         <View
           style={[
             styles.box,
-            { borderColor: border, backgroundColor: checked ? colors.brandFill : undefined },
+            { borderColor: border, backgroundColor: checked ? colors.blue : undefined },
           ]}
         >
-          {checked ? <Check size={16} color={colors.onFill} strokeWidth={3} /> : null}
+          {checked ? <Check size={16} color={colors.onBlue} strokeWidth={3} /> : null}
         </View>
         <Text style={styles.label}>{label}</Text>
       </PressableScale>
       {error ? (
-        <Text variant="caption" color="badText" accessibilityLiveRegion="polite">
+        <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : null}

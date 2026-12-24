@@ -81,7 +81,7 @@ test('search: tabs, an empty tab points to the others, and the history stays', a
 test('settings: theme and miles stay after a reload', async ({ page }) => {
   await page.goto('/settings');
   const screen = page.getByTestId('screen-settings');
-  await expect(screen).toHaveCSS('background-color', 'rgb(5, 11, 24)');
+  await expect(screen).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   await page.getByTestId('segment-light').click();
   await expect(screen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.getByTestId('segment-mi').click();

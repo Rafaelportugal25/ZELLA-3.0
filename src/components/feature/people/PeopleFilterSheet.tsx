@@ -51,7 +51,7 @@ export function PeopleFilterSheet({ people, me, initial, onApply }: PeopleFilter
       <Button
         full
         size="lg"
-        variant="dark"
+        variant="secondary"
         label={t.show(filterPeople(people, me, filters).length)}
         testID="filter-apply"
         onPress={() => {

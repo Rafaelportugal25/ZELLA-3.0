@@ -100,9 +100,9 @@ export default function CommunitiesScreen() {
 
 const Loading = () => (
   <>
-    <Skeleton height={220} round={radius.hero} />
-    <Skeleton height={130} round={radius.card} />
-    <Skeleton height={130} round={radius.card} />
+    <Skeleton height={220} round={radius.xl} />
+    <Skeleton height={130} round={radius.lg} />
+    <Skeleton height={130} round={radius.lg} />
   </>
 );
 
@@ -166,13 +166,15 @@ function Part({ title, query, isEmpty, children }: PartProps) {
   if (isEmpty) return null;
   return (
     <View style={styles.section}>
-      <Text variant="h2">{title}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {title}
+      </Text>
       {query.data ? (
         children
       ) : query.isError ? (
         <LoadError onRetry={() => query.refetch()} />
       ) : (
-        <Skeleton height={130} round={radius.card} />
+        <Skeleton height={130} round={radius.lg} />
       )}
     </View>
   );
@@ -186,9 +188,9 @@ function Discover({ city, me }: { city: CityId; me: User }) {
   ) : (
     <>
       <Skeleton height={46} round={radius.pill} />
-      <Skeleton height={150} round={radius.card} />
-      <Skeleton height={150} round={radius.card} />
-      <Skeleton height={150} round={radius.card} />
+      <Skeleton height={150} round={radius.lg} />
+      <Skeleton height={150} round={radius.lg} />
+      <Skeleton height={150} round={radius.lg} />
     </>
   );
 }

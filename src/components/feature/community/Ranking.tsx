@@ -36,7 +36,7 @@ export function CityRanking({ city }: { city: CityId }) {
         }}
       />
     ) : (
-      <Skeleton height={420} round={radius.card} />
+      <Skeleton height={420} round={radius.lg} />
     );
   }
   const myIds = new Set(mine.data.map(({ id }) => id));
@@ -50,7 +50,7 @@ export function CityRanking({ city }: { city: CityId }) {
       {best ? <MyPlace row={best} above={ranking.data[best.position - 2]} /> : null}
       <Card style={styles.table}>
         <View style={styles.legend}>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {t.rank.perMember}
           </Text>
         </View>
@@ -75,15 +75,15 @@ function MyPlace({ row, above }: { row: RankedCommunity; above?: RankedCommunity
   const gap = above ? Math.max(0.01, above.pointsPerMember - row.pointsPerMember) : 0;
   return (
     <Card hero variant="raised" style={styles.mine} testID="my-place">
-      <Text variant="display">{row.position}º</Text>
+      <Text variant="metricXl">{row.position}º</Text>
       <View style={styles.flex}>
-        <Text variant="overline" color="brandText">
+        <Text variant="label" color="blueText">
           {t.rank.yours}
         </Text>
-        <Text variant="h2" numberOfLines={1}>
+        <Text variant="headline" accessibilityRole="header" numberOfLines={1}>
           {row.community.name}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {above ? t.rank.gap(pointsText(gap), gap >= 2, above.position) : t.rank.first}
         </Text>
       </View>
@@ -121,7 +121,7 @@ function Row({ row, isMine, isBest }: { row: RankedCommunity; isMine: boolean; i
       ]}
     >
       <View style={styles.place}>
-        <Text variant="statSm">{position}</Text>
+        <Text variant="metricSm">{position}</Text>
         <Delta
           text={change === 0 ? '=' : String(Math.abs(change))}
           direction={change > 0 ? 'up' : change < 0 ? 'down' : undefined}
@@ -131,20 +131,20 @@ function Row({ row, isMine, isBest }: { row: RankedCommunity; isMine: boolean; i
       <Avatar id={community.id} name={community.name} size="sm" />
       <View style={styles.flex}>
         <View style={styles.title}>
-          <Text variant="h3" numberOfLines={1} style={styles.name}>
+          <Text variant="headline" numberOfLines={1} style={styles.name}>
             {community.name}
           </Text>
           {isMine ? (
-            <Text variant="caption" color="brandText">
+            <Text variant="callout" color="blueText">
               {t.rank.tag}
             </Text>
           ) : null}
         </View>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {detail}
         </Text>
       </View>
-      <Text variant="statSm">{pointsText(pointsPerMember)}</Text>
+      <Text variant="metricSm">{pointsText(pointsPerMember)}</Text>
     </PressableScale>
   );
 }
@@ -153,7 +153,7 @@ export function HowButton() {
   const { openSheet } = useSheet();
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       icon={CircleHelp}
       label={t.rank.howShort}
       accessibilityLabel={t.rank.how}
@@ -171,15 +171,15 @@ function HowPoints() {
       <Text color="muted">{how.intro}</Text>
       {[how.hour, how.checkin].map(({ value, text }) => (
         <Card key={value} style={styles.how}>
-          <Text variant="stat">{value}</Text>
+          <Text variant="metric">{value}</Text>
           <Text color="muted">{text}</Text>
         </Card>
       ))}
       <Text>{how.rule}</Text>
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {how.small}
       </Text>
-      <Button full size="lg" variant="dark" label={how.ok} onPress={() => closeSheet()} />
+      <Button full size="lg" variant="secondary" label={how.ok} onPress={() => closeSheet()} />
     </View>
   );
 }

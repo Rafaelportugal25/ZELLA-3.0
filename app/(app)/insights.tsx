@@ -49,9 +49,9 @@ export default function InsightsScreen() {
         <Content insights={insights.data} me={me.data} />
       ) : (
         <>
-          <Skeleton height={112} round={radius.card} />
-          <Skeleton height={260} round={radius.card} />
-          <Skeleton height={190} round={radius.card} />
+          <Skeleton height={112} round={radius.lg} />
+          <Skeleton height={260} round={radius.lg} />
+          <Skeleton height={190} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -73,7 +73,7 @@ function Content({ insights, me }: { insights: Insights; me: UserView }) {
   }
   return (
     <View style={styles.page} testID={`insights-${period}`}>
-      <Text variant="caption" color="muted" align="center">
+      <Text variant="callout" color="muted" align="center">
         {t.ranges[period]}
       </Text>
       <Totals insights={insights} />

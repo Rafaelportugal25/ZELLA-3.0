@@ -197,7 +197,7 @@ export function StoryViewer({ stories, firstUserId, onClose }: StoryViewerProps)
       <Animated.View style={[styles.root, dragStyle]}>
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={styles.stage}>
-            <StoryBackdrop frame={current} seed={current.id} city={author.city} />
+            <StoryBackdrop frame={current} seed={current.id} />
             <View style={styles.message}>
               <Text style={storyText} testID="story-text">
                 {current.text}
@@ -235,10 +235,10 @@ export function StoryViewer({ stories, firstUserId, onClose }: StoryViewerProps)
           <View style={styles.author}>
             <Avatar id={author.id} name={author.name} size="sm" />
             <View style={styles.flex}>
-              <Text variant="h3" testID="story-author">
+              <Text variant="headline" testID="story-author">
                 {author.name}
               </Text>
-              <Text variant="caption">{timeAgo(current.createdAt)}</Text>
+              <Text variant="callout">{timeAgo(current.createdAt)}</Text>
             </View>
             <IconButton icon={X} label={copy.common.close} onPress={onClose} testID="story-close" />
           </View>
@@ -247,7 +247,7 @@ export function StoryViewer({ stories, firstUserId, onClose }: StoryViewerProps)
         {story.isMine ? (
           <View style={[styles.own, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
             <Button
-              variant="outline"
+              variant="secondary"
               icon={Trash2}
               label={t.remove}
               style={styles.center}
@@ -343,9 +343,9 @@ function Reply({
             accessibilityLabel={t.send}
             hitSlop={4}
             testID="story-send"
-            style={[styles.send, { backgroundColor: colors.solid }]}
+            style={[styles.send, { backgroundColor: colors.ink }]}
           >
-            <ArrowUp size={20} color={colors.onSolid} strokeWidth={2} />
+            <ArrowUp size={20} color={colors.bg} strokeWidth={2} />
           </PressableScale>
         ) : null}
       </View>

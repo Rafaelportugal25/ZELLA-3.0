@@ -1,4 +1,5 @@
 import { isSameDay } from 'date-fns';
+import { useLocalSearchParams } from 'expo-router';
 import { Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -30,6 +31,13 @@ export default function PlanScreen() {
   const overview = usePlanOverview();
   const health = useHealth(1);
   const [tab, setTab] = useState<Tab>('today');
+  // A link may ask for one of the views. Each visit counts, even to the same view.
+  const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
+  const [visit, setVisit] = useState<string>();
+  if (at !== visit) {
+    setVisit(at);
+    setTab(TABS.find((name) => name === view) ?? 'today');
+  }
   const [picked, setPicked] = useState<Date | null>(null);
 
   useDuePaywall(TRIGGERS, tab === 'recovery' && (health.data?.length ?? 0) > 0);
@@ -79,7 +87,7 @@ export default function PlanScreen() {
       ) : !week.data || !day || !overview.data ? (
         <>
           <Skeleton height={72} />
-          <Skeleton height={380} round={radius.card} />
+          <Skeleton height={380} round={radius.lg} />
         </>
       ) : tab === 'week' ? (
         <WeekView

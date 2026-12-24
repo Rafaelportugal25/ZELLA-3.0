@@ -36,7 +36,7 @@ export function Comments({
     return (
       <View style={styles.list}>
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} height={56} round={radius.inner} />
+          <Skeleton key={i} height={56} round={radius.md} />
         ))}
       </View>
     );
@@ -85,10 +85,10 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
       </PressableScale>
       <View style={styles.body}>
         <View style={styles.line}>
-          <Text variant="h3" style={styles.name}>
+          <Text variant="headline" style={styles.name}>
             {author.name}
           </Text>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {timeAgo(comment.createdAt)}
           </Text>
         </View>
@@ -99,7 +99,7 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
           hitSlop={{ top: 5, bottom: 5, right: 12 }}
           style={styles.replyButton}
         >
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {t.reply}
           </Text>
         </PressableScale>
@@ -119,10 +119,10 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
         <Heart
           size={16}
           strokeWidth={1.75}
-          color={isLiked ? colors.badText : colors.muted}
-          fill={isLiked ? colors.badText : 'none'}
+          color={isLiked ? colors.danger : colors.muted}
+          fill={isLiked ? colors.danger : 'none'}
         />
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {formatNumber(likes)}
         </Text>
       </PressableScale>
@@ -164,7 +164,7 @@ export function CommentInput({ postId, replyTo, onReplyEnd, onSent, inputRef }: 
     <View style={styles.composer}>
       {replyTo ? (
         <View style={styles.replying} testID="replying">
-          <Text variant="caption" color="muted" style={styles.flex}>
+          <Text variant="callout" color="muted" style={styles.flex}>
             {t.replyingTo(replyTo.author.name)}
           </Text>
           <IconButton icon={X} label={t.cancelReply} onPress={onReplyEnd} />

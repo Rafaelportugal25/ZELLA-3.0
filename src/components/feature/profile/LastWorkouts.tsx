@@ -26,12 +26,14 @@ export function LastWorkouts({ userId }: { userId: string }) {
   const units = useUnits();
   const activities = useActivities(userId);
   if (activities.isError) return <LoadError onRetry={() => activities.refetch()} />;
-  if (!activities.data) return <Skeleton height={200} round={radius.card} />;
+  if (!activities.data) return <Skeleton height={200} round={radius.lg} />;
   if (activities.data.length === 0) return null;
   const left = activities.data.length - count;
   return (
     <View style={styles.list} testID="last-workouts">
-      <Text variant="h2">{t.workouts}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.workouts}
+      </Text>
       {activities.data.slice(0, count).map((activity) => {
         const { id, sport, title, startedAt, durationSec } = activity;
         const { icon: Icon, color } = sports[sport];
@@ -49,10 +51,10 @@ export function LastWorkouts({ userId }: { userId: string }) {
           >
             <Icon size={24} color={color} strokeWidth={1.75} />
             <View style={styles.text}>
-              <Text variant="h3" numberOfLines={1}>
+              <Text variant="headline" numberOfLines={1}>
                 {title}
               </Text>
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {details.join(' · ')}
               </Text>
             </View>
@@ -63,7 +65,7 @@ export function LastWorkouts({ userId }: { userId: string }) {
       {left > 0 ? (
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={t.allWorkouts(Math.min(STEP * 2, left))}
           testID="workouts-more"
           onPress={() => setCount(count + STEP * 2)}

@@ -53,7 +53,7 @@ function DemoDataScreen() {
 
   return (
     <Screen name="dev-data" header={{ title: t.title, onBack: goBack }} contentStyle={styles.page}>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.contract}
       </Text>
       <Card style={styles.card}>
@@ -61,27 +61,27 @@ function DemoDataScreen() {
           <Row key={key} id={key} value={value} first={i === 0} />
         ))}
       </Card>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.actions}
       </Text>
       <View style={styles.actions}>
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={t.checkin}
           testID="data-checkin"
           onPress={() => checkIn(DEMO_IDS.todayEvent)}
         />
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={t.accept}
           testID="data-accept"
           onPress={() => answer({ userId: DEMO_IDS.lucas, accept: true })}
         />
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={t.workout}
           testID="data-workout"
           onPress={() =>
@@ -99,7 +99,7 @@ function DemoDataScreen() {
         />
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={t.pro}
           testID="data-pro"
           onPress={() => setPro(!isPro)}
@@ -108,7 +108,7 @@ function DemoDataScreen() {
           <Button
             key={value}
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.recovery(value)}
             testID={`data-recovery-${value ?? 'reset'}`}
             onPress={() => simulateRecovery(value)}
@@ -193,13 +193,13 @@ function Row({ id, value, first }: { id: RowKey; value: string | undefined; firs
   const { colors } = useTheme();
   return (
     <View style={[styles.row, { borderTopColor: colors.line, borderTopWidth: first ? 0 : 1 }]}>
-      <Text variant="caption" color="muted" style={styles.label}>
+      <Text variant="callout" color="muted" style={styles.label}>
         {t.rows[id]}
       </Text>
       {value === undefined ? (
         <Skeleton width={120} height={14} />
       ) : (
-        <Text variant="h3" align="right" testID={`data-${id}`} style={styles.value}>
+        <Text variant="headline" align="right" testID={`data-${id}`} style={styles.value}>
           {value}
         </Text>
       )}

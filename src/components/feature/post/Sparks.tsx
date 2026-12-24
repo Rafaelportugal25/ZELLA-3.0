@@ -37,7 +37,7 @@ function Spark({
       ],
     };
   });
-  return <Animated.View style={[styles.spark, { backgroundColor: colors.volt }, style]} />;
+  return <Animated.View style={[styles.spark, { backgroundColor: colors.blue }, style]} />;
 }
 
 const styles = StyleSheet.create({

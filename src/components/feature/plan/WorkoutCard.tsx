@@ -45,7 +45,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
 
   return (
     <Card style={styles.card} testID="plan-workout">
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {ahead === 0 ? t.todayWorkout : formatDay(date)}
       </Text>
       {workout ? (
@@ -53,7 +53,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
           <View style={styles.titleRow}>
             <SportMark day={day} />
             <View style={styles.flex}>
-              <Text variant="h1" style={styles.title} testID="plan-title">
+              <Text variant="title" style={styles.title} testID="plan-title">
                 {workout.title}
               </Text>
               <Text color="muted" style={styles.small} testID="plan-line">
@@ -72,14 +72,14 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
                 ]}
               >
                 <View style={styles.flex}>
-                  <Text variant="caption" color="muted">
+                  <Text variant="callout" color="muted">
                     {t.phases[phase]}
                   </Text>
-                  <Text variant="h3" style={styles.blockText}>
+                  <Text variant="headline" style={styles.blockText}>
                     {text}
                   </Text>
                 </View>
-                <Text variant="statSm">{hoursText(minutes)}</Text>
+                <Text variant="metricSm">{hoursText(minutes)}</Text>
               </View>
             ))}
           </View>
@@ -89,25 +89,25 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
         </>
       ) : (
         <>
-          <Text variant="h1" style={styles.title} testID="plan-title">
+          <Text variant="title" style={styles.title} testID="plan-title">
             {trained?.title ?? copy.day.rest.title}
           </Text>
           {trained ? null : <Text color="muted">{copy.day.rest.text}</Text>}
         </>
       )}
       {day.isChanged && !isDone ? (
-        <Text variant="caption" color="brandText">
+        <Text variant="callout" color="blueText">
           {t.changed}
         </Text>
       ) : null}
       {locked && !isDone ? (
-        <Text variant="caption" color="muted" testID="plan-locked">
+        <Text variant="callout" color="muted" testID="plan-locked">
           {t.locked}
         </Text>
       ) : null}
       {isDone ? (
         <View style={styles.done}>
-          <Text variant="h3" color="goodText" testID="plan-done">
+          <Text variant="headline" color="blueText" testID="plan-done">
             {t.done}
           </Text>
           {trained && workout ? (
@@ -126,7 +126,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
         {trained ? (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.seeActivity}
             testID="plan-activity"
             onPress={() => router.push(`/activity/${trained.activityId}`)}
@@ -134,7 +134,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
         ) : isDone ? (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.unmark}
             testID="plan-unmark"
             onPress={() => save({ isDone: false }, t.toasts.undone)}
@@ -143,6 +143,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
           <>
             {ahead === 0 ? (
               <Button
+                variant="primary"
                 size="sm"
                 icon={Play}
                 label={t.start}
@@ -158,7 +159,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
             {ahead <= 0 ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 icon={Check}
                 label={t.markDone}
                 testID="plan-mark"
@@ -168,7 +169,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
             {ahead >= 0 && ahead < COACH_DAYS && !locked ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 icon={RefreshCw}
                 label={t.swap}
                 testID="plan-swap"
@@ -178,7 +179,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
             {ahead >= 0 ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 icon={locked ? LockOpen : Lock}
                 label={locked ? t.unlock : t.lock}
                 testID="plan-lock"
@@ -215,7 +216,7 @@ export function SportMark({ day, size = 44 }: { day: PlanDay; size?: number }) {
 /** Five steps; the zone of the session fills them. */
 function Zones({ zone }: { zone: number }) {
   const { colors } = useTheme();
-  const fill = zone >= 4 ? colors.bad : zone === 3 ? colors.warn : colors.good;
+  const fill = zone >= 4 ? colors.danger : zone === 3 ? colors.muted : colors.blue;
   return (
     <View
       accessible

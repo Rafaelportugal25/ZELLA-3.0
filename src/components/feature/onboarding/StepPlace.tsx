@@ -3,13 +3,13 @@ import { Check, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Chip, PressableScale, SportImage, Text, TextField } from '@/components/ui';
+import { Chip, PressableScale, Photo, Text, TextField } from '@/components/ui';
 import { cities } from '@/data/places';
 import { useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { plain } from '@/lib/text';
 import { useOnboarding } from '@/store/onboarding';
-import { gradients, radius, space, ThemeScope, useTheme } from '@/theme';
+import { gradients, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 import { TrainingTime, type CityId } from '@/types/models';
 
 import { StepLayout, useNextStep } from './StepLayout';
@@ -81,7 +81,7 @@ export function StepPlace() {
       ) : null}
 
       <View style={styles.section}>
-        <Text variant="h3">{t.times}</Text>
+        <Text variant="headline">{t.times}</Text>
         <View style={styles.wrap}>
           {TrainingTime.options.map((time) => (
             <Chip
@@ -121,21 +121,21 @@ function CityCard({
       accessibilityLabel={cities[id].name}
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
-      style={[styles.city, { borderColor: selected ? colors.brand : colors.line }]}
+      style={[styles.city, { borderColor: selected ? colors.blue : colors.line }]}
     >
-      <SportImage
-        sport={id === 'rj' ? 'run' : 'strength'}
-        seed={`city-${id}`}
-        landscape={id === 'rj' ? 'rio' : 'sao_paulo'}
+      <Photo sport={id === 'rj' ? 'run' : 'strength'} seed={`city-${id}`} />
+      <LinearGradient
+        colors={gradients.photoScrim}
+        locations={scrimStops}
+        style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={gradients.photoScrim} style={StyleSheet.absoluteFill} />
       {selected ? (
-        <View style={[styles.mark, { backgroundColor: colors.brandFill }]}>
-          <Check size={14} color={colors.onFill} strokeWidth={3} />
+        <View style={[styles.mark, { backgroundColor: colors.blue }]}>
+          <Check size={14} color={colors.onBlue} strokeWidth={3} />
         </View>
       ) : null}
       <ThemeScope scheme="dark">
-        <Text variant="h3">{cities[id].name}</Text>
+        <Text variant="headline">{cities[id].name}</Text>
       </ThemeScope>
     </PressableScale>
   );
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     height: 124,
     padding: space.md,
     justifyContent: 'flex-end',
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
     borderWidth: 2,
     overflow: 'hidden',
   },

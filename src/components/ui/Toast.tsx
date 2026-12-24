@@ -69,18 +69,16 @@ export function ToastProvider({ children }: PropsWithChildren) {
             style={[
               styles.toast,
               {
-                backgroundColor: colors.surfaceRaised,
+                backgroundColor: colors.surface2,
                 borderColor: colors.line,
                 boxShadow: `0px 8px 24px ${colors.shadow}`,
               },
             ]}
           >
-            <View
-              style={[styles.icon, { backgroundColor: isError ? colors.badFill : colors.volt }]}
-            >
-              <Icon size={16} color={isError ? colors.onFill : colors.voltInk} strokeWidth={2.5} />
+            <View style={[styles.icon, { backgroundColor: isError ? colors.danger : colors.blue }]}>
+              <Icon size={16} color={isError ? colors.onBlue : colors.onBlue} strokeWidth={2.5} />
             </View>
-            <Text variant="h3" style={styles.message}>
+            <Text variant="headline" style={styles.message}>
               {toast.message}
             </Text>
           </Animated.View>
@@ -107,7 +105,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingLeft: space.md,
     paddingRight: space.xl,
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
     borderWidth: 1,
   },
   icon: {

@@ -60,8 +60,8 @@ function CreateSheet({ isFounder }: { isFounder: boolean }) {
               <Icon size={22} color={colors.ink} strokeWidth={1.75} />
             </View>
             <View style={styles.text}>
-              <Text variant="h3">{copy.create[id].title}</Text>
-              <Text variant="caption" color="muted">
+              <Text variant="headline">{copy.create[id].title}</Text>
+              <Text variant="callout" color="muted">
                 {textOf(id)}
               </Text>
             </View>

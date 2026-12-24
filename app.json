@@ -7,10 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "zella",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#050B18",
+    "backgroundColor": "#000000",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0E1F45",
+        "backgroundColor": "#1F4BFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       }
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#050B18",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }

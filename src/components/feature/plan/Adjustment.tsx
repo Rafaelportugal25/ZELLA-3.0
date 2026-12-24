@@ -24,7 +24,9 @@ export function Adjustment({ overview, recovery, isPro }: AdjustmentProps) {
   if (!isPro) {
     return (
       <Card style={styles.card} testID="plan-pro">
-        <Text variant="h2">{t.pro.title}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.pro.title}
+        </Text>
         <Text color="muted" style={styles.small}>
           {t.pro.text}
         </Text>
@@ -53,18 +55,14 @@ export function Adjustment({ overview, recovery, isPro }: AdjustmentProps) {
     <Card style={styles.card} testID="plan-adjustment">
       <View style={styles.header}>
         <View style={styles.flex}>
-          <Text variant="overline" color="muted">
+          <Text variant="label" color="subtle">
             {t.adjust.title}
           </Text>
-          <Text variant="h2" testID="adjustment-result">
+          <Text variant="headline" accessibilityRole="header" testID="adjustment-result">
             {adjustment ? t.adjust[adjustment.kind] : t.adjust.off}
           </Text>
         </View>
-        <Text
-          variant="stat"
-          color={`${recoveryBand(recovery)}Text`}
-          accessibilityLabel={`${copy.day.recovery}: ${recovery}%`}
-        >
+        <Text variant="metric" accessibilityLabel={`${copy.day.recovery}: ${recovery}%`}>
           {recovery}%
         </Text>
       </View>
@@ -98,17 +96,17 @@ function Bands({ overview, recovery }: { overview: PlanOverview; recovery: numbe
             style={[
               styles.band,
               {
-                borderColor: isNow ? colors[band] : colors.line,
-                backgroundColor: isNow ? `${colors[band]}1F` : 'transparent',
+                borderColor: isNow ? colors.blue : colors.line,
+                backgroundColor: isNow ? colors.blueSoft : 'transparent',
               },
             ]}
           >
-            <View style={[styles.dot, { backgroundColor: colors[band] }]} />
+            <View style={[styles.dot, { backgroundColor: isNow ? colors.blue : colors.track }]} />
             <View style={styles.flex}>
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {[t.adjust.bands[band], isNow ? t.adjust.now : null].filter(Boolean).join(' · ')}
               </Text>
-              <Text variant="h3" numberOfLines={1} style={styles.small}>
+              <Text variant="headline" numberOfLines={1} style={styles.small}>
                 {workout ? `${workout.title} · ${copy.day.zone(workout.zone)}` : t.rest}
               </Text>
             </View>
@@ -130,7 +128,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     padding: space.md,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
   },
   bands: { gap: space.sm },
   band: {
@@ -139,7 +137,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   dot: { width: 10, height: 10, borderRadius: 5 },

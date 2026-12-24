@@ -82,7 +82,7 @@ function Form({ me }: { me: UserView }) {
 }
 
 const styles = StyleSheet.create({
-  preview: { borderRadius: radius.card, overflow: 'hidden' },
+  preview: { borderRadius: radius.lg, overflow: 'hidden' },
   name: { gap: space.md },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

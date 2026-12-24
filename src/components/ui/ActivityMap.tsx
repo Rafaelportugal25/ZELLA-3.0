@@ -8,7 +8,6 @@ import { useTheme } from '@/theme';
 interface ActivityMapProps {
   /** The same activity always gets the same route. */
   activityId: string;
-  color: string;
   accessibilityLabel: string;
   shape?: 'wide' | 'tall';
 }
@@ -17,12 +16,7 @@ const W = 360;
 const MARGIN = 22;
 
 /** Drawn route over a quiet city plan. Fills its parent. No map service involved. */
-export function ActivityMap({
-  activityId,
-  color,
-  accessibilityLabel,
-  shape = 'wide',
-}: ActivityMapProps) {
+export function ActivityMap({ activityId, accessibilityLabel, shape = 'wide' }: ActivityMapProps) {
   const { colors, isDark } = useTheme();
   const h = shape === 'wide' ? 180 : 260;
   const random = createRandom(`map:${activityId}`);
@@ -76,9 +70,9 @@ export function ActivityMap({
         viewBox={`0 0 ${W} ${h}`}
         preserveAspectRatio="xMidYMid slice"
       >
-        <Rect width={W} height={h} fill={isDark ? colors.surfaceRaised : colors.track} />
+        <Rect width={W} height={h} fill={isDark ? colors.surface2 : colors.track} />
         <G transform={`rotate(${tilt} ${W / 2} ${h / 2})`}>
-          <Rect {...park} width={96} height={62} rx={10} fill={colors.good} opacity={0.14} />
+          <Rect {...park} width={96} height={62} rx={10} fill={colors.blue} opacity={0.14} />
           {streets.map(({ vertical, at, wide }, i) => (
             <Path
               key={i}
@@ -90,7 +84,7 @@ export function ActivityMap({
         </G>
         <Path
           d={`M0 ${shore + 8}Q${W * 0.3} ${shore - 12} ${W * 0.6} ${shore + 6}T${W} ${shore - 4}V${h}H0Z`}
-          fill={colors.brand}
+          fill={colors.blue}
           opacity={0.2}
         />
         <Path
@@ -104,7 +98,7 @@ export function ActivityMap({
         <Path
           d={route}
           fill="none"
-          stroke={color}
+          stroke={colors.blue}
           strokeWidth={4}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -121,7 +115,7 @@ export function ActivityMap({
           cx={start.x}
           cy={start.y}
           r={6}
-          fill={colors.good}
+          fill={colors.blue}
           stroke={colors.surface}
           strokeWidth={3}
         />

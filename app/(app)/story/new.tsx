@@ -13,10 +13,9 @@ import {
 
 import { useLeaveGuard } from '@/components/feature/create/use-leave-guard';
 import { usePublish } from '@/components/feature/create/use-publish';
-import { PostPhoto } from '@/components/feature/PostPhoto';
 import { StoryBackdrop } from '@/components/feature/story/StoryBackdrop';
 import { storyText } from '@/components/feature/story/story-text';
-import { Button, IconButton, PressableScale, Screen, Text } from '@/components/ui';
+import { Button, IconButton, PressableScale, Screen, Text, Photo } from '@/components/ui';
 import { useAddStory, useMe } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
 import { cameraRoll } from '@/lib/photos';
@@ -90,11 +89,12 @@ function StoryEditor() {
                 testID={`story-photo-${i}`}
                 onPress={() => setBackdrop({ sport, photo })}
               >
-                <PostPhoto sport={sport} seed={photo} shape="tall" />
+                <Photo sport={sport} seed={photo} />
               </Swatch>
             ))}
           </ScrollView>
           <Button
+            variant="primary"
             full
             size="lg"
             label={t.publish}
@@ -129,7 +129,7 @@ function StoryEditor() {
             placeholder={t.placeholder}
             placeholderTextColor={colors.ink}
             accessibilityLabel={t.placeholder}
-            selectionColor={colors.volt}
+            selectionColor={colors.blue}
             keyboardAppearance="dark"
             maxLength={100}
             testID="story-input"
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   swatch: {
     width: 48,
     height: 64,
-    borderRadius: radius.inner - 4,
+    borderRadius: radius.md - 4,
     borderWidth: 2,
     overflow: 'hidden',
   },

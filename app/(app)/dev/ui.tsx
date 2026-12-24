@@ -49,7 +49,7 @@ import {
   SegmentedControl,
   SendField,
   Skeleton,
-  SportImage,
+  Photo,
   StatBlock,
   SwitchRow,
   Text,
@@ -58,8 +58,16 @@ import {
   useSheet,
   useToast,
   WeekStrip,
+  ListGroup,
+  ListRow,
+  MetricTile,
+  PhotoCard,
+  QuickGrid,
+  SlotPicker,
+  StatRow,
   Wordmark,
 } from '@/components/ui';
+import { photoPool, photoSeed } from '@/data/photos';
 import { DEV_UI_ENABLED } from '@/config/flags';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
@@ -68,9 +76,9 @@ import { formatDay } from '@/lib/dates';
 import { formatDuration } from '@/lib/format';
 import { setTheme, usePrefs, type ThemePreference } from '@/store/prefs';
 import {
+  blueAt,
   radius,
   space,
-  sportColors,
   ThemeScope,
   useTheme,
   type ColorScheme,
@@ -84,15 +92,22 @@ const themeOptions = (['dark', 'light', 'system'] satisfies ThemePreference[]).m
 }));
 const swatches = [
   'surface',
-  'surfaceRaised',
+  'surface2',
   'line',
-  'brand',
-  'navy',
-  'volt',
-  'good',
-  'warn',
-  'bad',
+  'subtle',
+  'muted',
+  'ink',
+  'blue',
+  'blueText',
+  'danger',
 ] satisfies (keyof Palette)[];
+
+const photoSamples = photoPool('run').slice(0, 6);
+const stats = [
+  { label: 'Distância', value: '8,2', unit: 'km' },
+  { label: 'Tempo', value: '42:10' },
+  { label: 'Pace', value: '5:08' },
+];
 
 const people = [
   { id: 'u_juliana', name: 'Juliana Prado' },
@@ -151,7 +166,7 @@ export default function Catalog() {
       <Section title={t.demoData}>
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           label={copy.demoData.title}
           testID="open-data"
           onPress={() => router.push('/dev/data')}
@@ -168,13 +183,13 @@ export default function Catalog() {
           />
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.toastOk}
             onPress={() => showToast(t.toastMessage)}
           />
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.toastError}
             onPress={() => showToast(copy.common.error, 'error')}
           />
@@ -193,6 +208,7 @@ function DemoSheet() {
     <View style={styles.stack}>
       <Text color="muted">{t.sheetText}</Text>
       <Button
+        variant="primary"
         full
         label={t.sheetCta}
         testID="demo-sheet-cta"
@@ -228,6 +244,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
   const [option, setOption] = useState<keyof typeof copy.people.levels>('any');
   const [message, setMessage] = useState('');
   const [accepted, setAccepted] = useState(true);
+  const [slot, setSlot] = useState('1');
   const tap = () => showToast(t.tapped);
   const toggle = (id: string) =>
     setSports((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
@@ -238,20 +255,24 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
       testID={`panel-${scheme}`}
       style={[styles.panel, { backgroundColor: colors.bg, borderColor: colors.line }]}
     >
-      <Text variant="h2">{t.panel[scheme]}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.panel[scheme]}
+      </Text>
 
       <Section title={t.sections.typography}>
-        <Text variant="display">87%</Text>
-        <Text variant="stat">12,4 km</Text>
-        <Text variant="statSm">5:12 /km</Text>
-        <Text variant="h1">Seu esporte inteiro.</Text>
-        <Text variant="h2">Pessoas perto de você</Text>
-        <Text variant="h3">Intervalado de estações</Text>
+        <Text variant="metricXl">87%</Text>
+        <Text variant="metric">12,4 km</Text>
+        <Text variant="metricSm">5:12 /km</Text>
+        <Text variant="title">Seu esporte inteiro.</Text>
+        <Text variant="headline" accessibilityRole="header">
+          Pessoas perto de você
+        </Text>
+        <Text variant="headline">Intervalado de estações</Text>
         <Text>Ninguém fica para trás. Pace combinado antes da saída.</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           sáb, 18 de out · 06:30
         </Text>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           Recuperação
         </Text>
       </Section>
@@ -263,7 +284,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
               <View
                 style={[styles.color, { backgroundColor: colors[name], borderColor: colors.line }]}
               />
-              <Text variant="caption" color="muted" numberOfLines={1}>
+              <Text variant="callout" color="muted" numberOfLines={1}>
                 {name}
               </Text>
             </View>
@@ -272,14 +293,14 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
       </Section>
 
       <Section title={t.sections.buttons}>
-        <Button full size="lg" label="Começar treino" icon={Play} onPress={tap} />
+        <Button variant="primary" full size="lg" label="Começar treino" icon={Play} onPress={tap} />
         <View style={styles.wrap}>
           <Button label="Conectar" variant="secondary" onPress={tap} />
-          <Button label="Ver plano" variant="dark" onPress={tap} />
-          <Button label="Seguir" variant="outline" onPress={tap} />
+          <Button label="Ver plano" variant="secondary" onPress={tap} />
+          <Button label="Seguir" variant="secondary" onPress={tap} />
           <Button label="Agora não" variant="ghost" onPress={tap} />
           <Button label="Sair" variant="danger" onPress={tap} />
-          <Button label="Pequeno" size="sm" variant="outline" onPress={tap} />
+          <Button label="Pequeno" size="sm" variant="secondary" onPress={tap} />
           <Button label="Desabilitado" disabled onPress={tap} />
           <Button label="Carregando" variant="secondary" loading onPress={tap} />
         </View>
@@ -350,14 +371,9 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
           <Wordmark />
         </View>
         <View style={styles.pictures}>
-          {(Object.keys(sportColors) as (keyof typeof sportColors)[]).map((sport, i) => (
-            <View key={sport} style={styles.picture}>
-              <SportImage
-                sport={sport}
-                seed={sport}
-                landscape={i % 3 === 0 ? 'rio' : i % 3 === 1 ? 'sao_paulo' : undefined}
-                runners={sport === 'run' ? 1 : sport === 'triathlon' ? 3 : 0}
-              />
+          {photoSamples.map((slot) => (
+            <View key={slot} style={styles.picture}>
+              <Photo seed={photoSeed(slot)} thumb />
             </View>
           ))}
         </View>
@@ -402,7 +418,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
           <LineChart
             values={[262, 255, 258, 251, 249, 252, 244]}
             format={formatDuration}
-            color={sportColors.run}
+            color={blueAt(4)}
             ends={['km 1', 'km 7']}
             lowerIsBetter
             accessibilityLabel="Ritmo por km"
@@ -484,7 +500,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
 
       <Section title={t.sections.map}>
         <View style={styles.map}>
-          <ActivityMap activityId="catalog" color={sportColors.run} accessibilityLabel="Mapa" />
+          <ActivityMap activityId="catalog" accessibilityLabel="Mapa" />
         </View>
       </Section>
 
@@ -495,7 +511,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
           ))}
         </View>
         <View style={styles.row}>
-          <LevelRing tier="gold" progress={0.6} size={64}>
+          <LevelRing progress={0.6} size={64}>
             <Avatar {...people[0]} size="lg" />
           </LevelRing>
           <LevelBadge tier="silver" onPress={tap} />
@@ -507,12 +523,12 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
           <Donut
             accessibilityLabel={t.sections.insights}
             parts={[
-              { value: 5, color: sportColors.run },
-              { value: 3, color: sportColors.hyrox },
-              { value: 2, color: sportColors.strength },
+              { value: 5, color: blueAt(4) },
+              { value: 3, color: blueAt(2) },
+              { value: 2, color: blueAt(0) },
             ]}
           >
-            <Text variant="stat">10</Text>
+            <Text variant="metric">10</Text>
           </Donut>
         </Card>
         <Card>
@@ -526,6 +542,42 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
         </Card>
       </Section>
 
+      <Section title={t.sections.blocks}>
+        <View style={styles.row}>
+          <MetricTile icon={Waves} label="Batimentos" value={138} unit="bpm" isLive />
+          <MetricTile icon={Dumbbell} label="Carga" value={42.5} decimals={1} unit="t" />
+        </View>
+        <QuickGrid
+          id="demo"
+          featured="b"
+          items={[
+            { id: 'a', icon: Bike, title: 'Pedalar', note: '40 min', onPress: tap },
+            { id: 'b', icon: Dumbbell, title: 'Força', note: 'Hoje', onPress: tap },
+          ]}
+        />
+        <ListGroup title="Lista">
+          <ListRow icon={Bell} label="Notificações" value="Ligadas" onPress={tap} />
+          <ListRow icon={Mail} label="E-mail" text="voce@email.com" />
+        </ListGroup>
+        <SlotPicker
+          accessibilityLabel="Lotes"
+          slots={[
+            { id: '1', title: '1º lote', note: 'até 10 de nov', value: 'R$ 120' },
+            { id: '2', title: '2º lote', note: 'até 30 de nov', value: 'R$ 150' },
+          ]}
+          value={slot}
+          onChange={setSlot}
+        />
+        <SlotPicker
+          shape="pills"
+          testID="hour"
+          accessibilityLabel="Horários"
+          slots={['1', '2', '3'].map((id) => ({ id, title: `0${5 + Number(id)}:00` }))}
+          value={slot}
+          onChange={setSlot}
+        />
+      </Section>
+
       <Section title={t.sections.pro}>
         <Card>
           <ProGate isPro={false} feature="adaptive_plan" preview={<Text>{copy.pro.sample}</Text>}>
@@ -536,26 +588,27 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
 
       <Section title={t.sections.cards}>
         <Card>
-          <Text variant="h3">surface</Text>
+          <Text variant="headline">surface</Text>
           <Text color="muted">Card padrão.</Text>
         </Card>
         <Card variant="raised" onPress={tap} accessibilityLabel="Card elevado">
-          <Text variant="h3">raised</Text>
+          <Text variant="headline">raised</Text>
           <Text color="muted">Card elevado e tocável.</Text>
         </Card>
-        <Card variant="photo" hero>
-          <Text variant="overline">Hoje, 18:00</Text>
-          <Text variant="h2">Simulado de Estações</Text>
-          <Card variant="glass" style={styles.glass}>
-            <Text variant="caption">glass sobre foto ou gradiente</Text>
-          </Card>
-        </Card>
+        <PhotoCard
+          seed={photoSeed('hero-running')}
+          onPress={tap}
+          accessibilityLabel="Cartão com foto"
+          arrow
+          panel={<StatRow stats={stats} />}
+          style={styles.photoCard}
+        />
       </Section>
 
       <Section title={t.sections.stats}>
         <Card>
           <StatBlock
-            size="display"
+            size="metricXl"
             label="Volume da semana"
             value={42.6}
             decimals={1}
@@ -609,7 +662,7 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
 function Section({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
     <View style={styles.section}>
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {title}
       </Text>
       {children}
@@ -618,19 +671,20 @@ function Section({ title, children }: PropsWithChildren<{ title: string }>) {
 }
 
 const styles = StyleSheet.create({
-  place: { height: 130, borderRadius: radius.inner, overflow: 'hidden' },
-  map: { height: 180, borderRadius: radius.inner, overflow: 'hidden' },
+  photoCard: { height: 300 },
+  place: { height: 130, borderRadius: radius.md, overflow: 'hidden' },
+  map: { height: 180, borderRadius: radius.md, overflow: 'hidden' },
   page: { gap: space.xxl },
-  panel: { padding: space.lg, borderRadius: radius.hero, borderWidth: 1, gap: space.xxl },
+  panel: { padding: space.lg, borderRadius: radius.xl, borderWidth: 1, gap: space.xxl },
   section: { gap: space.md },
   stack: { gap: space.lg },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   row: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
   pictures: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  picture: { width: '48%', height: 90, borderRadius: radius.inner, overflow: 'hidden' },
+  picture: { width: '48%', height: 90, borderRadius: radius.md, overflow: 'hidden' },
   lines: { flex: 1, gap: space.sm, justifyContent: 'center' },
-  glass: { marginTop: space.md, paddingVertical: space.sm, borderRadius: radius.inner },
+  glass: { marginTop: space.md, paddingVertical: space.sm, borderRadius: radius.md },
   swatch: { width: 64, gap: space.xs },
-  color: { height: 40, borderRadius: radius.inner, borderWidth: 1 },
+  color: { height: 40, borderRadius: radius.md, borderWidth: 1 },
 });

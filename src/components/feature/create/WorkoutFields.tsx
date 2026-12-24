@@ -61,7 +61,7 @@ export function WorkoutFields({ form, errors, activity, onChange }: WorkoutField
           ))}
         </View>
         {errors.time ? (
-          <Text variant="caption" color="badText" accessibilityLiveRegion="polite">
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
             {errors.time}
           </Text>
         ) : null}
@@ -88,9 +88,9 @@ export function WorkoutFields({ form, errors, activity, onChange }: WorkoutField
       {derived ? (
         <View style={styles.derived} testID="derived">
           <Text color="muted">{derived.label}</Text>
-          <Text variant="statSm">
+          <Text variant="metricSm">
             {derived.value}{' '}
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {derived.unit}
             </Text>
           </Text>
@@ -106,6 +106,6 @@ const styles = StyleSheet.create({
   third: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   half: { flexBasis: '46%', flexGrow: 1 },
-  number: { ...typography.statSm, fontSize: 24, lineHeight: undefined },
+  number: { ...typography.metricSm, fontSize: 24, lineHeight: undefined },
   derived: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

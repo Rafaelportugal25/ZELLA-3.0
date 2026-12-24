@@ -18,7 +18,7 @@ const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 interface CountUpProps {
   value: number;
   decimals?: number;
-  variant?: 'display' | 'stat' | 'statSm';
+  variant?: 'metricXl' | 'metric' | 'metricSm';
   color?: keyof Palette;
 }
 
@@ -26,7 +26,7 @@ interface CountUpProps {
  * Number that counts up to its value on the UI thread, with no per-frame setState.
  * An invisible Text sets the size and is what screen readers get; the input on top only paints.
  */
-export function CountUp({ value, decimals = 0, variant = 'stat', color = 'ink' }: CountUpProps) {
+export function CountUp({ value, decimals = 0, variant = 'metric', color = 'ink' }: CountUpProps) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const current = useSharedValue(reduced ? value : 0);

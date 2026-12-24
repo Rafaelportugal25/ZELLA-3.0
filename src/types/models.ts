@@ -337,9 +337,9 @@ export const StoryFrame = z.object({
   sport: SportId,
   text: z.string(),
   createdAt: isoDate,
-  /** Background: a picture of the camera roll or one of `storyGradients`. Missing: generated art. */
+  /** Background: a picture of the camera roll or one of `storyGradients`. Missing: a photo of the sport. */
   photo: z.string().optional(),
-  gradient: z.enum(['blue', 'night', 'ember', 'forest']).optional(),
+  gradient: z.enum(['blue', 'night', 'graphite', 'ink']).optional(),
 });
 export type StoryFrame = z.infer<typeof StoryFrame>;
 export const NewStoryFrame = StoryFrame.omit({ id: true, createdAt: true });

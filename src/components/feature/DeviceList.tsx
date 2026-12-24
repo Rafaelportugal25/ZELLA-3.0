@@ -45,7 +45,7 @@ export function DeviceList() {
     return (
       <View style={styles.list}>
         {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} height={74} round={radius.card} />
+          <Skeleton key={i} height={74} round={radius.lg} />
         ))}
       </View>
     );
@@ -90,7 +90,7 @@ export function DeviceList() {
                 <Button
                   size="sm"
                   style={styles.button}
-                  variant="outline"
+                  variant="secondary"
                   label={t.connect}
                   testID={`connect-${id}`}
                   onPress={() => connect(id).catch(() => showToast(copy.common.error, 'error'))}
@@ -128,8 +128,8 @@ function Row({
         <Icon size={20} color={colors.ink} strokeWidth={1.75} />
       </View>
       <View style={styles.text}>
-        <Text variant="h3">{name}</Text>
-        <Text variant="caption" color="muted" accessibilityLiveRegion="polite">
+        <Text variant="headline">{name}</Text>
+        <Text variant="callout" color="muted" accessibilityLiveRegion="polite">
           {status}
         </Text>
         {progress ? <View style={styles.progress}>{progress}</View> : null}

@@ -46,7 +46,7 @@ export function Recommendations({ user }: { user: UserView }) {
       {canWrite ? (
         <Button
           full
-          variant="dark"
+          variant="secondary"
           icon={PenLine}
           label={mine ? t.recommendEdit : t.recommend}
           testID="recommend"
@@ -57,7 +57,7 @@ export function Recommendations({ user }: { user: UserView }) {
           }
         />
       ) : user.isMe ? null : (
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.recommendConnect}
         </Text>
       )}
@@ -70,7 +70,7 @@ function Item({ recommendation }: { recommendation: Recommendation }) {
   const query = useUser(authorId);
   const author = query.data;
   if (query.isError) return <LoadError onRetry={() => query.refetch()} />;
-  if (!author) return <Skeleton height={132} round={radius.card} />;
+  if (!author) return <Skeleton height={132} round={radius.lg} />;
   return (
     <Card style={styles.card}>
       <Text>{text}</Text>
@@ -104,6 +104,7 @@ function Write({ userId, current }: { userId: string; current: string }) {
         onChangeText={setText}
       />
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.recommendSend}

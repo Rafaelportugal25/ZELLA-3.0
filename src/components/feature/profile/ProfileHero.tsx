@@ -13,6 +13,7 @@ import {
   ProBadge,
   Text,
   useToast,
+  Photo,
 } from '@/components/ui';
 import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
@@ -20,12 +21,11 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
 import type { UserView } from '@/services';
-import { gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 import { PhotoTag } from '../event/EventCards';
 import { ConnectButton, FollowButton } from '../people/PersonCard';
 import { usePeopleActions } from '../people/use-people-actions';
-import { PostPhoto } from '../PostPhoto';
 
 const t = copy.profile;
 const AVATAR = 96;
@@ -38,26 +38,19 @@ export function ProfileHero({ user }: { user: UserView }) {
   return (
     <ThemeScope scheme="dark">
       <View style={[styles.hero, { paddingTop: insets.top + layout.headerHeight }]}>
-        <LinearGradient colors={gradients.heroBlue} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={gradients.blue} style={StyleSheet.absoluteFill} />
         {cover ? (
           <>
-            <PostPhoto sport={cover.sport} seed={cover.seed} shape="wide" />
+            <Photo sport={cover.sport} seed={cover.seed} />
             <LinearGradient
               colors={gradients.photoScrim}
-              locations={[0, 0.75]}
+              locations={scrimStops}
               style={StyleSheet.absoluteFill}
             />
           </>
-        ) : (
-          <LinearGradient
-            colors={[gradients.heroGlow, 'transparent']}
-            start={{ x: 1, y: 0 }}
-            end={{ x: 0.2, y: 0.8 }}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
+        ) : null}
         <View style={styles.top}>
-          <LevelRing tier={tier.tier} progress={tier.progress} size={AVATAR}>
+          <LevelRing progress={tier.progress} size={AVATAR}>
             <Avatar id={user.id} name={user.name} size="xl" />
           </LevelRing>
           <View style={styles.who}>
@@ -68,15 +61,15 @@ export function ProfileHero({ user }: { user: UserView }) {
               />
               {user.isPro ? <ProBadge /> : null}
             </View>
-            <Text variant="h1" testID="profile-name">
+            <Text variant="title" testID="profile-name">
               {user.name}
             </Text>
-            <Text variant="caption">
+            <Text variant="callout">
               {user.neighborhood}, {cities[user.city].name}
             </Text>
           </View>
         </View>
-        {user.headline ? <Text variant="h3">{user.headline}</Text> : null}
+        {user.headline ? <Text variant="headline">{user.headline}</Text> : null}
         {user.bio ? <Text>{user.bio}</Text> : null}
         <Links links={user.links ?? []} />
         <View style={styles.wrap}>
@@ -109,8 +102,8 @@ function Links({ links }: { links: string[] }) {
           accessibilityLabel={t.link(link)}
           style={styles.link}
         >
-          <Link2 size={16} color={colors.brandText} strokeWidth={2} />
-          <Text variant="caption" color="brandText" numberOfLines={1}>
+          <Link2 size={16} color={colors.blueText} strokeWidth={2} />
+          <Text variant="callout" color="blueText" numberOfLines={1}>
             {link}
           </Text>
         </PressableScale>
@@ -125,21 +118,21 @@ function MyActions() {
     <View style={styles.wrap}>
       <Button
         size="sm"
-        variant="dark"
+        variant="secondary"
         label={t.edit}
         testID="profile-edit"
         onPress={() => router.push('/profile/edit')}
       />
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         label={t.share}
         testID="profile-share"
         onPress={() => router.push('/profile/card')}
       />
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         label={t.insights}
         testID="profile-insights"
         onPress={() => router.push('/insights')}
@@ -157,6 +150,7 @@ function TheirActions({ user }: { user: UserView }) {
       {canConnect ? <ConnectButton user={user} variant="primary" /> : null}
       {isWaiting ? (
         <Button
+          variant="primary"
           size="sm"
           label={copy.people.accept}
           accessibilityLabel={copy.people.acceptName(user.name)}
@@ -167,7 +161,7 @@ function TheirActions({ user }: { user: UserView }) {
       <FollowButton user={user} />
       <Button
         size="sm"
-        variant={canConnect || isWaiting ? 'outline' : 'dark'}
+        variant={canConnect || isWaiting ? 'secondary' : 'secondary'}
         label={copy.people.message}
         accessibilityLabel={copy.people.messageTo(user.name)}
         testID="profile-message"
@@ -231,12 +225,12 @@ function Figure({ value, label, hint, testID, onPress }: FigureProps) {
   const text = formatNumber(value);
   const content = (
     <>
-      <Text variant="statSm" numberOfLines={1}>
+      <Text variant="metricSm" numberOfLines={1}>
         {text}
       </Text>
       <Text
-        variant="caption"
-        color={onPress ? 'brandText' : 'muted'}
+        variant="callout"
+        color={onPress ? 'blueText' : 'muted'}
         numberOfLines={1}
         maxFontSizeMultiplier={1.1}
         style={styles.label}
@@ -268,8 +262,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.xl,
     gap: space.md,
     overflow: 'hidden',
-    borderBottomLeftRadius: radius.hero,
-    borderBottomRightRadius: radius.hero,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingTop: space.sm },
   who: { flex: 1, gap: space.xs },

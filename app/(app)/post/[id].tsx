@@ -57,7 +57,9 @@ export default function PostScreen() {
             onRemoved={goBack}
           />
           <View style={styles.comments}>
-            <Text variant="h2">{copy.comments.title}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {copy.comments.title}
+            </Text>
             <Comments postId={id} onReply={reply} />
           </View>
         </>

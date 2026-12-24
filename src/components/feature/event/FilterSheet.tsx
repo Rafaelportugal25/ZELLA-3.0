@@ -57,7 +57,7 @@ export function FilterSheet({ events, initial, onApply }: FilterSheetProps) {
       <Button
         full
         size="lg"
-        variant="dark"
+        variant="secondary"
         label={t.show(filterEvents(events, filters).length)}
         testID="filter-apply"
         onPress={() => {

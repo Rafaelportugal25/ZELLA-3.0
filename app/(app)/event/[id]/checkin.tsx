@@ -63,7 +63,7 @@ export default function EventCheckinScreen() {
       ) : event.isError ? (
         <LoadError onRetry={() => event.refetch()} />
       ) : (
-        <Skeleton height={300} round={radius.card} />
+        <Skeleton height={300} round={radius.lg} />
       )}
     </Screen>
   );
@@ -97,6 +97,7 @@ function Confirm({ event }: { event: EventView }) {
       contentStyle={styles.page}
       footer={
         <Button
+          variant="primary"
           full
           size="lg"
           label={t.confirm}
@@ -107,7 +108,7 @@ function Confirm({ event }: { event: EventView }) {
       }
     >
       <View style={styles.heading}>
-        <Text variant="h2" align="center">
+        <Text variant="headline" accessibilityRole="header" align="center">
           {event.name}
         </Text>
         <Text color="muted" align="center">
@@ -119,8 +120,8 @@ function Confirm({ event }: { event: EventView }) {
         {t.show}
       </Text>
       <Card style={styles.place}>
-        <MapPin size={20} color={colors.brandText} strokeWidth={1.75} />
-        <Text variant="h3" style={styles.small} accessibilityLiveRegion="polite">
+        <MapPin size={20} color={colors.blueText} strokeWidth={1.75} />
+        <Text variant="headline" style={styles.small} accessibilityLiveRegion="polite">
           {locating ? t.locating : t.place(event.venue)}
         </Text>
       </Card>
@@ -143,6 +144,7 @@ function Success({ event }: { event: EventView }) {
         <View style={styles.actions}>
           {event.isCheckInShared ? null : (
             <Button
+              variant="primary"
               full
               size="lg"
               label={t.share}
@@ -159,14 +161,14 @@ function Success({ event }: { event: EventView }) {
         <View>
           <Animated.View
             entering={ZoomIn.springify().damping(12)}
-            style={[styles.badge, { backgroundColor: colors.brandFill }]}
+            style={[styles.badge, { backgroundColor: colors.blue }]}
           >
-            <Check size={56} color={colors.onFill} strokeWidth={3} />
+            <Check size={56} color={colors.onBlue} strokeWidth={3} />
           </Animated.View>
           <Confetti />
         </View>
         <View style={styles.heading}>
-          <Text variant="h1" align="center">
+          <Text variant="title" align="center">
             {t.success}
           </Text>
           <Text color="muted" align="center">
@@ -175,11 +177,11 @@ function Success({ event }: { event: EventView }) {
         </View>
         <Card style={styles.reward}>
           {communities > 0 ? (
-            <Text variant="h3" align="center">
+            <Text variant="headline" align="center">
               {t.points(POINTS_PER_CHECKIN, communities)}
             </Text>
           ) : null}
-          <Text variant="h3" color="goodText" align="center">
+          <Text variant="headline" color="blueText" align="center">
             {t.xp(XP.checkin)}
           </Text>
         </Card>

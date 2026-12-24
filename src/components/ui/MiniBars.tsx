@@ -40,12 +40,12 @@ export function MiniBars({
               style={{
                 borderRadius: radius.pill,
                 backgroundColor:
-                  i === active ? colors.brand : value > 0 ? colors.muted : colors.track,
+                  i === active ? colors.blue : value > 0 ? colors.muted : colors.track,
               }}
             />
           </View>
           <Text
-            variant="caption"
+            variant="callout"
             color={i === active ? 'ink' : 'muted'}
             align="center"
             maxFontSizeMultiplier={1.2}

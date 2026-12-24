@@ -54,7 +54,7 @@ export function SendField({
         placeholderTextColor={colors.muted}
         accessibilityLabel={placeholder}
         keyboardAppearance={isDark ? 'dark' : 'light'}
-        selectionColor={colors.brand}
+        selectionColor={colors.blue}
         maxLength={500}
         returnKeyType="send"
         onFocus={onFocus}
@@ -70,9 +70,9 @@ export function SendField({
         accessibilityState={{ disabled: !ready }}
         hitSlop={4}
         testID={`${testID}-send`}
-        style={[styles.send, { backgroundColor: ready ? colors.brandFill : colors.track }]}
+        style={[styles.send, { backgroundColor: ready ? colors.blue : colors.track }]}
       >
-        <ArrowUp size={20} color={ready ? colors.onFill : colors.muted} strokeWidth={2} />
+        <ArrowUp size={20} color={ready ? colors.onBlue : colors.muted} strokeWidth={2} />
       </PressableScale>
     </View>
   );

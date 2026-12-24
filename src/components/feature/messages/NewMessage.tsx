@@ -84,8 +84,8 @@ export function NewMessage() {
         >
           <Avatar id={user.id} name={user.name} />
           <View style={styles.text}>
-            <Text variant="h3">{user.name}</Text>
-            <Text variant="caption" color="muted" numberOfLines={1}>
+            <Text variant="headline">{user.name}</Text>
+            <Text variant="callout" color="muted" numberOfLines={1}>
               {user.headline}
             </Text>
           </View>

@@ -23,7 +23,9 @@ export function Records({ records }: { records: User['records'] }) {
           <View key={id} style={styles.group}>
             <View style={styles.title}>
               <Icon size={20} color={color} strokeWidth={2} />
-              <Text variant="h2">{name}</Text>
+              <Text variant="headline" accessibilityRole="header">
+                {name}
+              </Text>
             </View>
             <View style={styles.grid}>
               {records
@@ -44,16 +46,16 @@ function Record({ record }: { record: PersonalRecord }) {
   const { label, date, verified } = record;
   return (
     <Card style={styles.record}>
-      <Text variant="overline" color="muted" numberOfLines={1}>
+      <Text variant="label" color="subtle" numberOfLines={1}>
         {label}
       </Text>
-      <Text variant="stat">{recordValue(record)}</Text>
-      <Text variant="caption" color="muted">
+      <Text variant="metric">{recordValue(record)}</Text>
+      <Text variant="callout" color="muted">
         {formatMonthDay(date)}
       </Text>
       <View style={styles.source}>
-        {verified ? <BadgeCheck size={14} color={colors.goodText} strokeWidth={2} /> : null}
-        <Text variant="caption" color={verified ? 'goodText' : 'muted'} style={styles.flex}>
+        {verified ? <BadgeCheck size={14} color={colors.blueText} strokeWidth={2} /> : null}
+        <Text variant="callout" color={verified ? 'blueText' : 'muted'} style={styles.flex}>
           {verified ? t.verified : t.declared}
         </Text>
       </View>

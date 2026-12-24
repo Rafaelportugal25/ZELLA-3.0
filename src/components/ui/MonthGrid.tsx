@@ -51,7 +51,12 @@ export function MonthGrid({
           testID="month-previous"
           onPress={() => onMonth(addMonths(month, -1))}
         />
-        <Text variant="h2" testID={`${id}-title`} accessibilityLiveRegion="polite">
+        <Text
+          variant="headline"
+          accessibilityRole="header"
+          testID={`${id}-title`}
+          accessibilityLiveRegion="polite"
+        >
           {monthTitle(month)}
         </Text>
         <IconButton
@@ -64,7 +69,7 @@ export function MonthGrid({
       <View aria-hidden style={styles.week}>
         {t.weekdays.map((name, i) => (
           <View key={i} style={styles.weekday}>
-            <Text variant="caption" color="muted">
+            <Text variant="callout" color="muted">
               {name}
             </Text>
           </View>
@@ -90,15 +95,13 @@ export function MonthGrid({
                 <View
                   style={[
                     styles.day,
-                    isSameDay(day, today) ? { borderColor: colors.brand } : null,
-                    isSelected
-                      ? { backgroundColor: colors.solid, borderColor: colors.solid }
-                      : null,
+                    isSameDay(day, today) ? { borderColor: colors.blue } : null,
+                    isSelected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null,
                   ]}
                 >
                   <Text
-                    variant="h3"
-                    color={isSelected ? 'onSolid' : available ? 'ink' : 'muted'}
+                    variant="headline"
+                    color={isSelected ? 'bg' : available ? 'ink' : 'muted'}
                     style={styles.dayText}
                   >
                     {day.getDate()}

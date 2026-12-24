@@ -9,9 +9,9 @@ import { fonts, radius, space, useTheme } from '@/theme';
 export function RecordBadge({ label }: { label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.badge, { backgroundColor: colors.volt }]}>
-      <Trophy size={12} color={colors.voltInk} strokeWidth={2.5} />
-      <Text variant="caption" color="voltInk" style={styles.text}>
+    <View style={[styles.badge, { backgroundColor: colors.blue }]}>
+      <Trophy size={12} color={colors.onBlue} strokeWidth={2.5} />
+      <Text variant="callout" color="onBlue" style={styles.text}>
         {copy.post.record(label)}
       </Text>
     </View>
@@ -28,5 +28,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
   },
-  text: { fontFamily: fonts.bold },
+  text: { fontFamily: fonts.semibold },
 });

@@ -71,10 +71,10 @@ export function Ticker({ items, accessibilityLabel }: TickerProps) {
     >
       {items.map((item) => (
         <View key={item.id} style={styles.item}>
-          <Text variant="h3" style={styles.label}>
+          <Text variant="headline" style={styles.label}>
             {item.label}
           </Text>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {item.value}
           </Text>
           {item.change ? <Delta {...item.change} /> : null}
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   box: {
     height: 44,
     flexGrow: 0,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     borderWidth: 1,
     overflow: 'hidden',
     justifyContent: 'center',

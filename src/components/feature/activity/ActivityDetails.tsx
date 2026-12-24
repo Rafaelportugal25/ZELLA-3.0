@@ -21,7 +21,7 @@ import { timeAgo } from '@/lib/dates';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { activityMetrics } from '@/lib/metrics';
 import type { ActivityView } from '@/services';
-import { fonts, layout, radius, space, useTheme, type Palette } from '@/theme';
+import { blueAt, fonts, layout, radius, space, useTheme } from '@/theme';
 import type { Activity, User } from '@/types/models';
 
 const t = copy.activity;
@@ -60,7 +60,7 @@ export function Metrics({ activity }: { activity: Activity }) {
           key={id}
           style={i === 0 ? styles.mainMetric : isLong ? styles.wideMetric : styles.metric}
         >
-          <StatBlock {...stat} size={i === 0 ? 'display' : 'stat'} />
+          <StatBlock {...stat} size={i === 0 ? 'metricXl' : 'metric'} />
         </View>
       ))}
     </Card>
@@ -79,12 +79,13 @@ export function Pace({ activity }: { activity: Activity }) {
   return (
     <>
       <Card style={styles.block}>
-        <Text variant="h2">{t.paceChart[units]}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.paceChart[units]}
+        </Text>
         <LineChart
           lowerIsBetter
           values={paces}
           format={formatDuration}
-          color={sports[activity.sport].color}
           ends={[`${units} 1`, `${units} ${paces.length}`]}
           accessibilityLabel={`${t.paceChart[units]}. ${t.chartSummary(fast, slow)}`}
         />
@@ -102,11 +103,13 @@ function Splits({ splits }: { splits: Split[] }) {
   const best = paces.indexOf(Math.min(...paces.filter((_, i) => splits[i].length === 1)));
   return (
     <Card style={styles.block} testID="splits">
-      <Text variant="h2">{t.splits}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.splits}
+      </Text>
       <View style={styles.rows}>
         {splits.map(({ number, length }, i) => (
           <View key={number} accessible style={styles.split}>
-            <Text variant="statSm" color="muted" style={styles.km}>
+            <Text variant="metricSm" color="muted" style={styles.km}>
               {length === 1 ? number : formatNumber(length, 1)}
             </Text>
             <View style={styles.flex}>
@@ -115,11 +118,11 @@ function Splits({ splits }: { splits: Split[] }) {
                 widthPercent={50 + ((slowest - paces[i]) / range) * 50}
                 style={[
                   styles.splitBar,
-                  { backgroundColor: i === best ? colors.brand : colors.muted },
+                  { backgroundColor: i === best ? colors.blue : colors.muted },
                 ]}
               />
             </View>
-            <Text variant="statSm" style={styles.splitPace} align="right">
+            <Text variant="metricSm" style={styles.splitPace} align="right">
               {formatDuration(paces[i])}
             </Text>
           </View>
@@ -128,8 +131,6 @@ function Splits({ splits }: { splits: Split[] }) {
     </Card>
   );
 }
-
-const zoneColors: (keyof Palette)[] = ['muted', 'brand', 'good', 'warn', 'bad'];
 
 export function HeartRate({ activity }: { activity: ActivityView }) {
   const { colors } = useTheme();
@@ -141,35 +142,39 @@ export function HeartRate({ activity }: { activity: ActivityView }) {
   return (
     <>
       <Card style={styles.block}>
-        <Text variant="h2">{t.hrChart}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.hrChart}
+        </Text>
         <LineChart
           values={series}
           format={(value) => formatNumber(value)}
-          color={colors.bad}
+          color={colors.blue}
           ends={['0:00', formatDuration(activity.durationSec)]}
           accessibilityLabel={`${t.hrChart}. ${t.chartSummary(low, high)} bpm`}
         />
       </Card>
       <Card style={styles.block} testID="zones">
-        <Text variant="h2">{t.zones}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.zones}
+        </Text>
         <View style={styles.rows}>
           {zones.map((seconds, i) => (
             <View key={i} accessible style={styles.zone}>
               <View style={styles.zoneName}>
-                <Text variant="h3" style={styles.small}>
+                <Text variant="headline" style={styles.small}>
                   {t.zone(i + 1)}
                 </Text>
-                <Text variant="caption" color="muted" numberOfLines={1}>
+                <Text variant="callout" color="muted" numberOfLines={1}>
                   {t.zoneNames[i]}
                 </Text>
               </View>
               <View style={[styles.zoneTrack, { backgroundColor: colors.track }]}>
                 <Grow
                   widthPercent={(seconds / longest) * 100}
-                  style={[styles.zoneBar, { backgroundColor: colors[zoneColors[i]] }]}
+                  style={[styles.zoneBar, { backgroundColor: blueAt(i) }]}
                 />
               </View>
-              <Text variant="statSm" align="right" style={styles.zoneTime}>
+              <Text variant="metricSm" align="right" style={styles.zoneTime}>
                 {formatDuration(seconds)}
               </Text>
             </View>
@@ -197,13 +202,15 @@ export function Comparison({ activity }: { activity: ActivityView }) {
   return (
     <Card style={styles.block} testID="comparison">
       <View style={styles.compareHeader}>
-        <Text variant="h2">{t.compare}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.compare}
+        </Text>
         <PressableScale
           accessibilityRole="link"
           onPress={() => router.push(`/activity/${previous.id}`)}
           style={styles.compareLink}
         >
-          <Text variant="caption" color="brandText">
+          <Text variant="callout" color="blueText">
             {t.compareText(previous.title, timeAgo(previous.startedAt))}
           </Text>
         </PressableScale>
@@ -211,10 +218,10 @@ export function Comparison({ activity }: { activity: ActivityView }) {
       <View>
         <View style={styles.compareRow}>
           <View style={styles.compareLabel} />
-          <Text variant="caption" color="muted" align="right" style={styles.flex}>
+          <Text variant="callout" color="muted" align="right" style={styles.flex}>
             {activity.isMine ? t.before : t.you}
           </Text>
-          <Text variant="caption" color="muted" align="right" style={styles.flex}>
+          <Text variant="callout" color="muted" align="right" style={styles.flex}>
             {activity.isMine ? t.thisOne : activity.author.name.split(' ')[0]}
           </Text>
           <View style={styles.compareChange} />
@@ -228,15 +235,15 @@ export function Comparison({ activity }: { activity: ActivityView }) {
             <Text color="muted" style={[styles.compareLabel, styles.small]} numberOfLines={1}>
               {metric.label}
             </Text>
-            <Text variant="statSm" color="muted" align="right" style={styles.flex}>
+            <Text variant="metricSm" color="muted" align="right" style={styles.flex}>
               {old.value}
             </Text>
-            <Text variant="statSm" align="right" style={styles.flex}>
+            <Text variant="metricSm" align="right" style={styles.flex}>
               {metric.value}
             </Text>
             <View style={styles.compareChange}>
               {old.value === metric.value ? null : !judged.includes(metric.id) ? (
-                <Text variant="caption" color="muted">
+                <Text variant="callout" color="muted">
                   {change > 0 ? '+' : '−'}
                   {difference(metric.id, change)}
                 </Text>
@@ -273,7 +280,7 @@ export function KudosFrom({ people, total }: { people: User[]; total: number }) 
       style={styles.kudos}
     >
       <AvatarStack people={people.slice(0, 5)} max={5} on="bg" />
-      <Text variant="h3">
+      <Text variant="headline">
         {t.kudosFrom(
           people[0]?.name.split(' ')[0] ?? label,
           total > 1 ? formatNumber(total - 1) : null,
@@ -298,8 +305,8 @@ function KudosList({ people, total }: { people: User[]; total: number }) {
         >
           <Avatar id={user.id} name={user.name} />
           <View style={styles.flex}>
-            <Text variant="h3">{user.name}</Text>
-            <Text variant="caption" color="muted" numberOfLines={1}>
+            <Text variant="headline">{user.name}</Text>
+            <Text variant="callout" color="muted" numberOfLines={1}>
               {user.headline}
             </Text>
           </View>

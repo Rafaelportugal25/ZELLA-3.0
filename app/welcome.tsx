@@ -1,34 +1,29 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowRight } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 
 import { useReplaceAccountGuard } from '@/components/feature/AuthParts';
 import {
   Button,
+  Photo,
+  PhotoCredit,
+  PhotoShade,
+  PressableScale,
   Screen,
-  SportImage,
   Text,
-  useFrameSize,
   useToast,
   Wordmark,
-  type SportImageProps,
 } from '@/components/ui';
+import { photoSeed } from '@/data/photos';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useEnter, useSignInAsDemo } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
-import { fonts, gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { fonts, layout, radius, space, ThemeScope, useTheme } from '@/theme';
 
 const t = copy.welcome;
-const SLIDE_MS = 4500;
-
-const scenes: SportImageProps[] = [
-  { sport: 'run', seed: 'orla', landscape: 'rio', runners: 1 },
-  { sport: 'cycling', seed: 'turma', landscape: 'sao_paulo', runners: 3 },
-  { sport: 'triathlon', seed: 'plano', runners: 1 },
-];
+const SCENE_MS = 4000;
+const scenes = ['hero-running', 'hero-cycling', 'ropes-01', 'rio-city'].map(photoSeed);
 
 /** Always dark, like any screen built over a photo. */
 export default function WelcomeScreen() {
@@ -46,7 +41,7 @@ function Welcome() {
   const guard = useReplaceAccountGuard();
   const { showToast } = useToast();
   const { mutate: signInAsDemo } = useSignInAsDemo();
-  const [slide, setSlide] = useState(0);
+  const [scene, setScene] = useScenes();
 
   const openDemo = () =>
     guard(() =>
@@ -63,136 +58,116 @@ function Welcome() {
       contentStyle={styles.content}
       background={
         <>
-          {scenes.map((scene, i) => (
-            <Scene key={scene.seed} {...scene} visible={i <= slide} />
+          {scenes.map((seed, i) => (
+            <Scene key={seed} seed={seed} visible={i === scene} />
           ))}
-          <LinearGradient
-            colors={gradients.photoScrim}
-            locations={[0.2, 0.72]}
-            style={StyleSheet.absoluteFill}
-          />
+          <PhotoShade tone />
         </>
       }
     >
       <View style={styles.logo}>
         <Wordmark />
+        <PhotoCredit seed={scenes[scene]} />
       </View>
       <View style={styles.bottom}>
-        <Text variant="h1" style={styles.title}>
-          {t.title}
-        </Text>
-        <Text>{t.text}</Text>
-        <Slides index={slide} onChange={setSlide} />
-        <Button
-          full
-          size="lg"
-          label={t.signup}
-          icon={ArrowRight}
-          iconPosition="right"
-          testID="welcome-signup"
-          onPress={() => router.push('/signup')}
-        />
-        <View style={styles.links}>
+        <View style={styles.intro}>
+          <Text variant="serif">
+            {t.title[0]}
+            {'\n'}
+            <Text variant="serif" accessibilityRole="none" style={styles.italic}>
+              {t.title[1]}
+            </Text>
+          </Text>
+          <Text color="muted">{t.text}</Text>
+        </View>
+        <Marks value={scene} onChange={setScene} />
+        <View style={styles.buttons}>
           <Button
-            variant="ghost"
+            variant="primary"
+            full
+            size="lg"
+            arrow
+            label={t.signup}
+            testID="welcome-signup"
+            onPress={() => router.push('/signup')}
+          />
+          <Button
+            full
+            size="lg"
             label={t.login}
             testID="welcome-login"
-            style={styles.link}
             onPress={() => router.push('/login')}
           />
-          <Button
-            variant="ghost"
-            label={t.demo}
-            testID="welcome-demo"
-            style={styles.link}
-            onPress={openDemo}
-          />
+          <Button full variant="ghost" label={t.demo} testID="welcome-demo" onPress={openDemo} />
         </View>
       </View>
     </Screen>
   );
 }
 
-/** Scenes are stacked in order, so each one fades in over the previous, never through black. */
-function Scene({ visible, ...image }: SportImageProps & { visible: boolean }) {
+/** The scene on show. Moves on by itself, unless the person chose one or asked for less motion. */
+function useScenes() {
+  const reduced = useReducedMotion();
+  const [scene, setScene] = useState(0);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (reduced || touched) return;
+    const timer = setInterval(() => setScene((now) => (now + 1) % scenes.length), SCENE_MS);
+    return () => clearInterval(timer);
+  }, [reduced, touched]);
+  const choose = (index: number) => {
+    setTouched(true);
+    setScene(index);
+  };
+  return [scene, choose] as const;
+}
+
+function Scene({ seed, visible }: { seed: string; visible: boolean }) {
   const style = useAnimatedStyle(() => ({
     opacity: withTiming(visible ? 1 : 0, { duration: 700 }),
   }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
-      <SportImage {...image} shape="tall" />
+      <Photo seed={seed} />
     </Animated.View>
   );
 }
 
-/** Advances by itself until the person swipes. Stays still with "reduce motion". */
-function Slides({ index, onChange }: { index: number; onChange: (index: number) => void }) {
+function Marks({ value, onChange }: { value: number; onChange: (index: number) => void }) {
   const { colors } = useTheme();
-  const width = useFrameSize().width - layout.gutter * 2;
-  const reduced = useReducedMotion();
-  const scroller = useRef<ScrollViewInstance>(null);
-  const [touched, setTouched] = useState(false);
-
-  useEffect(() => {
-    if (reduced || touched) return;
-    const timer = setTimeout(() => {
-      const next = (index + 1) % t.slides.length;
-      scroller.current?.scrollTo({ x: next * width, animated: true });
-    }, SLIDE_MS);
-    return () => clearTimeout(timer);
-  }, [index, reduced, touched, width]);
-
   return (
-    <View style={styles.slides}>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel={t.slidesLabel}
-        scrollEventThrottle={32}
-        onScrollBeginDrag={() => setTouched(true)}
-        onScroll={({ nativeEvent }) => {
-          const now = Math.round(nativeEvent.contentOffset.x / width);
-          if (now !== index && t.slides[now]) onChange(now);
-        }}
-      >
-        {t.slides.map((slide) => (
-          <View key={slide.title} style={{ width }}>
-            <Text variant="h3">{slide.title}</Text>
-            <Text color="muted" style={styles.slideText}>
-              {slide.text}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-      <View aria-hidden style={styles.dots}>
-        {t.slides.map((slide, i) => (
+    <View style={styles.marks}>
+      {scenes.map((seed, i) => (
+        <PressableScale
+          key={seed}
+          onPress={() => onChange(i)}
+          accessibilityLabel={t.scene(i + 1, scenes.length)}
+          accessibilityState={{ selected: i === value }}
+          testID={`welcome-scene-${i}`}
+          style={styles.mark}
+        >
           <View
-            key={slide.title}
-            style={[
-              styles.dot,
-              { backgroundColor: colors.ink },
-              i === index ? styles.dotOn : styles.dotOff,
-            ]}
+            style={[styles.line, { backgroundColor: i === value ? colors.ink : colors.compare }]}
           />
-        ))}
-      </View>
+        </PressableScale>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { justifyContent: 'space-between' },
-  logo: { height: layout.headerHeight, justifyContent: 'center' },
+  logo: {
+    height: layout.headerHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   bottom: { gap: space.md },
-  title: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 40, letterSpacing: -1 },
-  slides: { gap: space.md, paddingVertical: space.md },
-  slideText: { fontSize: 14, lineHeight: 20 },
-  dots: { flexDirection: 'row', gap: 6 },
-  dot: { height: 5, borderRadius: radius.pill },
-  dotOn: { width: 22 },
-  dotOff: { width: 8, opacity: 0.35 },
-  links: { flexDirection: 'row' },
-  link: { flex: 1, paddingHorizontal: space.xs },
+  intro: { gap: space.md },
+  italic: { fontFamily: fonts.serifItalic },
+  marks: { flexDirection: 'row', gap: space.sm },
+  mark: { width: 32, height: layout.minTouch, justifyContent: 'center' },
+  line: { height: 2, borderRadius: radius.pill },
+  buttons: { gap: space.sm },
 });

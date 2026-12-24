@@ -64,8 +64,8 @@ export default function XpScreen() {
         </>
       ) : (
         <>
-          <Skeleton height={164} round={radius.hero} />
-          <Skeleton height={320} round={radius.card} />
+          <Skeleton height={164} round={radius.xl} />
+          <Skeleton height={320} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -77,7 +77,7 @@ function Level({ me }: { me: UserView }) {
   return (
     <Card hero variant="raised" style={styles.level} testID="xp-level">
       <LevelBadge tier={tier} />
-      <StatBlock size="display" label={t.total} value={me.xp} unit="XP" />
+      <StatBlock size="metricXl" label={t.total} value={me.xp} unit="XP" />
       {next ? (
         <>
           <ProgressBar value={progress} label={t.progress(copy.level.tiers[next])} />
@@ -99,8 +99,10 @@ function History({ entries, total }: { entries: XpEntry[]; total: number }) {
       {byMonth(entries).map(({ key, date, items }) => (
         <View key={key} style={styles.month} testID="xp-month">
           <View style={styles.spread}>
-            <Text variant="h2">{monthTitle(date)}</Text>
-            <Text variant="statSm">{t.amount(formatNumber(sum(items)))}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {monthTitle(date)}
+            </Text>
+            <Text variant="metricSm">{t.amount(formatNumber(sum(items)))}</Text>
           </View>
           <Card style={styles.list}>
             {items.map(({ id, reason, amount, createdAt }, i) => {
@@ -113,16 +115,16 @@ function History({ entries, total }: { entries: XpEntry[]; total: number }) {
                     i > 0 ? { borderTopWidth: 1, borderTopColor: colors.line } : null,
                   ]}
                 >
-                  <Icon size={20} color={colors.brandText} strokeWidth={1.75} />
+                  <Icon size={20} color={colors.blueText} strokeWidth={1.75} />
                   <View style={styles.flex}>
-                    <Text variant="h3" style={styles.small}>
+                    <Text variant="headline" style={styles.small}>
                       {t.reasons[reason]}
                     </Text>
-                    <Text variant="caption" color="muted">
+                    <Text variant="callout" color="muted">
                       {formatDay(createdAt)}
                     </Text>
                   </View>
-                  <Text variant="statSm" color="goodText">
+                  <Text variant="metricSm" color="blueText">
                     {t.amount(formatNumber(amount))}
                   </Text>
                 </View>
@@ -132,7 +134,7 @@ function History({ entries, total }: { entries: XpEntry[]; total: number }) {
         </View>
       ))}
       {before > 0 ? (
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.before(formatNumber(before))}
         </Text>
       ) : null}
@@ -143,14 +145,16 @@ function History({ entries, total }: { entries: XpEntry[]; total: number }) {
 function How() {
   return (
     <Card style={styles.how}>
-      <Text variant="h2">{t.how}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.how}
+      </Text>
       {reasons.map((reason) => (
         <View key={reason} style={styles.spread}>
           <Text>{t.reasons[reason]}</Text>
-          <Text variant="h3">{t.amount(formatNumber(XP[reason]))}</Text>
+          <Text variant="headline">{t.amount(formatNumber(XP[reason]))}</Text>
         </View>
       ))}
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.note}
       </Text>
     </Card>

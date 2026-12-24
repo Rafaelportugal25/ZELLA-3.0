@@ -19,7 +19,7 @@ import { formatDay } from '@/lib/dates';
 import { formatDuration, formatNumber, paceIn } from '@/lib/format';
 import type { Insights, SportShare } from '@/lib/insights';
 import { hoursText } from '@/lib/plan';
-import { space, useTheme } from '@/theme';
+import { blueAt, space, useTheme } from '@/theme';
 
 const t = copy.insights;
 
@@ -46,7 +46,7 @@ export function Totals({ insights }: { insights: Insights }) {
               delta={previous ? { value: round(value - round(previous[id])), decimals } : undefined}
             />
             {previous ? (
-              <Text variant="caption" color="muted">
+              <Text variant="callout" color="muted">
                 {t.versus[period]}
               </Text>
             ) : null}
@@ -67,10 +67,10 @@ export function HoursChart({ insights }: { insights: Insights }) {
   return (
     <Card style={styles.card} testID="insight-chart">
       <View style={styles.spread}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.chart}
         </Text>
-        <Text variant="caption" color="muted" testID="insight-bar">
+        <Text variant="callout" color="muted" testID="insight-bar">
           {bars[selected].description}
         </Text>
       </View>
@@ -85,7 +85,7 @@ export function HoursChart({ insights }: { insights: Insights }) {
         format={(hours) => (hours < 10 ? hoursText(hours * 60) : `${formatNumber(hours)} h`)}
         accessibilityLabel={t.chart}
       />
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.hint}
       </Text>
     </Card>
@@ -99,35 +99,35 @@ export function Sports({ parts, note }: { parts: SportShare[]; note?: string }) 
   return (
     <Card style={styles.card} testID="insight-sports">
       <View style={styles.spread}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.sports}
         </Text>
         {note ? (
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {note}
           </Text>
         ) : null}
       </View>
       <View style={styles.donut}>
         <Donut
-          parts={parts.map(({ sport, hours }) => ({ value: hours, color: sports[sport].color }))}
+          parts={parts.map(({ hours }, i) => ({ value: hours, color: blueAt(4 - i) }))}
           accessibilityLabel={`${t.sports}: ${parts
             .map(({ sport, hours }) => `${sports[sport].name} ${percent(hours)}`)
             .join(', ')}`}
         >
-          <Text variant="stat">{formatNumber(total, total < 10 ? 1 : 0)}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="metric">{formatNumber(total, total < 10 ? 1 : 0)}</Text>
+          <Text variant="callout" color="muted">
             {t.hours.toLowerCase()}
           </Text>
         </Donut>
         <View style={styles.legend}>
-          {parts.map(({ sport, hours }) => (
+          {parts.map(({ sport, hours }, i) => (
             <View key={sport} style={styles.sport}>
-              <View style={[styles.swatch, { backgroundColor: sports[sport].color }]} />
+              <View style={[styles.swatch, { backgroundColor: blueAt(4 - i) }]} />
               <Text numberOfLines={1} style={styles.flex}>
                 {sports[sport].name}
               </Text>
-              <Text variant="statSm">{percent(hours)}</Text>
+              <Text variant="metricSm">{percent(hours)}</Text>
             </View>
           ))}
         </View>
@@ -139,14 +139,14 @@ export function Sports({ parts, note }: { parts: SportShare[]; note?: string }) 
 export function BestHour({ best }: { best: NonNullable<Insights['best']> }) {
   return (
     <Card style={styles.card} testID="insight-best">
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.best}
       </Text>
       <View accessible accessibilityLabel={t.bestLabel(best.hour)}>
-        <Text variant="stat">{best.hour}h</Text>
+        <Text variant="metric">{best.hour}h</Text>
       </View>
       <DayLine hour={best.hour} />
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.bestText(formatNumber(best.share * 100))}
       </Text>
     </Card>
@@ -159,10 +159,10 @@ export function Consistency({ heat }: { heat: Insights['heat'] }) {
   return (
     <Card style={styles.card} testID="insight-heat">
       <View style={styles.spread}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.streak}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {text}
         </Text>
       </View>
@@ -170,7 +170,7 @@ export function Consistency({ heat }: { heat: Insights['heat'] }) {
         values={heat.map(({ minutes }) => minutes)}
         accessibilityLabel={`${t.heat}: ${text}`}
       />
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.heat}
       </Text>
     </Card>
@@ -196,15 +196,15 @@ export function Pace({ insights }: { insights: Insights }) {
   return (
     <Card style={styles.card} testID="insight-pace">
       <View style={styles.spread}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.pace}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.paceRanges[period]}
         </Text>
       </View>
       <View style={styles.spread}>
-        <Text variant="stat">{paceText(last.seconds)}</Text>
+        <Text variant="metric">{paceText(last.seconds)}</Text>
         <Delta
           text={`${formatDuration(Math.abs(change))} ${t.paceDelta}`}
           direction={change === 0 ? undefined : change < 0 ? 'down' : 'up'}
@@ -214,7 +214,7 @@ export function Pace({ insights }: { insights: Insights }) {
       <LineChart
         values={pace.map(({ seconds }) => seconds)}
         format={formatDuration}
-        color={colors.brand}
+        color={colors.blue}
         ends={[formatDay(first.date), formatDay(last.date)]}
         lowerIsBetter
         accessibilityLabel={t.paceLabel(paceText(first.seconds), paceText(last.seconds))}
@@ -228,14 +228,14 @@ const ENGAGEMENT = ['kudos', 'comments', 'followers'] as const;
 export function Engagement({ engagement }: { engagement: Insights['engagement'] }) {
   return (
     <Card style={styles.card} testID="insight-posts">
-      <Text variant="overline" color="muted">
+      <Text variant="label" color="subtle">
         {t.engagement}
       </Text>
       <View style={styles.row}>
         {ENGAGEMENT.map((id) => (
           <View key={id} style={styles.flex}>
-            <Text variant="stat">{formatNumber(engagement[id])}</Text>
-            <Text variant="caption" color="muted">
+            <Text variant="metric">{formatNumber(engagement[id])}</Text>
+            <Text variant="callout" color="muted">
               {t[id]}
             </Text>
           </View>

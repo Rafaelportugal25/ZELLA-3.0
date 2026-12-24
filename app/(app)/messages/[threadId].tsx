@@ -126,10 +126,10 @@ function Who({ thread, typing }: { thread: ThreadInfo; typing: User | undefined 
     >
       <Avatar id={communityId ?? members[0].id} name={title} />
       <View style={styles.flex}>
-        <Text variant="h3" numberOfLines={1}>
+        <Text variant="headline" numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="caption" color={typing ? 'brandText' : 'muted'} numberOfLines={1}>
+        <Text variant="callout" color={typing ? 'blueText' : 'muted'} numberOfLines={1}>
           {line}
         </Text>
       </View>

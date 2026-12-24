@@ -41,7 +41,7 @@ export function SharedCard({ message, onHold }: { message: MessageView; onHold: 
           href: `/event/${event.id}` as const,
           title: event.name,
           line: whenText(event),
-          media: <EventPhoto event={event} shape="wide" />,
+          media: <EventPhoto event={event} />,
           label: t.shared.event,
         }
       : post
@@ -57,14 +57,14 @@ export function SharedCard({ message, onHold }: { message: MessageView; onHold: 
               href: `/community/${community.id}` as const,
               title: community.name,
               line: `${copy.communities.kinds[community.kind]} · ${community.neighborhood}`,
-              media: <EventPhoto event={coverOf(community)} shape="wide" />,
+              media: <EventPhoto event={coverOf(community)} />,
               label: t.shared.community,
             }
           : null;
   if (!card) {
     return (
       <View style={[box, styles.body]}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.gone}
         </Text>
       </View>
@@ -80,15 +80,15 @@ export function SharedCard({ message, onHold }: { message: MessageView; onHold: 
     >
       {card.media ? <View style={styles.media}>{card.media}</View> : null}
       <View style={styles.body}>
-        <Text variant="overline" color="brandText">
+        <Text variant="label" color="blueText">
           {card.label}
         </Text>
-        <Text variant="h3" numberOfLines={3}>
+        <Text variant="headline" numberOfLines={3}>
           {card.title}
         </Text>
         <View style={styles.line}>
           {post ? <Avatar id={post.author.id} name={post.author.name} size="xs" /> : null}
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {card.line}
           </Text>
         </View>
@@ -98,7 +98,7 @@ export function SharedCard({ message, onHold }: { message: MessageView; onHold: 
 }
 
 const styles = StyleSheet.create({
-  card: { width: 248, borderRadius: radius.card, borderWidth: 1, overflow: 'hidden' },
+  card: { width: 248, borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
   media: { height: 110, overflow: 'hidden' },
   body: { padding: space.md, gap: 3 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

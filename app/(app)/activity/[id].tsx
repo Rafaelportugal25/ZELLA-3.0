@@ -10,11 +10,10 @@ import {
   Pace,
 } from '@/components/feature/activity/ActivityDetails';
 import { LoadError } from '@/components/feature/LoadError';
-import { PostPhoto } from '@/components/feature/PostPhoto';
 import { PostActions } from '@/components/feature/post/PostActions';
 import { RecordBadge } from '@/components/feature/post/RecordBadge';
 import { WorkoutMedia } from '@/components/feature/post/WorkoutMedia';
-import { Avatar, EmptyState, PressableScale, Screen, Skeleton, Text } from '@/components/ui';
+import { Avatar, EmptyState, PressableScale, Screen, Skeleton, Text, Photo } from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useActivity } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
@@ -51,9 +50,9 @@ export default function ActivityScreen() {
         <LoadError onRetry={() => activity.refetch()} />
       ) : (
         <>
-          <Skeleton height={260} round={radius.card} />
+          <Skeleton height={260} round={radius.lg} />
           <Skeleton height={28} width="80%" />
-          <Skeleton height={150} round={radius.card} />
+          <Skeleton height={150} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -74,7 +73,7 @@ function Workout({ activity }: { activity: ActivityView }) {
       </View>
       <View style={styles.intro}>
         {activity.recordLabel ? <RecordBadge label={activity.recordLabel} /> : null}
-        <Text variant="h1">{activity.title}</Text>
+        <Text variant="title">{activity.title}</Text>
         <PressableScale
           onPress={() => router.push(`/profile/${author.id}`)}
           accessibilityLabel={author.name}
@@ -82,8 +81,8 @@ function Workout({ activity }: { activity: ActivityView }) {
         >
           <Avatar id={author.id} name={author.name} />
           <View style={styles.flex}>
-            <Text variant="h3">{author.name}</Text>
-            <Text variant="caption" color="muted">
+            <Text variant="headline">{author.name}</Text>
+            <Text variant="callout" color="muted">
               {details}
             </Text>
           </View>
@@ -106,7 +105,7 @@ function Workout({ activity }: { activity: ActivityView }) {
               accessibilityLabel={copy.post.photo(i + 1, all.length)}
               style={styles.photo}
             >
-              <PostPhoto sport={activity.sport} seed={seed} shape="square" />
+              <Photo sport={activity.sport} seed={seed} thumb />
             </View>
           ))}
         </ScrollView>
@@ -116,7 +115,7 @@ function Workout({ activity }: { activity: ActivityView }) {
       <Pace activity={activity} />
       <HeartRate activity={activity} />
       <Comparison activity={activity} />
-      <Text variant="caption" color="muted" align="center">
+      <Text variant="callout" color="muted" align="center">
         {t.sources[activity.source]}
       </Text>
     </>
@@ -136,10 +135,10 @@ function Reactions({ activity, post }: { activity: ActivityView; post: PostView 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { gap: space.lg },
-  media: { height: 260, borderRadius: radius.card, overflow: 'hidden' },
+  media: { height: 260, borderRadius: radius.lg, overflow: 'hidden' },
   photos: { marginHorizontal: -layout.gutter, flexGrow: 0 },
   photosContent: { paddingHorizontal: layout.gutter, gap: space.sm },
-  photo: { width: 168, height: 156, borderRadius: radius.inner, overflow: 'hidden' },
+  photo: { width: 168, height: 156, borderRadius: radius.md, overflow: 'hidden' },
   intro: { gap: space.md },
   author: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

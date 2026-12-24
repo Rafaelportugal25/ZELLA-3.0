@@ -43,7 +43,7 @@ export function ProGate({ isPro, feature, preview, children }: ProGateProps) {
         <ProBadge />
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           icon={Lock}
           label={copy.pro.cta}
           testID="pro-gate"

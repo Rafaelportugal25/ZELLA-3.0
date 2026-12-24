@@ -31,13 +31,15 @@ export default function DevicesScreen() {
             accessibilityLabel={`${t.recovery}: ${today.recovery}%`}
           />
           <View style={styles.text}>
-            <Text variant="overline" color="muted">
+            <Text variant="label" color="subtle">
               {t.recovery}
             </Text>
-            <Text variant="h2">{copy.day.bands[recoveryBand(today.recovery)]}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {copy.day.bands[recoveryBand(today.recovery)]}
+            </Text>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               label={t.seePlan}
               testID="devices-plan"
               onPress={() => router.navigate('/plan')}
@@ -48,7 +50,7 @@ export default function DevicesScreen() {
       <DeviceList />
       <View style={styles.note}>
         <Lock size={14} color={colors.muted} strokeWidth={2} />
-        <Text variant="caption" color="muted" style={styles.flex}>
+        <Text variant="callout" color="muted" style={styles.flex}>
           {t.privacy} {t.demo}
         </Text>
       </View>

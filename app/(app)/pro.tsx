@@ -83,6 +83,7 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
       contentStyle={styles.page}
       footer={
         <Button
+          variant="primary"
           full
           size="lg"
           label={t.trial}
@@ -116,7 +117,7 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
           testID="cycle-monthly"
           onPress={() => setCycle('monthly')}
         />
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.demo}
         </Text>
       </View>
@@ -130,7 +131,7 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
           style={styles.middle}
           onPress={() => showToast(t.restored)}
         />
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.legal}
         </Text>
       </View>
@@ -145,35 +146,30 @@ function Hero({ title, text }: { title: string; text: string }) {
     <ThemeScope scheme="dark">
       <View style={[styles.hero, { paddingTop: insets.top + layout.headerHeight }]}>
         <LinearGradient
-          colors={gradients.achievement}
+          colors={gradients.blue}
           locations={[0, 0.7, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1.15 }}
           style={StyleSheet.absoluteFill}
         />
-        <LinearGradient
-          colors={[gradients.heroGlow, 'transparent']}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0.3, y: 0.7 }}
-          style={StyleSheet.absoluteFill}
-        />
+
         <View style={styles.crown}>
           <LinearGradient
-            colors={gradients.pro}
+            colors={gradients.blue}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
           {/* On the web, only a view is drawn over the gradient. */}
           <View>
-            <Crown size={28} color={colors.onFill} strokeWidth={2} />
+            <Crown size={28} color={colors.onBlue} strokeWidth={2} />
           </View>
         </View>
-        <Text variant="overline">{t.name}</Text>
-        <Text variant="h1" accessibilityRole="header" style={styles.title}>
+        <Text variant="label">{t.name}</Text>
+        <Text variant="title" accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        <Text variant="h3" testID="pro-reason" style={styles.reason}>
+        <Text variant="headline" testID="pro-reason" style={styles.reason}>
           {text}
         </Text>
       </View>
@@ -194,10 +190,10 @@ function BenefitRow({
   return (
     <View style={styles.benefit}>
       <View style={[styles.icon, { backgroundColor: colors.track }]}>
-        <Icon size={22} color={colors.brandText} strokeWidth={1.75} />
+        <Icon size={22} color={colors.blueText} strokeWidth={1.75} />
       </View>
       <View style={styles.flex}>
-        <Text variant="h3">{title}</Text>
+        <Text variant="headline">{title}</Text>
         <Text color="muted">{text}</Text>
       </View>
     </View>
@@ -209,10 +205,10 @@ function Compare() {
   return (
     <Card style={styles.table}>
       <View style={styles.line}>
-        <Text variant="h2" style={styles.flex}>
+        <Text variant="headline" accessibilityRole="header" style={styles.flex}>
           {t.compare}
         </Text>
-        <Text variant="caption" color="muted" align="center" style={styles.cell}>
+        <Text variant="callout" color="muted" align="center" style={styles.cell}>
           {t.free}
         </Text>
         <View style={[styles.cell, styles.center]}>
@@ -230,11 +226,7 @@ function Compare() {
           {[isFree, true].map((has, i) => (
             <View key={i} style={[styles.cell, styles.center]}>
               {has ? (
-                <Check
-                  size={18}
-                  color={i === 1 ? colors.brandText : colors.ink}
-                  strokeWidth={2.5}
-                />
+                <Check size={18} color={i === 1 ? colors.blueText : colors.ink} strokeWidth={2.5} />
               ) : (
                 <Minus size={18} color={colors.muted} strokeWidth={2} />
               )}
@@ -266,19 +258,22 @@ function Subscribe({ cycle, onSubscribed }: { cycle: Cycle; onSubscribed: () => 
     <View style={styles.sheet}>
       <Text>{t.sheet.text}</Text>
       <Card variant="raised" style={styles.chosen}>
-        <Text variant="overline" color="muted">
+        <Text variant="label" color="subtle">
           {t.sheet.plan}
         </Text>
-        <Text variant="h2">{t.cycles[cycle]}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.cycles[cycle]}
+        </Text>
         <Text>{price}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {cycle === 'yearly' ? t.monthlyEquivalent(formatPrice(yearlyByMonth)) : t.monthlyNote}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.demo}
         </Text>
       </Card>
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.sheet.confirm}
@@ -328,6 +323,7 @@ function Active({ isNew }: { isNew: boolean }) {
       footer={
         <View style={styles.group}>
           <Button
+            variant="primary"
             full
             size="lg"
             label={t.done.cta}
@@ -365,7 +361,7 @@ function Active({ isNew }: { isNew: boolean }) {
         ))}
       </View>
       <View style={styles.legal}>
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.active}. {t.demo}.
         </Text>
         <Button
@@ -390,8 +386,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.xxl,
     gap: space.sm,
     overflow: 'hidden',
-    borderBottomLeftRadius: radius.hero,
-    borderBottomRightRadius: radius.hero,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
   },
   crown: {
     width: 60,
@@ -410,7 +406,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 48,
     height: 48,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

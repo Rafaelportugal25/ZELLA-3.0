@@ -71,7 +71,7 @@ export function PostActions({ post, picking, onPickingChange, onComment }: PostA
           style={[
             styles.reactions,
             {
-              backgroundColor: colors.surfaceRaised,
+              backgroundColor: colors.surface2,
               borderColor: colors.line,
               boxShadow: `0px 8px 24px ${colors.shadow}`,
             },
@@ -117,15 +117,15 @@ export function PostActions({ post, picking, onPickingChange, onComment }: PostA
                 <Zap
                   size={22}
                   strokeWidth={1.75}
-                  color={post.hasKudos ? colors.brandText : colors.ink}
-                  fill={post.hasKudos ? colors.brandText : 'none'}
+                  color={post.hasKudos ? colors.blueText : colors.ink}
+                  fill={post.hasKudos ? colors.blueText : 'none'}
                 />
               )}
             </Animated.View>
           </View>
           <Text
-            variant="h3"
-            color={post.hasKudos ? 'brandText' : 'ink'}
+            variant="headline"
+            color={post.hasKudos ? 'blueText' : 'ink'}
             style={styles.count}
             testID={`kudos-count-${post.id}`}
           >
@@ -175,7 +175,7 @@ function Action({ icon: Icon, label, onPress, testID, count, selected }: ActionP
     >
       <Icon size={22} strokeWidth={1.75} color={colors.ink} fill={selected ? colors.ink : 'none'} />
       {count === undefined ? null : (
-        <Text variant="h3" style={styles.count}>
+        <Text variant="headline" style={styles.count}>
           {formatNumber(count)}
         </Text>
       )}

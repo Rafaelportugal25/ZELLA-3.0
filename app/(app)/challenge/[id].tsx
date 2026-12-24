@@ -80,9 +80,9 @@ export default function ChallengeScreen() {
         />
       ) : (
         <>
-          <Skeleton height={190} round={radius.hero} />
-          <Skeleton height={150} round={radius.card} />
-          <Skeleton height={300} round={radius.card} />
+          <Skeleton height={190} round={radius.xl} />
+          <Skeleton height={150} round={radius.lg} />
+          <Skeleton height={300} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -127,10 +127,10 @@ function Challenge({
       footer={<Footer challenge={challenge} me={me} onCelebrate={onCelebrate} />}
     >
       <Card hero variant="raised" style={styles.hero}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {isOver ? periodText(challenge) : `${periodText(challenge)} · ${deadlineText(challenge)}`}
         </Text>
-        <Text variant="h1" accessibilityRole="header" testID="challenge-name">
+        <Text variant="title" accessibilityRole="header" testID="challenge-name">
           {title}
         </Text>
         {joined ? (
@@ -141,18 +141,18 @@ function Challenge({
               accessibilityLabel={t.progress(amountNumber(myProgress), amountText(goal, unit))}
               testID="challenge-progress"
             >
-              <Text variant="display">{amountNumber(myProgress)}</Text>
-              <Text variant="stat" color="muted" style={styles.flex}>
+              <Text variant="metricXl">{amountNumber(myProgress)}</Text>
+              <Text variant="metric" color="muted" style={styles.flex}>
                 / {amountNumber(goal)} {unitText(goal, unit)}
               </Text>
-              <Text variant="stat">{percentText(myProgress, goal)}</Text>
+              <Text variant="metric">{percentText(myProgress, goal)}</Text>
             </View>
             <ProgressBar
               value={Math.min(1, myProgress / goal)}
-              color={isDone ? 'good' : 'brand'}
+              color={isDone ? 'blue' : 'blue'}
               label={t.mine}
             />
-            <Text color={isDone ? 'goodText' : 'ink'}>{paceText(challenge)}</Text>
+            <Text color={isDone ? 'blueText' : 'ink'}>{paceText(challenge)}</Text>
           </>
         ) : null}
         {description ? <Text color="muted">{description}</Text> : null}
@@ -198,6 +198,7 @@ function Footer({
   if (isDone) {
     return (
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.celebrate}
@@ -208,7 +209,7 @@ function Footer({
   }
   if (isOver) {
     return (
-      <Text variant="h3" color="muted" align="center">
+      <Text variant="headline" color="muted" align="center">
         {t.over}
       </Text>
     );
@@ -216,6 +217,7 @@ function Footer({
   if (joined) {
     return (
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.register}
@@ -238,11 +240,12 @@ function Footer({
   return (
     <View style={styles.footer}>
       {isMember ? null : (
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {isClosed ? t.joinPrivate : t.joinNote(community.name)}
         </Text>
       )}
       <Button
+        variant="primary"
         full
         size="lg"
         label={isClosed ? t.toCommunity : t.join}
@@ -271,6 +274,7 @@ function Achievement({ challenge, onClose }: { challenge: ChallengeView; onClose
         <View style={styles.footer}>
           {challenge.isShared ? null : (
             <Button
+              variant="primary"
               full
               size="lg"
               label={t.publish}
@@ -298,30 +302,30 @@ function Achievement({ challenge, onClose }: { challenge: ChallengeView; onClose
         <View>
           <Animated.View
             entering={ZoomIn.springify().damping(12)}
-            style={[styles.badge, { backgroundColor: colors.brandFill }]}
+            style={[styles.badge, { backgroundColor: colors.blue }]}
           >
-            <Medal size={60} color={colors.onFill} strokeWidth={1.75} />
+            <Medal size={60} color={colors.onBlue} strokeWidth={1.75} />
           </Animated.View>
           <Confetti />
         </View>
-        <Text variant="h1" align="center">
+        <Text variant="title" align="center">
           {t.success}
         </Text>
         <Text color="muted" align="center">
           {title}
         </Text>
-        <Text variant="display">{amountText(myProgress, unit)}</Text>
-        <Text variant="statSm" color="goodText">
+        <Text variant="metricXl">{amountText(myProgress, unit)}</Text>
+        <Text variant="metricSm" color="blueText">
           {t.xp(XP.challenge)}
         </Text>
       </View>
       {isPro ? null : (
         <Card style={styles.pro} testID="challenge-pro">
-          <Text variant="h3">{t.pro.title}</Text>
+          <Text variant="headline">{t.pro.title}</Text>
           <Text color="muted">{t.pro.text}</Text>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.pro.cta}
             testID="challenge-pro-cta"
             style={styles.proButton}

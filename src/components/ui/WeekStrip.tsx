@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { copy } from '@/lib/copy';
 import { formatDay, shortWeekday } from '@/lib/dates';
-import { layout, radius, space, useTheme } from '@/theme';
+import { fonts, layout, radius, space, useTheme } from '@/theme';
 
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -21,7 +21,7 @@ interface WeekStripProps {
   accessibilityLabel: string;
 }
 
-/** One circle per day: done is full with a check, missed has a red outline, today is volt. */
+/** One circle per day: done is full with a check, missed has an outline, today is blue. */
 export function WeekStrip({ days, value, onChange, accessibilityLabel }: WeekStripProps) {
   const { colors } = useTheme();
   const now = new Date();
@@ -31,20 +31,16 @@ export function WeekStrip({ days, value, onChange, accessibilityLabel }: WeekStr
         const isToday = isSameDay(date, now);
         const selected = isSameDay(date, value);
         const isDone = status === 'done';
+        // Done is full, today is blue, missed is only an outline: the state is also in the label.
         const background = isToday
-          ? colors.volt
+          ? colors.blue
           : isDone
-            ? colors.solid
+            ? colors.ink
             : status === 'planned'
-              ? colors.track
+              ? colors.surface2
               : 'transparent';
-        const border =
-          status === 'missed'
-            ? colors.bad
-            : background === 'transparent'
-              ? colors.line
-              : background;
-        const tone = isToday ? 'voltInk' : isDone ? 'onSolid' : 'ink';
+        const border = status === 'missed' ? colors.muted : 'transparent';
+        const tone = isToday ? 'onBlue' : isDone ? 'bg' : status === 'rest' ? 'muted' : 'ink';
         return (
           <PressableScale
             key={date.toDateString()}
@@ -61,14 +57,19 @@ export function WeekStrip({ days, value, onChange, accessibilityLabel }: WeekStr
             testID={`week-${i}`}
             style={styles.day}
           >
-            <Text variant="caption" color={selected ? 'ink' : 'muted'} maxFontSizeMultiplier={1.2}>
+            <Text variant="label" color={selected ? 'ink' : 'subtle'} maxFontSizeMultiplier={1.2}>
               {shortWeekday(date)}
             </Text>
             <View style={[styles.circle, { backgroundColor: background, borderColor: border }]}>
               {isDone ? (
                 <Check size={18} color={colors[tone]} strokeWidth={2.5} />
               ) : (
-                <Text variant="h3" color={tone} maxFontSizeMultiplier={1.2} style={styles.number}>
+                <Text
+                  variant="callout"
+                  color={tone}
+                  maxFontSizeMultiplier={1.2}
+                  style={styles.number}
+                >
                   {date.getDate()}
                 </Text>
               )}
@@ -94,6 +95,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  number: { fontSize: 14, lineHeight: 18 },
-  mark: { width: 14, height: 3, borderRadius: 2 },
+  number: { fontSize: 15, fontFamily: fonts.tight, fontVariant: ['tabular-nums'] },
+  mark: { width: 4, height: 4, borderRadius: 2 },
 });

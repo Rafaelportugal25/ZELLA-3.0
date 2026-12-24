@@ -14,7 +14,6 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 
-import { sportColors } from '@/theme/tokens';
 import type { SportId } from '@/types/models';
 
 export type MetricId =
@@ -60,7 +59,7 @@ const rows: Record<SportId, Row> = {
 export const sports = Object.fromEntries(
   Object.entries(rows).map(([id, [name, icon, hasRoute, ...metrics]]) => [
     id,
-    { id, name, icon, color: sportColors[id as SportId], hasRoute, metrics },
+    { id, name, icon, hasRoute, metrics },
   ]),
 ) as unknown as Record<SportId, Sport>;
 

@@ -24,7 +24,7 @@ export function DayLine({ hour }: DayLineProps) {
           style={[
             styles.line,
             styles.past,
-            { width: `${share * 100}%`, backgroundColor: colors.brand },
+            { width: `${share * 100}%`, backgroundColor: colors.blue },
           ]}
         />
         <View
@@ -36,7 +36,7 @@ export function DayLine({ hour }: DayLineProps) {
       </View>
       <View style={styles.ends}>
         {[FIRST, LAST].map((end) => (
-          <Text key={end} variant="caption" color="muted">
+          <Text key={end} variant="callout" color="muted">
             {end}h
           </Text>
         ))}

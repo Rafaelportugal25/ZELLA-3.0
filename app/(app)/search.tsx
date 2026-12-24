@@ -88,7 +88,7 @@ export default function SearchScreen() {
             [1, 2, 3, 4, 5].map((i) => <Skeleton key={i} height={56} />)
           ) : found[tab].length > 0 ? (
             <View style={styles.list} testID={`results-${tab}`}>
-              <Text variant="caption" color="muted" accessibilityLiveRegion="polite">
+              <Text variant="callout" color="muted" accessibilityLiveRegion="polite">
                 {t.count(found[tab].length)}
               </Text>
               {tab === 'people'
@@ -157,7 +157,7 @@ function Start({ onPick }: { onPick: (text: string) => void }) {
       {recent.length > 0 ? (
         <View testID="recent-searches">
           <View style={styles.header}>
-            <Text variant="h2" style={styles.flex}>
+            <Text variant="headline" accessibilityRole="header" style={styles.flex}>
               {t.recent}
             </Text>
             <Button
@@ -187,7 +187,9 @@ function Start({ onPick }: { onPick: (text: string) => void }) {
         </View>
       ) : null}
       <View style={styles.ideas}>
-        <Text variant="h2">{t.ideas}</Text>
+        <Text variant="headline" accessibilityRole="header">
+          {t.ideas}
+        </Text>
         <View style={styles.chips}>
           {t.suggestions.map((idea) => (
             <Chip key={idea} label={idea} testID={`idea-${idea}`} onPress={() => onPick(idea)} />
@@ -211,10 +213,10 @@ function PostLine({ post }: { post: PostView }) {
     >
       <Avatar id={post.author.id} name={post.author.name} />
       <View style={styles.flex}>
-        <Text variant="h3" numberOfLines={2}>
+        <Text variant="headline" numberOfLines={2}>
           {title}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {byline}
         </Text>
       </View>

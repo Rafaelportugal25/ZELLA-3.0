@@ -47,6 +47,7 @@ export function Editor({
       contentStyle={styles.page}
       footer={
         <Button
+          variant="primary"
           full
           size="lg"
           label={publishLabel}
@@ -82,9 +83,9 @@ export function WithMe({
         <LoadError onRetry={() => me.refetch()} />
       ) : (
         <>
-          <Skeleton height={72} round={radius.card} />
+          <Skeleton height={72} round={radius.lg} />
           <Skeleton height={46} round={radius.pill} />
-          <Skeleton height={220} round={radius.card} />
+          <Skeleton height={220} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -102,12 +103,12 @@ export function Field({
 }) {
   return (
     <View style={styles.field}>
-      <Text variant="h3" style={styles.label}>
+      <Text variant="headline" style={styles.label}>
         {label}
       </Text>
       {children}
       {note ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {note}
         </Text>
       ) : null}

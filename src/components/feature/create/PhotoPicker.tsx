@@ -1,12 +1,11 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { PressableScale, Text } from '@/components/ui';
+import { PressableScale, Text, Photo } from '@/components/ui';
 import { copy } from '@/lib/copy';
 import { cameraRoll, MAX_PHOTOS } from '@/lib/photos';
 import { fonts, layout, radius, space, useTheme } from '@/theme';
 import type { SportId } from '@/types/models';
 
-import { PostPhoto } from '../PostPhoto';
 import { Field } from './Editor';
 
 const t = copy.editor;
@@ -46,14 +45,14 @@ export function PhotoPicker({ sport, value, onChange }: PhotoPickerProps) {
               testID={`photo-${i}`}
               style={[
                 styles.photo,
-                { borderColor: selected ? colors.brand : colors.line },
+                { borderColor: selected ? colors.blue : colors.line },
                 disabled ? styles.disabled : null,
               ]}
             >
-              <PostPhoto sport={sport} seed={seed} shape="square" />
+              <Photo sport={sport} seed={seed} thumb />
               {selected ? (
-                <View style={[styles.order, { backgroundColor: colors.brandFill }]}>
-                  <Text variant="caption" color="onFill" style={styles.number}>
+                <View style={[styles.order, { backgroundColor: colors.blue }]}>
+                  <Text variant="callout" color="onBlue" style={styles.number}>
                     {order + 1}
                   </Text>
                 </View>
@@ -72,7 +71,7 @@ const styles = StyleSheet.create({
   photo: {
     width: 96,
     height: 96,
-    borderRadius: radius.inner,
+    borderRadius: radius.md,
     borderWidth: 2,
     overflow: 'hidden',
   },
@@ -87,5 +86,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  number: { fontFamily: fonts.bold },
+  number: { fontFamily: fonts.semibold },
 });

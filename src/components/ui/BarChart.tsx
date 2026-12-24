@@ -54,7 +54,7 @@ export function BarChart({
             <View style={[styles.slot, { height: height + VALUE_HEIGHT }]}>
               {isSelected ? (
                 <View style={styles.value}>
-                  <Text variant="statSm" align="center" numberOfLines={1} style={styles.amount}>
+                  <Text variant="metricSm" align="center" numberOfLines={1} style={styles.amount}>
                     {format(value)}
                   </Text>
                 </View>
@@ -64,7 +64,7 @@ export function BarChart({
                 style={[
                   styles.bar,
                   isSelected
-                    ? { backgroundColor: colors.brand, borderColor: colors.brand }
+                    ? { backgroundColor: colors.blue, borderColor: colors.blue }
                     : isPlanned || value === 0
                       ? { backgroundColor: colors.track, borderColor: colors.track }
                       : { backgroundColor: colors.muted, borderColor: colors.muted },
@@ -72,7 +72,7 @@ export function BarChart({
               />
             </View>
             <Text
-              variant="caption"
+              variant="callout"
               color={isSelected ? 'ink' : 'muted'}
               align="center"
               maxFontSizeMultiplier={1.2}
@@ -93,5 +93,5 @@ const styles = StyleSheet.create({
   // Wider than its bar, so "1 h 25" fits over a thin one.
   value: { marginHorizontal: -space.lg, height: VALUE_HEIGHT },
   amount: { fontSize: 18, lineHeight: 20 },
-  bar: { borderRadius: radius.inner - 4, borderWidth: 1 },
+  bar: { borderRadius: radius.md - 4, borderWidth: 1 },
 });

@@ -10,7 +10,7 @@ interface IconActionProps {
   icon: LucideIcon;
   label: string;
   onPress: () => void;
-  /** `primary` is the volt one: at most one per screen. */
+  /** `primary` is the blue one: at most one per screen. */
   variant?: 'primary' | 'glass';
   size?: 56 | 72 | 96;
   testID?: string;
@@ -40,20 +40,17 @@ export function IconAction({
           {
             width: size,
             height: size,
-            backgroundColor: isPrimary ? colors.volt : colors.surfaceRaised,
-            borderColor: isPrimary ? colors.volt : colors.line,
+            backgroundColor: isPrimary ? colors.blue : colors.surface2,
           },
         ]}
       >
         <Icon
           size={Math.round(size * 0.38)}
-          color={isPrimary ? colors.voltInk : colors.ink}
+          color={isPrimary ? colors.onBlue : colors.ink}
           strokeWidth={2}
         />
       </View>
-      <Text variant="h3" style={styles.label}>
-        {label}
-      </Text>
+      <Text variant="callout">{label}</Text>
     </PressableScale>
   );
 }
@@ -62,9 +59,7 @@ const styles = StyleSheet.create({
   root: { alignItems: 'center', gap: space.sm },
   circle: {
     borderRadius: radius.pill,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 14, lineHeight: 18 },
 });

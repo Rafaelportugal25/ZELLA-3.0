@@ -36,16 +36,16 @@ export function OptionCard({
       style={[
         styles.card,
         {
-          backgroundColor: selected ? colors.surfaceRaised : colors.surface,
-          borderColor: selected ? colors.brand : colors.line,
+          backgroundColor: selected ? colors.surface2 : colors.surface,
+          borderColor: selected ? colors.blue : colors.line,
         },
       ]}
     >
       {Icon ? (
-        <Icon size={22} strokeWidth={1.75} color={selected ? colors.brandText : colors.muted} />
+        <Icon size={22} strokeWidth={1.75} color={selected ? colors.blueText : colors.muted} />
       ) : null}
       <View style={styles.body}>
-        <Text variant="h3">{title}</Text>
+        <Text variant="headline">{title}</Text>
         {text ? (
           <Text color="muted" style={styles.text}>
             {text}
@@ -56,12 +56,12 @@ export function OptionCard({
         style={[
           styles.mark,
           {
-            borderColor: selected ? colors.brandFill : colors.muted,
-            backgroundColor: selected ? colors.brandFill : undefined,
+            borderColor: selected ? colors.blue : colors.muted,
+            backgroundColor: selected ? colors.blue : undefined,
           },
         ]}
       >
-        {selected ? <Check size={14} color={colors.onFill} strokeWidth={3} /> : null}
+        {selected ? <Check size={14} color={colors.onBlue} strokeWidth={3} /> : null}
       </View>
     </PressableScale>
   );
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     minHeight: 60,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
-    borderRadius: radius.card,
+    borderRadius: radius.lg,
     borderWidth: 1.5,
   },
   body: { flex: 1 },

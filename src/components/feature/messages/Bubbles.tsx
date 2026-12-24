@@ -47,7 +47,7 @@ export function Messages({ messages, isGroup, typing }: MessagesProps) {
         return (
           <View key={message.id} style={isFirst ? styles.group : styles.near}>
             {isNewDay ? (
-              <Text variant="caption" color="muted" align="center" style={styles.day}>
+              <Text variant="callout" color="muted" align="center" style={styles.day}>
                 {relativeDay(message.createdAt)}
               </Text>
             ) : null}
@@ -120,7 +120,7 @@ function Bubble({
       ) : null}
       <View style={[styles.column, isMine ? styles.columnMine : null]}>
         {showAuthor && isFirst ? (
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {author.name}
           </Text>
         ) : null}
@@ -130,7 +130,7 @@ function Bubble({
             testID="message-reactions"
             style={[
               styles.reactions,
-              { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
+              { backgroundColor: colors.surface2, borderColor: colors.line },
             ]}
           >
             {REACTIONS.map((emoji) => (
@@ -160,12 +160,12 @@ function Bubble({
             style={[
               styles.bubble,
               isMine
-                ? { backgroundColor: colors.brandFill, borderColor: colors.brandFill }
+                ? { backgroundColor: colors.blue, borderColor: colors.blue }
                 : { backgroundColor: colors.surface, borderColor: colors.line },
               isLast ? (isMine ? styles.tailMine : styles.tail) : null,
             ]}
           >
-            <Text color={isMine ? 'onFill' : 'ink'}>{text}</Text>
+            <Text color={isMine ? 'onBlue' : 'ink'}>{text}</Text>
           </PressableScale>
         ) : null}
         {reaction ? (
@@ -174,14 +174,14 @@ function Bubble({
             testID="reaction"
             style={[
               styles.reaction,
-              { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
+              { backgroundColor: colors.surface2, borderColor: colors.line },
             ]}
           >
             <Text style={styles.small}>{reaction}</Text>
           </Animated.View>
         ) : null}
         {isLast ? (
-          <Text variant="caption" color="muted" testID={status ? 'message-status' : undefined}>
+          <Text variant="callout" color="muted" testID={status ? 'message-status' : undefined}>
             {[formatTime(message.createdAt), status].filter(Boolean).join(' · ')}
           </Text>
         ) : null}

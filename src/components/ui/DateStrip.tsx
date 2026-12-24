@@ -1,5 +1,5 @@
 import { isSameDay } from 'date-fns';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { formatDay, shortWeekday } from '@/lib/dates';
 import { layout, radius, space, useTheme } from '@/theme';
@@ -37,7 +37,6 @@ export function DateStrip({
       {days.map((day, i) => {
         const selected = value !== null && isSameDay(day, value);
         const disabled = !selected && !isAvailable(day);
-        const tone = selected ? 'onSolid' : 'ink';
         return (
           <PressableScale
             key={day.toDateString()}
@@ -49,25 +48,16 @@ export function DateStrip({
             testID={`date-${i}`}
             style={[
               styles.block,
-              {
-                backgroundColor: selected ? colors.solid : colors.surface,
-                borderColor: selected ? colors.solid : colors.line,
-              },
+              { backgroundColor: selected ? colors.blue : colors.surface2 },
               disabled ? styles.disabled : null,
             ]}
           >
-            <Text variant="stat" color={tone}>
+            <Text variant="metric" color={selected ? 'onBlue' : 'ink'}>
               {day.getDate()}
             </Text>
-            <Text variant="caption" color={selected ? 'onSolid' : 'muted'}>
+            <Text variant="label" color={selected ? 'onBlue' : 'muted'}>
               {shortWeekday(day)}
             </Text>
-            <View
-              style={[
-                styles.dot,
-                disabled ? null : { backgroundColor: selected ? colors.onSolid : colors.brand },
-              ]}
-            />
           </PressableScale>
         );
       })}
@@ -81,12 +71,10 @@ const styles = StyleSheet.create({
   block: {
     width: 64,
     height: 84,
-    borderRadius: radius.inner,
-    borderWidth: 1,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: space.xs,
   },
-  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
-  disabled: { opacity: 0.4 },
+  disabled: { opacity: 0.35 },
 });

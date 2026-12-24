@@ -54,8 +54,8 @@ export function RecoveryView({ overview }: { overview: PlanOverview | undefined 
   if (!health.data) {
     return (
       <>
-        <Skeleton height={148} round={radius.card} />
-        <Skeleton height={230} round={radius.card} />
+        <Skeleton height={148} round={radius.lg} />
+        <Skeleton height={230} round={radius.lg} />
       </>
     );
   }
@@ -65,9 +65,12 @@ export function RecoveryView({ overview }: { overview: PlanOverview | undefined 
     return (
       <>
         <Card style={styles.connect} testID="plan-connect">
-          <Text variant="h2">{t.device.title}</Text>
+          <Text variant="headline" accessibilityRole="header">
+            {t.device.title}
+          </Text>
           <Text color="muted">{t.device.text}</Text>
           <Button
+            variant="primary"
             size="sm"
             label={t.device.cta}
             testID="plan-connect-device"
@@ -100,7 +103,7 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
   const lastWeek = days.slice(-8, -1);
   const tile = (id: Metric) => ({
     backgroundColor: colors.surface,
-    borderColor: metric === id ? colors.brand : colors.line,
+    borderColor: metric === id ? colors.blue : colors.line,
   });
   return (
     <View style={styles.bento}>
@@ -114,11 +117,13 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
       >
         <RingGauge value={today.recovery} accessibilityLabel={`${today.recovery}%`} />
         <View style={styles.flex}>
-          <Text variant="overline" color="muted">
+          <Text variant="label" color="subtle">
             {t.metrics.recovery}
           </Text>
-          <Text variant="h2">{band}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="headline" accessibilityRole="header">
+            {band}
+          </Text>
+          <Text variant="callout" color="muted">
             {t.quality(today.sleepQuality)}
           </Text>
         </View>
@@ -178,7 +183,7 @@ function Trend({ days, metric }: { days: HealthDay[]; metric: Metric }) {
   const name = t.metrics[metric];
   return (
     <Card style={styles.trend} testID="plan-trend">
-      <Text variant="h2" testID="plan-trend-title">
+      <Text variant="headline" accessibilityRole="header" testID="plan-trend-title">
         {name}
       </Text>
       <SegmentedControl
@@ -190,7 +195,7 @@ function Trend({ days, metric }: { days: HealthDay[]; metric: Metric }) {
       <LineChart
         values={values}
         format={format}
-        color={colors.brand}
+        color={colors.blue}
         lowerIsBetter={metric === 'restingHr'}
         ends={[formatDay(shown[0].date), copy.plan.today]}
         accessibilityLabel={`${t.trend(name)}, ${t.periods[period]}. ${numbers
@@ -200,13 +205,13 @@ function Trend({ days, metric }: { days: HealthDay[]; metric: Metric }) {
       <View style={styles.numbers}>
         {numbers.map(([label, value]) => (
           <View key={label} style={styles.flex}>
-            <StatBlock label={label} value={format(value)} unit={t.units[metric]} size="statSm" />
+            <StatBlock label={label} value={format(value)} unit={t.units[metric]} size="metricSm" />
           </View>
         ))}
       </View>
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         icon={ChartLine}
         label={t.insights}
         testID="plan-insights"
@@ -220,7 +225,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   connect: { gap: space.sm },
   bento: { gap: space.md },
-  tile: { borderRadius: radius.card, borderWidth: 1, padding: space.lg },
+  tile: { borderRadius: radius.lg, borderWidth: 1, padding: space.lg },
   wide: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   half: { flexBasis: '45%', flexGrow: 1 },

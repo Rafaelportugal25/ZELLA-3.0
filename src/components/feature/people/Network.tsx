@@ -68,7 +68,7 @@ export function Network({ me, network, shown, onSuggestions, onClear }: NetworkP
         onChangeText={setSearch}
       />
       {isWhole ? (
-        <Text variant="overline" color="muted" testID="network-count">
+        <Text variant="label" color="subtle" testID="network-count">
           {t.networkCount(formatNumber(me.connectionsCount), me.connectionsCount === 1)}
         </Text>
       ) : null}
@@ -102,7 +102,7 @@ export function Network({ me, network, shown, onSuggestions, onClear }: NetworkP
         </Card>
       ))}
       {isWhole && rest > 0 ? (
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.more(formatNumber(rest), rest === 1)}
         </Text>
       ) : null}

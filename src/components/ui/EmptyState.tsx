@@ -16,7 +16,7 @@ export function EmptyState({ title, text, cta }: EmptyStateProps) {
   return (
     <View style={styles.root}>
       <TrackArt />
-      <Text variant="h2" align="center">
+      <Text variant="headline" accessibilityRole="header" align="center">
         {title}
       </Text>
       <Text color="muted" align="center" style={styles.text}>
@@ -26,7 +26,7 @@ export function EmptyState({ title, text, cta }: EmptyStateProps) {
         <Button
           label={cta.label}
           onPress={cta.onPress}
-          variant={cta.variant ?? 'dark'}
+          variant={cta.variant ?? 'secondary'}
           testID={cta.testID}
           style={styles.cta}
         />
@@ -50,11 +50,11 @@ function TrackArt() {
       <Path
         d="M56 26H124A24 24 0 0 1 148 50"
         fill="none"
-        stroke={colors.brand}
+        stroke={colors.blue}
         strokeWidth={3}
         strokeLinecap="round"
       />
-      <Circle cx={148} cy={50} r={10} fill={colors.brand} opacity={0.25} />
+      <Circle cx={148} cy={50} r={10} fill={colors.blue} opacity={0.25} />
       <Circle cx={148} cy={50} r={5} fill={colors.ink} />
     </Svg>
   );

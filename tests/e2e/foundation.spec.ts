@@ -83,7 +83,7 @@ test('catalog shows both themes and the chosen theme survives a reload', async (
   const screen = page.getByTestId('screen-dev-ui');
   await expect(page.getByTestId('panel-dark')).toBeVisible();
   await expect(page.getByTestId('panel-light')).toBeVisible();
-  await expect(screen).toHaveCSS('background-color', 'rgb(5, 11, 24)');
+  await expect(screen).toHaveCSS('background-color', 'rgb(0, 0, 0)');
 
   await screen.getByRole('button', { name: 'Claro' }).click();
   await expect(screen).toHaveCSS('background-color', 'rgb(255, 255, 255)');

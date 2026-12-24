@@ -20,7 +20,7 @@ export function MaybeKnow() {
   return (
     <View style={styles.root} testID="maybe-know">
       <View style={styles.header}>
-        <Text variant="h3" style={styles.flex}>
+        <Text variant="headline" style={styles.flex}>
           {t.maybeKnow}
         </Text>
         <Button
@@ -47,10 +47,10 @@ export function MaybeKnow() {
                 style={styles.person}
               >
                 <Avatar id={user.id} name={user.name} size="lg" />
-                <Text variant="h3" numberOfLines={1}>
+                <Text variant="headline" numberOfLines={1}>
                   {user.name}
                 </Text>
-                <Text variant="caption" color="muted" align="center" numberOfLines={2}>
+                <Text variant="callout" color="muted" align="center" numberOfLines={2}>
                   {text}
                 </Text>
               </PressableScale>

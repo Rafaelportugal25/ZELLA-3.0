@@ -17,7 +17,7 @@ export function CoachPreview({ overview }: { overview: PlanOverview }) {
   const before = bands?.good ?? null;
   return (
     <Card style={styles.card} testID="coach-locked">
-      <Text variant="h1" style={styles.title}>
+      <Text variant="title" style={styles.title}>
         {t.pro.title}
       </Text>
       <Text color="muted">{t.pro.text}</Text>
@@ -29,7 +29,9 @@ export function CoachPreview({ overview }: { overview: PlanOverview }) {
             <CoachBubble isMine text={COACH_EXAMPLES[0]} />
             <CoachBubble text={t.hello} />
             <Card variant="raised" style={styles.change}>
-              <Text variant="h2">{t.change}</Text>
+              <Text variant="headline" accessibilityRole="header">
+                {t.change}
+              </Text>
               <ChangeRows
                 change={{
                   days: [{ date: today.date, before, after: bands?.bad ?? null }],

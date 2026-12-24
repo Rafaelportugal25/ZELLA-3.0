@@ -32,27 +32,26 @@ export function Chip({
   testID,
 }: ChipProps) {
   const { colors } = useTheme();
-  const tone = selected ? 'onSolid' : 'ink';
+  const tone = selected ? 'bg' : 'ink';
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
       testID={testID}
-      hitSlop={{ top: 4, bottom: 4 }}
+      hitSlop={{ top: 2, bottom: 2 }}
       accessibilityLabel={label}
       accessibilityState={{ selected, disabled: Boolean(disabled) }}
       aria-pressed={selected}
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? colors.solid : colors.surface,
-          borderColor: selected ? colors.solid : colors.line,
+          backgroundColor: selected ? colors.ink : colors.surface2,
         },
         disabled ? styles.disabled : null,
       ]}
     >
       {Icon ? <Icon size={16} color={colors[tone]} strokeWidth={1.75} /> : null}
-      <Text variant="h3" color={tone} style={styles.label}>
+      <Text variant="callout" color={tone} style={styles.label}>
         {label}
       </Text>
     </PressableScale>
@@ -125,15 +124,14 @@ export function ChipGroup<T extends string>({
 
 const styles = StyleSheet.create({
   chip: {
-    height: 38,
+    height: 40,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
   },
-  label: { fontSize: 14, lineHeight: 18 },
+  label: { fontSize: 14 },
   disabled: { opacity: 0.4 },
   scroll: { flexGrow: 0 },
   group: { gap: space.sm, paddingVertical: space.xs },

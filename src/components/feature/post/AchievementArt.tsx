@@ -11,7 +11,7 @@ export function AchievementArt({ title }: { title: string }) {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={gradients.achievement}
+        colors={gradients.blue}
         locations={[0, 0.62, 1]}
         start={{ x: 0, y: 1 }}
         end={{ x: 1, y: 0 }}
@@ -20,8 +20,8 @@ export function AchievementArt({ title }: { title: string }) {
       <ThemeScope scheme="dark">
         <MedalMark />
         <View style={styles.text}>
-          <Text variant="overline">{copy.post.achievement}</Text>
-          <Text variant="h1" style={styles.title}>
+          <Text variant="label">{copy.post.achievement}</Text>
+          <Text variant="title" style={styles.title}>
             {title}
           </Text>
         </View>
@@ -33,8 +33,8 @@ export function AchievementArt({ title }: { title: string }) {
 function MedalMark() {
   const { colors } = useTheme();
   return (
-    <View style={[styles.medal, { backgroundColor: colors.volt }]}>
-      <Medal size={28} color={colors.voltInk} strokeWidth={1.75} />
+    <View style={[styles.medal, { backgroundColor: colors.blue }]}>
+      <Medal size={28} color={colors.onBlue} strokeWidth={1.75} />
     </View>
   );
 }

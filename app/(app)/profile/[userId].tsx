@@ -49,9 +49,9 @@ export default function ProfileScreen() {
         <LoadError onRetry={() => user.refetch()} />
       ) : (
         <>
-          <Skeleton height={260} round={radius.hero} />
-          <Skeleton height={76} round={radius.card} />
-          <Skeleton height={260} round={radius.card} />
+          <Skeleton height={260} round={radius.xl} />
+          <Skeleton height={76} round={radius.lg} />
+          <Skeleton height={260} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -141,7 +141,7 @@ function WhoSees({ user, tab }: { user: UserView; tab: Tab }) {
   return (
     <View style={styles.who} testID="profile-who">
       <Lock size={14} color={colors.muted} strokeWidth={2} />
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {visibility === 'private' ? t.onlyYou : t.onlyConnections}
       </Text>
     </View>

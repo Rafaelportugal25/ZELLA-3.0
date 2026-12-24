@@ -12,10 +12,10 @@ interface DeltaProps {
   isGood: boolean;
 }
 
-/** A change, with an arrow and a color. The arrow keeps it readable without the color. */
+/** The arrow follows the number; the color follows what is good for the athlete (blue) or not (ink). */
 export function Delta({ text, direction, isGood }: DeltaProps) {
   const { colors } = useTheme();
-  const color = !direction ? 'muted' : isGood ? 'goodText' : 'badText';
+  const color = !direction ? 'muted' : isGood ? 'blueText' : 'ink';
   return (
     <View style={styles.root}>
       {direction ? (
@@ -23,7 +23,7 @@ export function Delta({ text, direction, isGood }: DeltaProps) {
           <Path d={direction === 'up' ? 'M4 0L8 7H0Z' : 'M4 7L0 0H8Z'} fill={colors[color]} />
         </Svg>
       ) : null}
-      <Text variant="caption" color={color} style={styles.text}>
+      <Text variant="callout" color={color} style={styles.text}>
         {text}
       </Text>
     </View>
@@ -32,5 +32,5 @@ export function Delta({ text, direction, isGood }: DeltaProps) {
 
 const styles = StyleSheet.create({
   root: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  text: { fontFamily: fonts.semibold },
+  text: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
 });

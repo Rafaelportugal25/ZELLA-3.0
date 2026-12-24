@@ -45,7 +45,7 @@ import { coverOf, sortChallenges } from '@/lib/communities';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
 import { isServiceError, type CommunityView } from '@/services';
-import { gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 const t = copy.community;
 type Tab = keyof typeof t.tabs;
@@ -72,7 +72,7 @@ export default function CommunityScreen() {
         <LoadError onRetry={() => community.refetch()} />
       ) : (
         <>
-          <Skeleton height={220} round={radius.hero} />
+          <Skeleton height={220} round={radius.xl} />
           <Skeleton height={46} round={radius.pill} />
           <PostSkeleton />
         </>
@@ -176,10 +176,10 @@ function Hero({ community, top }: { community: CommunityView; top: number }) {
   const { id, name, kind, city, neighborhood, isPrivate } = community;
   return (
     <View style={[styles.hero, { paddingTop: top + space.xxxl }]}>
-      <EventPhoto event={coverOf(community)} shape="wide" />
+      <EventPhoto event={coverOf(community)} />
       <LinearGradient
         colors={gradients.photoScrim}
-        locations={[0.2, 1]}
+        locations={scrimStops}
         style={StyleSheet.absoluteFill}
       />
       <ThemeScope scheme="dark">
@@ -190,10 +190,15 @@ function Hero({ community, top }: { community: CommunityView; top: number }) {
         <View style={styles.identity}>
           <Avatar id={id} name={name} size="lg" />
           <View style={styles.flex}>
-            <Text variant="h1" accessibilityRole="header" testID="community-name" numberOfLines={2}>
+            <Text
+              variant="title"
+              accessibilityRole="header"
+              testID="community-name"
+              numberOfLines={2}
+            >
               {name}
             </Text>
-            <Text variant="caption">{`${neighborhood}, ${cities[city].name}`}</Text>
+            <Text variant="callout">{`${neighborhood}, ${cities[city].name}`}</Text>
           </View>
         </View>
       </ThemeScope>
@@ -212,8 +217,8 @@ function Stats({ community }: { community: CommunityView }) {
     <View style={styles.stats}>
       {stats.map(([value, label]) => (
         <View key={label} accessible accessibilityLabel={`${value} ${label}`}>
-          <Text variant="stat">{value}</Text>
-          <Text variant="caption" color="muted">
+          <Text variant="metric">{value}</Text>
+          <Text variant="callout" color="muted">
             {label}
           </Text>
         </View>
@@ -269,8 +274,8 @@ function Locked() {
     <Card style={styles.locked} testID="community-locked">
       <Lock size={22} color={colors.muted} strokeWidth={1.75} />
       <View style={styles.flex}>
-        <Text variant="h3">{t.locked.title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{t.locked.title}</Text>
+        <Text variant="callout" color="muted">
           {t.locked.text}
         </Text>
       </View>
@@ -281,7 +286,7 @@ function Locked() {
 const Rows = () => (
   <View style={styles.list}>
     {[1, 2, 3].map((i) => (
-      <Skeleton key={i} height={110} round={radius.card} />
+      <Skeleton key={i} height={110} round={radius.lg} />
     ))}
   </View>
 );
@@ -350,7 +355,7 @@ function InternalRanking({ id }: { id: string }) {
   return (
     <View style={styles.list}>
       <View style={styles.note}>
-        <Text variant="caption" color="muted" style={styles.flex}>
+        <Text variant="callout" color="muted" style={styles.flex}>
           {t.rankingNote}
         </Text>
         <HowButton />
@@ -383,7 +388,7 @@ function Members({ community }: { community: CommunityView }) {
             <Card key={user.id} style={styles.member}>
               <PersonLine user={user} text={user.headline} />
               {role === 'member' ? null : (
-                <Text variant="caption" color="brandText">
+                <Text variant="callout" color="blueText">
                   {t.roles[role]}
                 </Text>
               )}
@@ -391,7 +396,7 @@ function Members({ community }: { community: CommunityView }) {
           );
         })}
       {rest > 0 ? (
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.moreMembers(membersText({ memberCount: rest }))}
         </Text>
       ) : null}
@@ -423,8 +428,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.xl,
     gap: space.lg,
     overflow: 'hidden',
-    borderBottomLeftRadius: radius.hero,
-    borderBottomRightRadius: radius.hero,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
   },
   tags: { flexDirection: 'row', gap: space.sm },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

@@ -13,7 +13,7 @@ export function PostSkeleton() {
           <Skeleton width="35%" height={11} />
         </View>
       </View>
-      <Skeleton height={176} round={radius.inner} />
+      <Skeleton height={176} round={radius.md} />
       <Skeleton width="70%" height={22} />
     </Card>
   );

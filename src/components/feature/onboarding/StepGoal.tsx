@@ -89,11 +89,11 @@ function RacePicker({ goal }: { goal: Goal }) {
 
   return (
     <View style={styles.races} testID="race-picker">
-      <Text variant="h3">{t.whichRace}</Text>
+      <Text variant="headline">{t.whichRace}</Text>
       {events.isError ? (
         <LoadError onRetry={() => events.refetch()} />
       ) : !races ? (
-        [1, 2, 3].map((i) => <Skeleton key={i} height={66} round={radius.card} />)
+        [1, 2, 3].map((i) => <Skeleton key={i} height={66} round={radius.lg} />)
       ) : races.length === 0 ? (
         <Text color="muted">{t.noEvents}</Text>
       ) : (

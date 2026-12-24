@@ -7,7 +7,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { layout, motion, radius, useTheme } from '@/theme';
+import { fonts, layout, motion, radius, useTheme } from '@/theme';
 
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
   const position = useSharedValue(index);
   const shares = options.map(({ label }) => (isFitted ? label.length + LABEL_SPACE : 1));
   const total = shares.reduce((sum, share) => sum + share, 0);
-  const room = Math.max(0, width - INSET * 2 - 2);
+  const room = Math.max(0, width - INSET * 2);
   const widths = shares.map((share) => (room * share) / total);
   const starts = widths.map((_, i) => widths.slice(0, i).reduce((sum, w) => sum + w, 0));
   const steps = options.map((_, i) => i);
@@ -58,9 +58,9 @@ export function SegmentedControl<T extends string>({
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.root, { backgroundColor: colors.surface, borderColor: colors.line }]}
+      style={[styles.root, { backgroundColor: colors.surface2 }]}
     >
-      <Animated.View style={[styles.indicator, { backgroundColor: colors.solid }, indicator]} />
+      <Animated.View style={[styles.indicator, { backgroundColor: colors.ink }, indicator]} />
       {options.map((option, i) => {
         const selected = option.value === value;
         return (
@@ -75,8 +75,8 @@ export function SegmentedControl<T extends string>({
             style={[styles.segment, { flex: shares[i] }]}
           >
             <Text
-              variant="h3"
-              color={selected ? 'onSolid' : 'muted'}
+              variant="callout"
+              color={selected ? 'bg' : 'muted'}
               numberOfLines={1}
               maxFontSizeMultiplier={1.2}
               style={styles.label}
@@ -96,7 +96,6 @@ const styles = StyleSheet.create({
     height: layout.minTouch + INSET * 2,
     padding: INSET,
     borderRadius: radius.pill,
-    borderWidth: 1,
   },
   indicator: {
     position: 'absolute',
@@ -106,5 +105,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   segment: { alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 14, lineHeight: 18 },
+  label: { fontSize: 14, fontFamily: fonts.semibold },
 });

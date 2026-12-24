@@ -111,7 +111,7 @@ export default function PeopleScreen() {
           }}
         />
       ) : (
-        [220, 170, 170].map((height, i) => <Skeleton key={i} height={height} round={radius.card} />)
+        [220, 170, 170].map((height, i) => <Skeleton key={i} height={height} round={radius.lg} />)
       )}
     </Screen>
   );

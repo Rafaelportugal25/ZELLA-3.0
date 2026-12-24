@@ -85,7 +85,7 @@ export default function ActivityLiveScreen() {
       header={{ title: t.title, onBack: leave }}
       contentStyle={styles.page}
       background={
-        isDark ? <LinearGradient colors={gradients.heroBlue} style={styles.background} /> : null
+        isDark ? <LinearGradient colors={gradients.blue} style={styles.background} /> : null
       }
     >
       <View style={styles.top}>
@@ -158,7 +158,7 @@ export default function ActivityLiveScreen() {
             />
           )}
         </View>
-        <Text variant="caption" color="muted" align="center">
+        <Text variant="callout" color="muted" align="center">
           {t.simulated}
         </Text>
       </View>
@@ -172,9 +172,9 @@ function Status({ sport, running }: { sport: SportId; running: boolean }) {
   return (
     <View style={styles.status} testID="live-status">
       <Icon size={20} color={colors.ink} strokeWidth={1.75} />
-      <Text variant="h3">{name}</Text>
-      <View style={[styles.dot, { backgroundColor: running ? colors.bad : colors.muted }]} />
-      <Text variant="h3" color="muted">
+      <Text variant="headline">{name}</Text>
+      <View style={[styles.dot, { backgroundColor: running ? colors.danger : colors.muted }]} />
+      <Text variant="headline" color="muted">
         {running ? t.recording : t.paused}
       </Text>
     </View>
@@ -252,14 +252,14 @@ function Readings({
       <Card style={styles.heart}>
         <Pulse hr={hr} running={running} />
         <View style={styles.flex}>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {t.hr}
           </Text>
-          <Text variant="caption">{t.zone(zone + 1, copy.activity.zoneNames[zone])}</Text>
+          <Text variant="callout">{t.zone(zone + 1, copy.activity.zoneNames[zone])}</Text>
         </View>
-        <Text variant="stat" testID="live-hr">
+        <Text variant="metric" testID="live-hr">
           {hr}{' '}
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             bpm
           </Text>
         </Text>
@@ -281,12 +281,12 @@ function Reading({
 }) {
   return (
     <Card style={styles.flex}>
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {label}
       </Text>
-      <Text variant="stat" numberOfLines={1} testID={testID}>
+      <Text variant="metric" numberOfLines={1} testID={testID}>
         {value}{' '}
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {unit}
         </Text>
       </Text>
@@ -319,7 +319,7 @@ function Pulse({ hr, running }: { hr: number; running: boolean }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <Animated.View style={style}>
-      <Heart size={28} color={colors.bad} fill={colors.bad} />
+      <Heart size={28} color={colors.danger} fill={colors.danger} />
     </Animated.View>
   );
 }
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     height: 46,
   },
   dot: { width: 8, height: 8, borderRadius: 4, marginLeft: space.sm },
-  clock: { fontFamily: fonts.number, fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  clock: { fontFamily: fonts.tight, fontVariant: ['tabular-nums'], letterSpacing: -1 },
   readings: { gap: space.md },
   pair: { flexDirection: 'row', gap: space.md },
   heart: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

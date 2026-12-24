@@ -24,13 +24,15 @@ export function NextEvents() {
   if (events.length === 0) return null;
   return (
     <View style={styles.list} testID="next-events">
-      <Text variant="h2">{t.next}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.next}
+      </Text>
       {events.slice(0, MAX).map((event) => (
         <EventRow key={event.id} event={event} />
       ))}
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         label={t.seeAgenda}
         testID="profile-agenda"
         onPress={() => router.push('/agenda')}

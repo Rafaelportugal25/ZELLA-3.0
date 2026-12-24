@@ -45,7 +45,7 @@ import { copy } from '@/lib/copy';
 import { eventStep, openLot, priceText } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { isServiceError, type EventView } from '@/services';
-import { fonts, gradients, layout, radius, space, ThemeScope, useTheme } from '@/theme';
+import { fonts, gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 const t = copy.event;
 const TRIGGERS = ['goal_race'] as const;
@@ -67,9 +67,9 @@ export default function EventScreen() {
         <LoadError onRetry={() => event.refetch()} />
       ) : (
         <>
-          <Skeleton height={320} round={radius.hero} />
+          <Skeleton height={320} round={radius.xl} />
           <Skeleton height={36} width="80%" />
-          <Skeleton height={260} round={radius.card} />
+          <Skeleton height={260} round={radius.lg} />
         </>
       )}
     </Screen>
@@ -150,16 +150,16 @@ function RaceGoal({ event }: { event: EventView }) {
     );
   return (
     <Card style={styles.status} testID="event-goal">
-      <Target size={24} color={isGoal ? colors.goodText : colors.brandText} strokeWidth={1.75} />
+      <Target size={24} color={isGoal ? colors.blueText : colors.blueText} strokeWidth={1.75} />
       <View style={styles.goal}>
-        <Text variant="h3">{isGoal ? t.isGoal : t.setGoal}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{isGoal ? t.isGoal : t.setGoal}</Text>
+        <Text variant="callout" color="muted">
           {isGoal ? t.isGoalText : t.goalText}
         </Text>
         {isGoal ? null : (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             label={t.setGoalCta}
             accessibilityLabel={t.setGoal}
             loading={isPending}
@@ -176,10 +176,10 @@ function RaceGoal({ event }: { event: EventView }) {
 function Hero({ event }: { event: EventView }) {
   return (
     <View style={styles.hero}>
-      <EventPhoto event={event} shape="tall" moving />
+      <EventPhoto event={event} />
       <LinearGradient
         colors={gradients.photoScrim}
-        locations={[0.3, 1]}
+        locations={scrimStops}
         style={StyleSheet.absoluteFill}
       />
       <ThemeScope scheme="dark">
@@ -230,10 +230,10 @@ function Status({ event }: { event: EventView }) {
     });
   return (
     <Card style={styles.status} testID="event-status">
-      <CalendarCheck size={24} color={colors.goodText} strokeWidth={1.75} />
+      <CalendarCheck size={24} color={colors.blueText} strokeWidth={1.75} />
       <View style={styles.flex}>
-        <Text variant="h3">{title}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="headline">{title}</Text>
+        <Text variant="callout" color="muted">
           {text}
         </Text>
       </View>
@@ -261,9 +261,17 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
   };
   const button =
     step === 'going' ? (
-      <Button size="lg" label={t.go} loading={isPending} testID="event-go" onPress={go} />
+      <Button
+        variant="primary"
+        size="lg"
+        label={t.go}
+        loading={isPending}
+        testID="event-go"
+        onPress={go}
+      />
     ) : step === 'register' ? (
       <Button
+        variant="primary"
         size="lg"
         label={t.register}
         testID="event-register"
@@ -273,6 +281,7 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
       />
     ) : step === 'checkin' ? (
       <Button
+        variant="primary"
         size="lg"
         label={t.checkIn}
         testID="event-checkin"
@@ -280,8 +289,8 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
       />
     ) : (
       <Text
-        variant="h3"
-        color={step === 'over' ? 'muted' : 'goodText'}
+        variant="headline"
+        color={step === 'over' ? 'muted' : 'blueText'}
         testID="event-state"
         style={styles.state}
       >
@@ -297,10 +306,10 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
   return (
     <View style={styles.footer}>
       <View style={styles.flex}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {lot.price === 0 ? t.priceLabel : t.lotLabel(lot.name)}
         </Text>
-        <Text variant="stat" numberOfLines={1} testID="event-price">
+        <Text variant="metric" numberOfLines={1} testID="event-price">
           {priceText(lot.price)}
         </Text>
       </View>
@@ -324,10 +333,11 @@ function Registration({ eventId, lotId }: { eventId: string; lotId: string }) {
   return (
     <View style={styles.sheet}>
       <Text>{t.sheet.text}</Text>
-      <Text variant="caption" color="muted">
+      <Text variant="callout" color="muted">
         {t.sheet.note}
       </Text>
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.sheet.go}
@@ -353,11 +363,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: space.md,
     overflow: 'hidden',
-    borderBottomLeftRadius: radius.hero,
-    borderBottomRightRadius: radius.hero,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  name: { fontFamily: fonts.number, fontSize: 44, lineHeight: 45, textTransform: 'uppercase' },
+  name: { fontFamily: fonts.tight, fontSize: 44, lineHeight: 45, textTransform: 'uppercase' },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   footer: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   state: { paddingHorizontal: space.lg, paddingVertical: space.lg },

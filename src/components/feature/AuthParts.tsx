@@ -24,7 +24,7 @@ function ReplaceAccount({ email, onConfirm }: { email: string; onConfirm: () => 
   return (
     <View style={styles.sheet}>
       <Text color="muted">{t.replace.text(email)}</Text>
-      <Button full variant="dark" label={t.replace.cancel} onPress={() => closeSheet()} />
+      <Button full variant="secondary" label={t.replace.cancel} onPress={() => closeSheet()} />
       <Button
         full
         variant="danger"
@@ -62,7 +62,7 @@ export function ProviderButtons({
     <View style={styles.providers}>
       <View style={styles.or}>
         {rule}
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.or}
         </Text>
         {rule}
@@ -71,7 +71,7 @@ export function ProviderButtons({
         <Button
           key={provider}
           full
-          variant="outline"
+          variant="secondary"
           label={t[provider]}
           disabled={disabled}
           testID={`auth-${provider}`}

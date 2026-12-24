@@ -31,14 +31,11 @@ export function CoachBubble({
         style={[
           styles.bubble,
           isMine
-            ? [
-                styles.tailMine,
-                { backgroundColor: colors.brandFill, borderColor: colors.brandFill },
-              ]
+            ? [styles.tailMine, { backgroundColor: colors.blue, borderColor: colors.blue }]
             : [styles.tail, { backgroundColor: colors.surface, borderColor: colors.line }],
         ]}
       >
-        <Text color={isMine ? 'onFill' : 'ink'}>{text}</Text>
+        <Text color={isMine ? 'onBlue' : 'ink'}>{text}</Text>
       </View>
       {children}
     </View>
@@ -63,17 +60,17 @@ export function Thinking({ steps }: { steps: string[] }) {
       ]}
     >
       <View style={styles.step}>
-        <Sparkles size={16} color={colors.brandText} strokeWidth={2} />
+        <Sparkles size={16} color={colors.blueText} strokeWidth={2} />
         <Text color="muted">{t.thinking}</Text>
         <TypingDots />
       </View>
       {steps.map((step, i) => (
         <Animated.View key={step} entering={FadeInDown.duration(200)} style={styles.step}>
           {i < steps.length - 1 ? (
-            <Check size={16} color={colors.goodText} strokeWidth={2.5} />
+            <Check size={16} color={colors.blueText} strokeWidth={2.5} />
           ) : (
             <View style={styles.pending}>
-              <View style={[styles.dot, { backgroundColor: colors.brandText }]} />
+              <View style={[styles.dot, { backgroundColor: colors.blueText }]} />
             </View>
           )}
           <Text style={styles.small}>{step}</Text>

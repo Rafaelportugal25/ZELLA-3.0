@@ -71,18 +71,18 @@ function SportTile({
       style={[
         styles.tile,
         {
-          backgroundColor: selected ? colors.solid : colors.surface,
-          borderColor: selected ? colors.solid : colors.line,
+          backgroundColor: selected ? colors.ink : colors.surface,
+          borderColor: selected ? colors.ink : colors.line,
         },
       ]}
     >
-      <Icon size={22} strokeWidth={1.75} color={selected ? colors.onSolid : color} />
+      <Icon size={22} strokeWidth={1.75} color={selected ? colors.bg : color} />
       <View style={styles.name}>
-        <Text variant="h3" color={selected ? 'onSolid' : 'ink'} style={styles.label}>
+        <Text variant="headline" color={selected ? 'bg' : 'ink'} style={styles.label}>
           {name}
         </Text>
         {main ? (
-          <Text variant="caption" color="onSolid">
+          <Text variant="callout" color="bg">
             {t.main}
           </Text>
         ) : null}

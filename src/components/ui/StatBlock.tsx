@@ -25,7 +25,7 @@ export interface StatBlockProps {
   unit?: string;
   decimals?: number;
   delta?: StatDelta;
-  size?: 'display' | 'stat' | 'statSm';
+  size?: 'metricXl' | 'metric' | 'metricSm';
 }
 
 export function StatBlock({
@@ -34,11 +34,11 @@ export function StatBlock({
   unit,
   decimals = 0,
   delta,
-  size = 'stat',
+  size = 'metric',
 }: StatBlockProps) {
   return (
     <View accessible accessibilityLabel={describe({ label, value, unit, decimals, delta })}>
-      <Text variant="overline" color="muted" numberOfLines={1}>
+      <Text variant="label" color="subtle" numberOfLines={1}>
         {label}
       </Text>
       <View style={styles.valueRow}>
@@ -48,7 +48,11 @@ export function StatBlock({
           <Text variant={size}>{value}</Text>
         )}
         {unit ? (
-          <Text variant="h3" color="muted" style={size === 'display' ? styles.unitLg : styles.unit}>
+          <Text
+            variant="callout"
+            color="muted"
+            style={size === 'metricXl' ? styles.unitLg : styles.unit}
+          >
             {unit}
           </Text>
         ) : null}
@@ -69,7 +73,7 @@ function Change({ value, unit, decimals = 0, label, lowerIsBetter = false }: Sta
         isGood={up !== lowerIsBetter}
       />
       {label ? (
-        <Text variant="caption" color="muted" numberOfLines={1} style={styles.deltaLabel}>
+        <Text variant="callout" color="muted" numberOfLines={1} style={styles.deltaLabel}>
           {label}
         </Text>
       ) : null}

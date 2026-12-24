@@ -22,28 +22,28 @@ export function YearCard({ me }: { me: UserView }) {
     <ThemeScope scheme="dark">
       <View style={styles.card} testID="insight-year">
         <LinearGradient
-          colors={gradients.achievement}
+          colors={gradients.blue}
           locations={[0, 0.75, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
         <Wordmark />
-        <Text variant="h1">{t.title}</Text>
+        <Text variant="title">{t.title}</Text>
         <View style={styles.numbers}>
           {NUMBERS.map((id) => (
             <View key={id} style={styles.number}>
-              <Text variant="display">{formatNumber(me.stats[id])}</Text>
-              <Text variant="caption">{t[id]}</Text>
+              <Text variant="metricXl">{formatNumber(me.stats[id])}</Text>
+              <Text variant="callout">{t[id]}</Text>
             </View>
           ))}
         </View>
         <View>
           {me.sports.length > 0 ? <Text>{t.sport(sports[me.sports[0]].name)}</Text> : null}
-          {best ? <Text variant="h3">{t.record(best.label, recordValue(best))}</Text> : null}
+          {best ? <Text variant="headline">{t.record(best.label, recordValue(best))}</Text> : null}
         </View>
         <Button
-          variant="dark"
+          variant="secondary"
           icon={Share2}
           label={t.share}
           testID="year-share"
@@ -59,7 +59,7 @@ export function YearCard({ me }: { me: UserView }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: space.lg, padding: space.xl, borderRadius: radius.hero, overflow: 'hidden' },
+  card: { gap: space.lg, padding: space.xl, borderRadius: radius.xl, overflow: 'hidden' },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
   number: { width: '50%' },
   button: { alignSelf: 'flex-start' },

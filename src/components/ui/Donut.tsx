@@ -12,7 +12,7 @@ interface DonutProps {
   children?: ReactNode;
 }
 
-const STROKE = 16;
+const STROKE = 10;
 /** Points between two parts. */
 const GAP = 3;
 

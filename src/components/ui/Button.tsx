@@ -1,12 +1,12 @@
-import type { LucideIcon } from 'lucide-react-native';
+import { ArrowRight, type LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, space, useTheme, type Palette } from '@/theme';
+import { fonts, radius, space, useTheme, type Palette } from '@/theme';
 
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
@@ -14,10 +14,13 @@ export interface ButtonProps {
   /** Says more than the label, e.g. to whom. */
   accessibilityLabel?: string;
   onPress: () => void;
+  /** `primary` is the blue one: at most one per screen (checked by the e2e). */
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: LucideIcon;
   iconPosition?: 'left' | 'right';
+  /** Arrow in a white circle at the end, for the way forward. */
+  arrow?: boolean;
   loading?: boolean;
   disabled?: boolean;
   /** Stretch to the container width. */
@@ -30,28 +33,27 @@ const variants: Record<
   ButtonVariant,
   { background?: keyof Palette; border?: keyof Palette; text: keyof Palette }
 > = {
-  primary: { background: 'volt', text: 'voltInk' },
-  secondary: { background: 'brandFill', text: 'onFill' },
-  dark: { background: 'solid', text: 'onSolid' },
-  outline: { border: 'line', text: 'ink' },
+  primary: { background: 'blue', text: 'onBlue' },
+  secondary: { background: 'surface2', border: 'line', text: 'ink' },
   ghost: { text: 'ink' },
-  danger: { background: 'badFill', text: 'onFill' },
+  danger: { background: 'surface2', border: 'line', text: 'danger' },
 };
 
 const sizes: Record<ButtonSize, { height: number; padding: number; icon: number; font: number }> = {
-  sm: { height: 36, padding: space.lg, icon: 16, font: 14 },
+  sm: { height: 40, padding: space.lg, icon: 16, font: 14 },
   md: { height: 48, padding: space.xl, icon: 18, font: 15 },
-  lg: { height: 56, padding: space.xxl, icon: 20, font: 16 },
+  lg: { height: 56, padding: space.xxl, icon: 20, font: 17 },
 };
 
 export function Button({
   label,
   accessibilityLabel = label,
   onPress,
-  variant = 'primary',
+  variant = 'secondary',
   size = 'md',
   icon: Icon,
   iconPosition = 'left',
+  arrow = false,
   loading = false,
   disabled = false,
   full = false,
@@ -71,8 +73,8 @@ export function Button({
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      // Small buttons are 36 pt tall; the slop brings the target to 44 pt.
-      hitSlop={size === 'sm' ? 4 : undefined}
+      // Small buttons are 40 pt tall; the slop brings the target to 44 pt.
+      hitSlop={size === 'sm' ? 2 : undefined}
       style={[
         styles.base,
         {
@@ -87,13 +89,25 @@ export function Button({
         style,
       ]}
     >
-      <View style={[styles.content, loading ? styles.hidden : null]}>
+      <View
+        testID={variant === 'primary' ? `cta-primary${testID ? `-${testID}` : ''}` : undefined}
+        style={[styles.content, loading ? styles.hidden : null]}
+      >
         {iconPosition === 'left' ? icon : null}
-        <Text variant="h3" color={look.text} numberOfLines={1} style={{ fontSize: dims.font }}>
+        <Text
+          color={look.text}
+          numberOfLines={1}
+          style={[styles.label, { fontSize: dims.font, lineHeight: dims.font + 6 }]}
+        >
           {label}
         </Text>
         {iconPosition === 'right' ? icon : null}
       </View>
+      {arrow && !loading ? (
+        <View style={[styles.arrow, { backgroundColor: colors.onBlue }]}>
+          <ArrowRight size={18} color={colors.blue} strokeWidth={2.25} />
+        </View>
+      ) : null}
       {loading ? (
         <View style={styles.spinner}>
           <ActivityIndicator color={colors[look.text]} />
@@ -108,8 +122,18 @@ const styles = StyleSheet.create({
   hug: { alignSelf: 'flex-start' },
   full: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  label: { fontFamily: fonts.semibold },
   hidden: { opacity: 0 },
   disabled: { opacity: 0.4 },
+  arrow: {
+    position: 'absolute',
+    right: 8,
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   spinner: {
     position: 'absolute',
     top: 0,

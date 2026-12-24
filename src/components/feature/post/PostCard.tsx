@@ -77,12 +77,12 @@ function PostHeader({ post, onRemoved }: { post: PostView; onRemoved?: () => voi
       {isNews ? <Logo size={44} /> : <Avatar id={post.authorId} name={post.author.name} />}
       <View style={styles.who}>
         <View style={styles.name}>
-          <Text variant="h3" numberOfLines={1} style={styles.shrink}>
+          <Text variant="headline" numberOfLines={1} style={styles.shrink}>
             {isNews ? copy.home.tabs.pulse : post.author.name}
           </Text>
           {!isNews && post.author.isPro ? <ProBadge /> : null}
         </View>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {detailOf(post)}
         </Text>
       </View>
@@ -129,7 +129,7 @@ function Caption({ post, full }: { post: PostView; full: boolean }) {
   return (
     <View>
       <Text
-        variant={isStatement ? 'h2' : 'body'}
+        variant={isStatement ? 'headline' : 'body'}
         numberOfLines={cut ? 3 : undefined}
         style={isStatement ? styles.statement : null}
       >

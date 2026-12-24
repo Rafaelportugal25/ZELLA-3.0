@@ -19,7 +19,7 @@ export function Group({
   return (
     <View style={styles.group}>
       {title ? (
-        <Text variant="overline" color="muted" accessibilityRole="header">
+        <Text variant="label" color="subtle" accessibilityRole="header">
           {title}
         </Text>
       ) : null}
@@ -31,7 +31,7 @@ export function Group({
         ))}
       </Card>
       {note ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {note}
         </Text>
       ) : null}
@@ -68,11 +68,11 @@ export function SettingRow({
       style={styles.row}
     >
       <Icon size={20} color={colors.ink} strokeWidth={1.75} />
-      <Text variant="h3" style={styles.label}>
+      <Text variant="headline" style={styles.label}>
         {label}
       </Text>
       {value ? (
-        <Text variant="caption" color="muted" numberOfLines={1} style={styles.value}>
+        <Text variant="callout" color="muted" numberOfLines={1} style={styles.value}>
           {value}
         </Text>
       ) : null}

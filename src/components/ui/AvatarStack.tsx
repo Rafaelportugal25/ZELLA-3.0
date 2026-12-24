@@ -37,7 +37,7 @@ export function AvatarStack({
       ))}
       {rest > 0 ? (
         <View style={[gap, styles.overlap, styles.more, { backgroundColor: colors.track }]}>
-          <Text variant="caption" maxFontSizeMultiplier={1} style={styles.count}>
+          <Text variant="callout" maxFontSizeMultiplier={1} style={styles.count}>
             +{formatNumber(rest)}
           </Text>
         </View>

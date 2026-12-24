@@ -40,9 +40,9 @@ export function SwitchRow({ label, text, value, onChange, testID }: SwitchRowPro
       style={styles.row}
     >
       <View style={styles.text}>
-        <Text variant="h3">{label}</Text>
+        <Text variant="headline">{label}</Text>
         {text ? (
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {text}
           </Text>
         ) : null}
@@ -51,13 +51,13 @@ export function SwitchRow({ label, text, value, onChange, testID }: SwitchRowPro
         style={[
           styles.track,
           {
-            backgroundColor: value ? colors.brandFill : colors.surface,
-            borderColor: value ? colors.brandFill : colors.muted,
+            backgroundColor: value ? colors.blue : colors.surface,
+            borderColor: value ? colors.blue : colors.muted,
           },
         ]}
       >
         <Animated.View
-          style={[styles.knob, { backgroundColor: value ? colors.onFill : colors.muted }, knob]}
+          style={[styles.knob, { backgroundColor: value ? colors.onBlue : colors.muted }, knob]}
         />
       </View>
     </PressableScale>

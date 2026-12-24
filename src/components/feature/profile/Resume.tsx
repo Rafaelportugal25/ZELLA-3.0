@@ -31,7 +31,9 @@ export function Resume({ user }: { user: UserView }) {
       {groups.length === 0 ? <EmptyState {...t.noResume} /> : null}
       {groups.map(({ kind, title, icon, items }) => (
         <View key={kind} style={styles.group} testID={`resume-${kind}`}>
-          <Text variant="h2">{title}</Text>
+          <Text variant="headline" accessibilityRole="header">
+            {title}
+          </Text>
           <View>
             {items.map((item, i) => (
               <Item key={item.id} item={item} icon={icon} isLast={i === items.length - 1} />
@@ -63,18 +65,18 @@ function Item({
     <View style={styles.item}>
       <View style={styles.rail}>
         <View style={[styles.dot, { backgroundColor: colors.track }]}>
-          <Icon size={16} color={colors.brandText} strokeWidth={2} />
+          <Icon size={16} color={colors.blueText} strokeWidth={2} />
         </View>
         {isLast ? null : <View style={[styles.line, { backgroundColor: colors.line }]} />}
       </View>
       <View style={[styles.body, isLast ? null : styles.spaced]}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {whenOf(item)}
         </Text>
-        <Text variant="h3">{item.title}</Text>
+        <Text variant="headline">{item.title}</Text>
         {item.placing ? <Text color="muted">{item.placing}</Text> : null}
       </View>
-      {item.resultSec ? <Text variant="statSm">{formatDuration(item.resultSec)}</Text> : null}
+      {item.resultSec ? <Text variant="metricSm">{formatDuration(item.resultSec)}</Text> : null}
     </View>
   );
 }

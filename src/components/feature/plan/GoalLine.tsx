@@ -27,12 +27,12 @@ export function GoalLine({ race }: { race: PlanOverview['race'] }) {
       testID="plan-goal"
       style={styles.root}
     >
-      <Flag size={18} color={colors.brandText} strokeWidth={2} />
+      <Flag size={18} color={colors.blueText} strokeWidth={2} />
       <View style={styles.text}>
-        <Text variant="h3" numberOfLines={1} style={styles.title}>
+        <Text variant="headline" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {line}
         </Text>
       </View>

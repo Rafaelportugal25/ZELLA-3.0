@@ -32,12 +32,12 @@ export function MedalArt({
           width: side,
           height: side,
           borderRadius: side / 2,
-          backgroundColor: isWon ? colors.brandFill : colors.surface,
-          borderColor: isWon ? colors.brandText : colors.line,
+          backgroundColor: isWon ? colors.blue : colors.surface,
+          borderColor: isWon ? colors.blueText : colors.line,
         },
       ]}
     >
-      <Icon size={icon} color={isWon ? colors.onFill : colors.muted} strokeWidth={1.75} />
+      <Icon size={icon} color={isWon ? colors.onBlue : colors.muted} strokeWidth={1.75} />
       {isWon ? null : (
         <View style={[styles.lock, { backgroundColor: colors.track, borderColor: colors.bg }]}>
           <Lock size={11} color={colors.muted} strokeWidth={2.5} />
@@ -53,7 +53,9 @@ export function Medals({ wonIds }: { wonIds: string[] }) {
   const sorted = [...medals].sort((a, b) => Number(isWon(b.id)) - Number(isWon(a.id)));
   return (
     <View style={styles.root} testID="profile-medals">
-      <Text variant="h2">{t.medalsWon(wonIds.length, medals.length)}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {t.medalsWon(wonIds.length, medals.length)}
+      </Text>
       <View style={styles.grid}>
         {sorted.map(({ id, name, requirement }) => (
           <View
@@ -64,14 +66,14 @@ export function Medals({ wonIds }: { wonIds: string[] }) {
           >
             <MedalArt id={id} isWon={isWon(id)} />
             <Text
-              variant="h3"
+              variant="headline"
               align="center"
               color={isWon(id) ? 'ink' : 'muted'}
               style={styles.name}
             >
               {name}
             </Text>
-            <Text variant="caption" color="muted" align="center">
+            <Text variant="callout" color="muted" align="center">
               {requirement}
             </Text>
           </View>

@@ -61,6 +61,7 @@ export function StepLayout({
       contentStyle={styles.page}
       footer={
         <Button
+          variant="primary"
           full
           size="lg"
           label={nextLabel}
@@ -71,10 +72,10 @@ export function StepLayout({
       }
     >
       <View style={styles.intro} testID={`step-${step}`}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.progress(step, ONBOARDING_STEPS)}
         </Text>
-        <Text variant="h1">{title}</Text>
+        <Text variant="title">{title}</Text>
         <Text color="muted">{text}</Text>
       </View>
       {children}

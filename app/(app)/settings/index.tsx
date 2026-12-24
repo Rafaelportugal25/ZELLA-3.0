@@ -101,7 +101,7 @@ export default function SettingsScreen() {
       </Group>
 
       <View style={styles.block}>
-        <Text variant="overline" color="muted" accessibilityRole="header">
+        <Text variant="label" color="subtle" accessibilityRole="header">
           {t.groups.theme}
         </Text>
         <SegmentedControl
@@ -112,7 +112,7 @@ export default function SettingsScreen() {
         />
       </View>
       <View style={styles.block}>
-        <Text variant="overline" color="muted" accessibilityRole="header">
+        <Text variant="label" color="subtle" accessibilityRole="header">
           {t.groups.units}
         </Text>
         <SegmentedControl
@@ -121,7 +121,7 @@ export default function SettingsScreen() {
           onChange={setUnits}
           accessibilityLabel={t.groups.units}
         />
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.unitsNote}
         </Text>
       </View>
@@ -190,10 +190,10 @@ function Account() {
     <View style={styles.account}>
       <Avatar id={me.id} name={me.name} size="lg" />
       <View style={styles.text}>
-        <Text variant="h2" numberOfLines={1}>
+        <Text variant="headline" accessibilityRole="header" numberOfLines={1}>
           {me.name}
         </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
+        <Text variant="callout" color="muted" numberOfLines={1}>
           {email ?? t.demoAccount}
         </Text>
       </View>
@@ -251,7 +251,7 @@ function Help() {
     <View style={styles.help}>
       {t.questions.map(({ question, answer }) => (
         <View key={question} style={styles.text}>
-          <Text variant="h3">{question}</Text>
+          <Text variant="headline">{question}</Text>
           <Text color="muted">{answer}</Text>
         </View>
       ))}
@@ -266,7 +266,7 @@ function Version() {
   const router = useAppRouter();
   const taps = useRef(0);
   const text = (
-    <Text variant="caption" color="muted" align="center">
+    <Text variant="callout" color="muted" align="center">
       {t.version(Constants.expoConfig?.version ?? '1.0.0')}
     </Text>
   );

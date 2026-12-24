@@ -87,6 +87,7 @@ export default function LoginScreen() {
         testID="login-password"
       />
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.login}

@@ -42,7 +42,7 @@ export default function ChallengeNewScreen() {
       ) : mine.isError ? (
         <LoadError onRetry={() => mine.refetch()} />
       ) : (
-        <Skeleton height={320} round={radius.card} />
+        <Skeleton height={320} round={radius.lg} />
       )}
     </Screen>
   );

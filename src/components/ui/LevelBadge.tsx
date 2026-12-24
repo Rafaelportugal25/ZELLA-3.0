@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { copy } from '@/lib/copy';
-import { fonts, radius, space, tierColors, useTheme } from '@/theme';
+import { fonts, radius, space, useTheme } from '@/theme';
 import type { Tier } from '@/types/models';
 
 import { PressableScale } from './PressableScale';
@@ -16,15 +16,15 @@ interface LevelBadgeProps {
   onPress?: () => void;
 }
 
-/** Level of the athlete, in its metal. */
+/** Level of the athlete, in words: the metals have no color of their own. */
 export function LevelBadge({ tier, onPress }: LevelBadgeProps) {
   const { colors } = useTheme();
   const name = copy.level.tiers[tier];
-  const style = [styles.badge, { backgroundColor: tierColors[tier] }];
+  const style = [styles.badge, { backgroundColor: colors.surface2 }];
   const content = (
     <>
-      <Award size={13} color={colors.voltInk} strokeWidth={2.25} />
-      <Text variant="caption" color="voltInk" style={styles.text}>
+      <Award size={13} color={colors.blueText} strokeWidth={2.25} />
+      <Text variant="callout" style={styles.text}>
         {name}
       </Text>
     </>
@@ -46,11 +46,10 @@ export function LevelBadge({ tier, onPress }: LevelBadgeProps) {
   );
 }
 
-const STROKE = 4;
+const STROKE = 3;
 const GAP = 4;
 
 interface LevelRingProps {
-  tier: Tier;
   /** 0 to 1 on the way to the next level. */
   progress: number;
   /** Side of what goes inside. */
@@ -59,7 +58,7 @@ interface LevelRingProps {
 }
 
 /** Ring around a picture that fills up on the way to the next level. */
-export function LevelRing({ tier, progress, size, children }: LevelRingProps) {
+export function LevelRing({ progress, size, children }: LevelRingProps) {
   const { colors } = useTheme();
   const side = size + (STROKE + GAP) * 2;
   const r = (side - STROKE) / 2;
@@ -71,7 +70,7 @@ export function LevelRing({ tier, progress, size, children }: LevelRingProps) {
         <Circle {...circle} stroke={colors.track} />
         <Circle
           {...circle}
-          stroke={tierColors[tier]}
+          stroke={colors.blue}
           strokeLinecap="round"
           strokeDasharray={length}
           strokeDashoffset={length * (1 - progress)}
@@ -92,7 +91,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     borderRadius: radius.pill,
   },
-  text: { fontFamily: fonts.bold },
+  text: { fontFamily: fonts.semibold },
   ring: { alignItems: 'center', justifyContent: 'center' },
   circle: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
 });

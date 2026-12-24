@@ -35,7 +35,7 @@ export function HeatMap({ values, accessibilityLabel }: HeatMapProps) {
         {copy.agenda.weekdays.map((name, i) => (
           <View key={i} style={styles.name}>
             {i % 2 === 0 ? (
-              <Text variant="caption" color="muted" maxFontSizeMultiplier={1} style={styles.letter}>
+              <Text variant="callout" color="muted" maxFontSizeMultiplier={1} style={styles.letter}>
                 {name}
               </Text>
             ) : null}
@@ -52,8 +52,7 @@ export function HeatMap({ values, accessibilityLabel }: HeatMapProps) {
                 value === undefined
                   ? null
                   : {
-                      backgroundColor:
-                        value > 0 ? `${colors.brand}${shadeOf(value)}` : colors.track,
+                      backgroundColor: value > 0 ? `${colors.blue}${shadeOf(value)}` : colors.track,
                     },
               ]}
             />

@@ -36,12 +36,12 @@ export function PersonLine({ user, text }: { user: User; text: string }) {
       <Avatar id={user.id} name={user.name} />
       <View style={styles.text}>
         <View style={styles.name}>
-          <Text variant="h3" numberOfLines={1} style={styles.shrink}>
+          <Text variant="headline" numberOfLines={1} style={styles.shrink}>
             {user.name}
           </Text>
           {user.isPro ? <ProBadge /> : null}
         </View>
-        <Text variant="caption" color="muted" numberOfLines={2}>
+        <Text variant="callout" color="muted" numberOfLines={2}>
           {text}
         </Text>
       </View>
@@ -53,12 +53,12 @@ export function PersonLine({ user, text }: { user: User; text: string }) {
 export function PersonFacts({ user, me }: { user: UserView; me: User }) {
   return (
     <View style={styles.facts}>
-      <Text variant="caption">{user.sports.map((id) => sports[id].name).join(' · ')}</Text>
-      <Text variant="caption" color="muted">
+      <Text variant="callout">{user.sports.map((id) => sports[id].name).join(' · ')}</Text>
+      <Text variant="callout" color="muted">
         {routineText(me, user)}
       </Text>
       {user.mutualCount > 0 ? (
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {t.mutual(user.mutualCount)}
         </Text>
       ) : null}
@@ -73,14 +73,14 @@ interface ConnectButtonProps {
 }
 
 /** Asks to connect. Once sent, takes the request back. */
-export function ConnectButton({ user, variant = 'dark', full }: ConnectButtonProps) {
+export function ConnectButton({ user, variant = 'secondary', full }: ConnectButtonProps) {
   const { toggleConnect } = usePeopleActions();
   const sent = user.connection === 'sent';
   return (
     <Button
       size="sm"
       full={full}
-      variant={sent ? 'outline' : variant}
+      variant={sent ? 'secondary' : variant}
       label={sent ? t.sent : t.connect}
       accessibilityLabel={sent ? t.cancelRequest(user.name) : t.connectWith(user.name)}
       testID={`connect-${user.id}`}
@@ -94,7 +94,7 @@ export function FollowButton({ user }: { user: UserView }) {
   return (
     <Button
       size="sm"
-      variant="outline"
+      variant="secondary"
       label={user.isFollowing ? t.following : t.follow}
       accessibilityLabel={user.isFollowing ? t.unfollowName(user.name) : t.followName(user.name)}
       testID={`follow-${user.id}`}
@@ -122,12 +122,14 @@ export function PartnerCard({ user, me, reason }: { user: UserView; me: User; re
   return (
     <Card hero variant="raised" style={styles.card} testID="partner">
       <View style={styles.partner}>
-        <Handshake size={18} color={colors.brandText} strokeWidth={2} />
-        <Text variant="overline" color="brandText">
+        <Handshake size={18} color={colors.blueText} strokeWidth={2} />
+        <Text variant="label" color="blueText">
           {t.partner}
         </Text>
       </View>
-      <Text variant="h2">{reason}</Text>
+      <Text variant="headline" accessibilityRole="header">
+        {reason}
+      </Text>
       <PersonLine user={user} text={user.headline} />
       <PersonFacts user={user} me={me} />
       <Actions>

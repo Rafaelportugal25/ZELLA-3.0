@@ -9,7 +9,7 @@ import { Text } from './Text';
 interface LineChartProps {
   values: number[];
   format: (value: number) => string;
-  color: string;
+  color?: string;
   /** Labels under the first and the last point. */
   ends: [first: string, last: string];
   accessibilityLabel: string;
@@ -24,13 +24,14 @@ const PAD = 8;
 export function LineChart({
   values,
   format,
-  color,
+  color: chosen,
   ends,
   accessibilityLabel,
   height = 132,
   lowerIsBetter = false,
 }: LineChartProps) {
   const { colors } = useTheme();
+  const color = chosen ?? colors.blue;
   const id = useId().replace(/\W/g, '');
   const [width, setWidth] = useState(0);
   const low = Math.min(...values);
@@ -86,19 +87,19 @@ export function LineChart({
           )}
         </View>
         <View style={[styles.axis, { height }]}>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {format(top)}
           </Text>
-          <Text variant="caption" color="muted">
+          <Text variant="callout" color="muted">
             {format(bottom)}
           </Text>
         </View>
       </View>
       <View style={styles.ends}>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {ends[0]}
         </Text>
-        <Text variant="caption" color="muted">
+        <Text variant="callout" color="muted">
           {ends[1]}
         </Text>
       </View>

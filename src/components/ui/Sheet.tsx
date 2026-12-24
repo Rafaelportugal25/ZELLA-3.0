@@ -209,7 +209,7 @@ function SheetPanel({ title, closing, onRequestClose, onClosed, children }: Shee
             maxHeight: frameHeight * 0.9,
             // The extra tail covers the gap when the panel is stretched upwards.
             paddingBottom: insets.bottom + space.xl + TAIL,
-            backgroundColor: colors.surfaceRaised,
+            backgroundColor: colors.surface2,
             borderColor: colors.line,
           },
           panelStyle,
@@ -220,7 +220,7 @@ function SheetPanel({ title, closing, onRequestClose, onClosed, children }: Shee
             <View style={[styles.handle, { backgroundColor: colors.muted }]} />
             {title ? (
               <View style={styles.titleRow}>
-                <Text variant="h2" style={styles.title}>
+                <Text variant="headline" accessibilityRole="header" style={styles.title}>
                   {title}
                 </Text>
                 <IconButton
@@ -263,8 +263,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: -TAIL,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     borderWidth: 1,
   },
   grip: { paddingTop: space.md, paddingHorizontal: layout.gutter, paddingBottom: space.md },

@@ -116,6 +116,7 @@ export default function SignupScreen() {
         </View>
       </View>
       <Button
+        variant="primary"
         full
         size="lg"
         label={t.signup}
