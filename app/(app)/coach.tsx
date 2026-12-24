@@ -1,0 +1,180 @@
+import { useLocalSearchParams } from 'expo-router';
+import { Trash2 } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+
+import { COACH_EXAMPLES } from '@/ai';
+import { CoachBubble, Thinking } from '@/components/feature/coach/Bubbles';
+import { ChangeCard } from '@/components/feature/coach/ChangeCard';
+import { CoachPreview } from '@/components/feature/coach/CoachPreview';
+import { useConfirm } from '@/components/feature/create/use-leave-guard';
+import { LoadError } from '@/components/feature/LoadError';
+import { Chip, IconButton, Screen, SendField, Skeleton, Text, useToast } from '@/components/ui';
+import {
+  useAskCoach,
+  useClearCoach,
+  useCoachMessages,
+  useMe,
+  usePlanOverview,
+} from '@/hooks/queries';
+import { useFollowEnd } from '@/hooks/use-follow-end';
+import { useGoBack } from '@/hooks/use-go-back';
+import { copy } from '@/lib/copy';
+import { layout, radius, space } from '@/theme';
+
+const t = copy.coach;
+
+export default function CoachScreen() {
+  const goBack = useGoBack('/plan');
+  const confirm = useConfirm();
+  const { showToast } = useToast();
+  const { draft } = useLocalSearchParams<{ draft?: string }>();
+  const me = useMe();
+  const overview = usePlanOverview();
+  const messages = useCoachMessages();
+  const { steps, ask } = useAskCoach();
+  const { mutateAsync: clear } = useClearCoach();
+  const { scroller, follow } = useFollowEnd(`${messages.data?.at(-1)?.id}:${steps !== null}`);
+
+  const isPro = me.data?.isPro;
+  const failed = me.isError || overview.isError || messages.isError;
+  const isReady = isPro === true && messages.data !== undefined;
+
+  return (
+    <Screen
+      name="coach"
+      header={{
+        center: (
+          <View>
+            <Text variant="h2">{t.title}</Text>
+            <Text variant="caption" color="muted" numberOfLines={1}>
+              {t.subtitle}
+            </Text>
+          </View>
+        ),
+        onBack: goBack,
+        actions:
+          isReady && messages.data.length > 0 && !steps ? (
+            <IconButton
+              icon={Trash2}
+              label={t.clear}
+              testID="coach-clear"
+              onPress={() =>
+                confirm({
+                  title: t.clearTitle,
+                  text: t.clearText,
+                  action: t.clear,
+                  cancel: t.keep,
+                  onConfirm: () => void clear().catch(() => showToast(copy.common.error, 'error')),
+                })
+              }
+            />
+          ) : undefined,
+      }}
+      scrollRef={scroller}
+      onContentSizeChange={isReady ? follow : undefined}
+      contentStyle={styles.page}
+      footer={isReady ? <Composer draft={draft} isBusy={steps !== null} onAsk={ask} /> : undefined}
+    >
+      {failed ? (
+        <LoadError
+          onRetry={() => {
+            void me.refetch();
+            void overview.refetch();
+            void messages.refetch();
+          }}
+        />
+      ) : isReady ? (
+        <>
+          <CoachBubble text={t.hello} />
+          {messages.data.map(({ id, isMine, text, change, status }) => (
+            <CoachBubble key={id} text={text} isMine={isMine}>
+              {change && status ? (
+                <ChangeCard change={change} status={status} messageId={id} />
+              ) : null}
+            </CoachBubble>
+          ))}
+          {steps ? <Thinking steps={steps} /> : null}
+        </>
+      ) : isPro === false && overview.data ? (
+        <CoachPreview overview={overview.data} />
+      ) : (
+        <>
+          <Skeleton height={64} width="80%" />
+          <Skeleton height={260} round={radius.card} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+interface ComposerProps {
+  draft: string | undefined;
+  isBusy: boolean;
+  onAsk: (text: string) => Promise<void>;
+}
+
+function Composer({ draft = '', isBusy, onAsk }: ComposerProps) {
+  const { showToast } = useToast();
+  const [text, setText] = useState(draft);
+  const input = useRef<TextInputInstance>(null);
+  // The message is only started: the cursor waits at its end, on the web too.
+  useEffect(() => {
+    const field = input.current;
+    if (!draft || !field) return;
+    field.focus();
+    // Phones already put it there. The browser needs the DOM call.
+    if ('setSelectionRange' in field) {
+      (field as unknown as HTMLInputElement).setSelectionRange(draft.length, draft.length);
+    }
+  }, [draft]);
+  const ready = text.trim().length > 0 && !isBusy;
+  const send = (message: string) => {
+    if (isBusy) return;
+    setText('');
+    onAsk(message).catch(() => {
+      // Nothing typed is lost.
+      setText((now) => now || message);
+      showToast(copy.common.error, 'error');
+    });
+  };
+  return (
+    <View style={styles.composer}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        accessibilityLabel={t.suggestions}
+        style={styles.chips}
+        contentContainerStyle={styles.chipRow}
+      >
+        {COACH_EXAMPLES.map((example, i) => (
+          <Chip
+            key={example}
+            label={example}
+            disabled={isBusy}
+            testID={`coach-suggestion-${i}`}
+            onPress={() => send(example)}
+          />
+        ))}
+      </ScrollView>
+      <SendField
+        value={text}
+        onChangeText={setText}
+        onSend={() => (ready ? send(text) : undefined)}
+        ready={ready}
+        placeholder={t.placeholder}
+        sendLabel={t.send}
+        testID="coach"
+        inputRef={input}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { gap: space.lg, paddingTop: layout.headerHeight + space.lg },
+  composer: { gap: space.md },
+  chips: { marginHorizontal: -layout.gutter, flexGrow: 0 },
+  chipRow: { paddingHorizontal: layout.gutter, gap: space.sm },
+});

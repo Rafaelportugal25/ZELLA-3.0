@@ -1,0 +1,17 @@
+import { routes } from '../../src/config/routes';
+import { expect, test } from './fixtures';
+
+test.use({ signedIn: false });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('welcome-demo').click();
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+});
+
+for (const { path, screen } of routes) {
+  test(`${path} opens`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByTestId(`screen-${screen}`)).toBeVisible();
+  });
+}

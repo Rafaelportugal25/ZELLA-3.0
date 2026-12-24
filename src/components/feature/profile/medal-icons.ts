@@ -1,0 +1,30 @@
+import {
+  Award,
+  CalendarCheck,
+  CalendarRange,
+  Clock,
+  Crown,
+  Flag,
+  Footprints,
+  Medal,
+  Mountain,
+  Sunrise,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native';
+
+export const medalIcons: Record<string, LucideIcon> = {
+  m_first: Footprints,
+  m_streak7: CalendarCheck,
+  m_streak30: CalendarRange,
+  m_10k: Medal,
+  m_21k: Award,
+  m_42k: Mountain,
+  m_race: Flag,
+  m_race5: Trophy,
+  m_early: Sunrise,
+  m_team: Users,
+  m_founder: Crown,
+  m_100h: Clock,
+};
