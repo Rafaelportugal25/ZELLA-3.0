@@ -21,11 +21,11 @@ Decisões herdadas do 2.0: [PROGRESS-2.0.md](PROGRESS-2.0.md).
 **Verificado:**
 
 - typecheck, lint, 40 pares de contraste, 321 testes de unidade;
-- e2e: todas as rotas, os fluxos e a regra de uma ação principal por tela;
-- capturas de todas as telas nos dois temas, olhadas uma a uma;
+- e2e, 204 testes: todas as rotas, os fluxos e a regra de uma ação principal por tela;
+- capturas de todas as telas nos dois temas, olhadas (100 imagens);
 - axe (WCAG 2 A e AA) em 41 rotas nos dois temas: resta um aviso, `nested-interactive`, no número animado dentro de dois cartões. O cartão já é lido pelo próprio rótulo.
 
-**Lighthouse da tela de boas-vindas** (celular, build de publicação servido no ambiente de desenvolvimento, antes das correções de `alt`, abas e `robots.txt`): Acessibilidade 94, Performance 73, Boas práticas 100, SEO 83. A meta de 85 em Performance não foi atingida. Três maiores melhorias possíveis:
+**Lighthouse da tela de boas-vindas** (celular, build de publicação servido no ambiente de desenvolvimento): Acessibilidade 100, Boas práticas 100, SEO 100, Performance 69 (73 na medição anterior; varia com a carga da máquina). A meta de 85 em Performance não foi atingida. Três maiores melhorias possíveis:
 
 1. dividir o JavaScript: o pacote comum caiu de 5,9 para 2,5 MB, mas ainda pesa na abertura (433 kB sem uso na primeira tela);
 2. servir as fotos em mais tamanhos (`srcset`), para o celular baixar só o que mostra;
