@@ -22,6 +22,8 @@ const once = new Map();
 const calls = [];
 /** Stripe refuses these until told otherwise. */
 const broken = new Set();
+/** What there is no money for: `refunds`, `reversals`. `slow`: refunds wait for the bank. */
+const poor = new Set();
 let serial = 0;
 const id = (kind) => `${kind}_${(serial++).toString(36)}${randomUUID().slice(0, 8)}`;
 const now = () => Math.floor(Date.now() / 1000);
@@ -157,9 +159,17 @@ function idempotent(key, text, make) {
   const known = once.get(key);
   if (known) {
     if (known.text !== text) throw { code: 'idempotency_error', status: 400 };
+    if (known.error) throw known.error;
     return known.answer;
   }
-  const answer = make();
+  // A clear no is remembered too, as Stripe does.
+  let answer;
+  try {
+    answer = make();
+  } catch (error) {
+    once.set(key, { text, error });
+    throw error;
+  }
   once.set(key, { text, answer });
   return answer;
 }
@@ -205,6 +215,7 @@ function api(method, path, query, body, text, key) {
   if (kind === 'subscribers') return { subscriber: { subscriptions: db.people.get(item) ?? {} } };
   if (kind === 'customers') {
     if (method === 'DELETE') {
+      get(db.customers, item);
       for (const s of db.subscriptions.values()) if (s.customer === item) s.status = 'canceled';
       db.customers.delete(item);
       return { id: item, deleted: true };
@@ -262,19 +273,30 @@ function api(method, path, query, body, text, key) {
   if (kind === 'charges') return get(db.charges, item);
   if (kind === 'disputes')
     return list([...db.disputes.values()].filter((d) => d.charge === query.charge));
+  if (kind === 'refunds' && method === 'GET')
+    return item
+      ? get(db.refunds, item)
+      : list([...db.refunds.values()].filter((r) => r.payment_intent === query.payment_intent));
   if (kind === 'refunds')
     return idempotent(key, text, () => {
+      if (poor.has('refunds')) throw { code: 'balance_insufficient', status: 400 };
       const charge = db.charges.get(db.intents.get(body.payment_intent).latest_charge);
       if (charge.refunded) throw { code: 'charge_already_refunded', status: 400 };
       charge.refunded = true;
-      const refund = { id: id('re'), status: 'succeeded', payment_intent: body.payment_intent };
+      const refund = {
+        id: id('re'),
+        status: poor.has('slow') ? 'pending' : 'succeeded',
+        payment_intent: body.payment_intent,
+      };
       db.refunds.set(refund.id, refund);
       void tell('charge.refunded', charge);
       return refund;
     });
   if (kind === 'transfers') {
     if (action === 'reversals') {
+      if (poor.has('reversals')) throw { code: 'balance_insufficient', status: 400 };
       const transfer = get(db.transfers, item);
+      if (transfer.reversed) throw { code: 'transfer_already_reversed', status: 400 };
       transfer.reversed = true;
       return { id: id('trr') };
     }
@@ -349,6 +371,25 @@ const control = {
   store: ({ person, subscriptions }) => {
     db.people.set(person, subscriptions);
     return {};
+  },
+  poor: ({ what, on }) => {
+    poor[on ? 'add' : 'delete'](what);
+    return {};
+  },
+  /** The bank answers about a refund that was waiting. */
+  refund: ({ intent, status }) => {
+    const refund = [...db.refunds.values()].filter((r) => r.payment_intent === intent).at(-1);
+    refund.status = status;
+    if (status === 'failed') db.charges.get(db.intents.get(intent).latest_charge).refunded = false;
+    return tell(status === 'failed' ? 'refund.failed' : 'refund.updated', refund);
+  },
+  /** Somebody gives it back by the site of Stripe. */
+  giveBack: ({ charge }) => {
+    const found = get(db.charges, charge);
+    found.refunded = true;
+    const refund = { id: id('re'), status: 'succeeded', payment_intent: found.payment_intent };
+    db.refunds.set(refund.id, refund);
+    return tell('charge.refunded', found);
   },
   break: ({ path, on }) => {
     broken[on ? 'add' : 'delete'](path);

@@ -5,10 +5,11 @@ import Stripe from 'npm:stripe@23.4.0';
 import { call } from '../_shared/admin.ts';
 import {
   isLive,
-  onlyOne,
   settle,
   stripe,
   syncCharge,
+  syncCheckout,
+  syncRefund,
   syncSeller,
   syncSession,
   syncSubscription,
@@ -58,11 +59,7 @@ async function follow({ type, data, related_object }: Notice): Promise<void> {
   const item = data!.object;
   if (type.startsWith('checkout.session.')) {
     if (item.mode === 'payment') return syncSession(item.id);
-    const customer = idOf(item.customer);
-    if (customer) await onlyOne(customer);
-    const subscription = idOf(item.subscription);
-    if (subscription) await syncSubscription(subscription);
-    return;
+    return syncCheckout(item.id);
   }
   if (type.startsWith('customer.subscription.')) return syncSubscription(item.id);
   if (type.startsWith('invoice.')) {
@@ -77,11 +74,15 @@ async function follow({ type, data, related_object }: Notice): Promise<void> {
     if (charge) await syncCharge(charge);
     return;
   }
-  if (type === 'refund.failed') {
+  if (type.startsWith('refund.') || type === 'charge.refund.updated') {
+    const intent = idOf(item.payment_intent);
     const { order } = await call<{ order: string | null }>('find_payment', {
-      payment_intent: idOf(item.payment_intent),
+      payment_intent: intent,
     });
-    if (order) await settle(order, 'refund_failed');
+    if (!order || !intent) return;
+    const now = await stripe().refunds.retrieve(item.id);
+    if (now.status === 'failed') await settle(order, 'refund_failed');
+    else await syncRefund(order, intent);
   }
 }
 

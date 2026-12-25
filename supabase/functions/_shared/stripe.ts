@@ -45,55 +45,111 @@ export async function settle(
     payment_intent: paymentIntent ?? null,
     charge: charge ?? null,
   });
-  if (next === 'refund' && paymentIntent) await refund(order, paymentIntent);
+  if (next === 'refund') await refund(order);
   if (next === 'reverse') await takeBack(order);
+  // The dispute ended while the money was coming back: if it did, it is sent again.
+  if (next === 'recheck' && !(await standing(order)).length) {
+    await call('clear_transfer', { order_: order });
+  }
+  if (next.startsWith('close:')) {
+    // Already closed, or paid in this same moment: then its own notice gives it back.
+    await stripe()
+      .checkout.sessions.expire(next.slice(6))
+      .catch(() => undefined);
+  }
 }
 
-export async function refund(order: string, paymentIntent: string): Promise<void> {
+/**
+ * Runs something that moves money. After a clear no of Stripe, the next try needs a new key, or it
+ * would hear the same no for a day. After a silence the key stays, so nothing happens twice.
+ */
+async function attempt<T>(order: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof Stripe.errors.StripeInvalidRequestError) {
+      await call('note_attempt', { order_: order });
+    }
+    throw error;
+  }
+}
+
+/** Gives the money of an order back, if the database still wants it. It is done when Stripe says so. */
+export async function refund(order: string): Promise<void> {
+  const wanted = await call<{ paymentIntent: string; attempt: number } | null>('refund_of', {
+    order_: order,
+  });
+  if (!wanted) return;
+  const { paymentIntent, attempt: turn } = wanted;
+  if (await syncRefund(order, paymentIntent)) return;
+  const made = await attempt(order, () =>
+    stripe().refunds.create(
+      { payment_intent: paymentIntent },
+      { idempotencyKey: `refund-${order}-${turn}` },
+    ),
+  );
+  if (made.status === 'succeeded') await settle(order, 'refunded', paymentIntent);
+  if (made.status === 'failed' || made.status === 'canceled') await settle(order, 'refund_failed');
+}
+
+/** Whether a refund is done or on its way. A Pix can take a while, and can fail. */
+export async function syncRefund(order: string, paymentIntent: string): Promise<boolean> {
+  const { data } = await stripe().refunds.list({ payment_intent: paymentIntent, limit: 100 });
   const intent = await stripe().paymentIntents.retrieve(paymentIntent, {
     expand: ['latest_charge'],
   });
-  const charge = intent.latest_charge as Stripe.Charge | null;
-  if (!charge?.refunded) {
-    // The same key for the same order: asked twice, it is given back once.
-    const made = await stripe().refunds.create(
-      { payment_intent: paymentIntent },
-      { idempotencyKey: `refund-${order}` },
-    );
-    if (made.status === 'failed' || made.status === 'canceled')
-      return settle(order, 'refund_failed');
+  const isAll = (intent.latest_charge as Stripe.Charge | null)?.refunded === true;
+  if (isAll && data.every(({ status }) => status !== 'pending' && status !== 'requires_action')) {
+    await settle(order, 'refunded', paymentIntent);
+    return true;
   }
-  await settle(order, 'refunded', paymentIntent);
+  return data.some(({ status }) => status === 'pending' || status === 'requires_action');
 }
 
+const standing = async (order: string) =>
+  (await stripe().transfers.list({ transfer_group: order, limit: 100 })).data.filter(
+    ({ reversed }) => !reversed,
+  );
+
+export interface Payout {
+  order: string;
+  charge: string;
+  account: string;
+  cents: number;
+  attempt: number;
+}
 /** Sends to who organizes what is theirs. The 10% stays, and so do the costs of the payment. */
-export async function payOut(order: string, charge: string, account: string, cents: number) {
+export async function payOut({ order, charge, account, cents, attempt: turn }: Payout) {
+  // The list is from some minutes ago: a dispute may have come since.
+  if (!(await call<boolean>('claim_transfer', { order_: order }))) return;
   const sent = await stripe().transfers.list({ transfer_group: order, limit: 100 });
-  const standing = sent.data.find((transfer) => !transfer.reversed);
   const transfer =
-    standing ??
-    (await stripe().transfers.create(
-      {
-        amount: cents,
-        currency: 'brl',
-        destination: account,
-        source_transaction: charge,
-        transfer_group: order,
-      },
-      { idempotencyKey: `transfer-${order}-${sent.data.length}` },
+    sent.data.find(({ reversed }) => !reversed) ??
+    (await attempt(order, () =>
+      stripe().transfers.create(
+        {
+          amount: cents,
+          currency: 'brl',
+          destination: account,
+          source_transaction: charge,
+          transfer_group: order,
+        },
+        { idempotencyKey: `transfer-${order}-${sent.data.length}-${turn}` },
+      ),
     ));
-  await call('save_transfer', { order_: order, transfer: transfer.id });
+  // It changed while the money was leaving.
+  if (await call<boolean>('save_transfer', { order_: order, transfer: transfer.id })) {
+    await takeBack(order);
+  }
 }
 
-async function takeBack(order: string) {
-  const sent = await stripe().transfers.list({ transfer_group: order, limit: 100 });
-  for (const transfer of sent.data.filter(({ reversed }) => !reversed)) {
-    await stripe().transfers.createReversal(
-      transfer.id,
-      {},
-      { idempotencyKey: `reverse-${transfer.id}` },
-    );
+/** The database forgets the transfer only after all of it came back. */
+export async function takeBack(order: string) {
+  for (const { id } of await standing(order)) {
+    // Asked again after an error, Stripe refuses to reverse twice, so no fixed key is needed.
+    await attempt(order, () => stripe().transfers.createReversal(id));
   }
+  await call('clear_transfer', { order_: order });
 }
 
 /** Reads the payment page at Stripe and moves the order to what it says. */
@@ -119,6 +175,14 @@ export async function syncSession(id: string, order?: string): Promise<void> {
   if (news) await settle(mine, news, intent?.id, idOf(intent?.latest_charge));
 }
 
+/** Closes a page whose time is over, and hears how it ended. */
+export async function finishPage(order: string, session: string | null): Promise<void> {
+  if (!session) return settle(order, 'expired');
+  const page = await stripe().checkout.sessions.retrieve(session);
+  if (page.status === 'open') await stripe().checkout.sessions.expire(session);
+  await syncSession(session, order);
+}
+
 /** Money that went back, or that the bank holds. Of an event, or of a subscription. */
 export async function syncCharge(id: string): Promise<void> {
   const charge = await stripe().charges.retrieve(id);
@@ -128,17 +192,18 @@ export async function syncCharge(id: string): Promise<void> {
     ? (await stripe().disputes.list({ charge: id, limit: 1 })).data[0]
     : undefined;
   const isLost = dispute?.status === 'lost';
-  // A question of the bank that never became a dispute does not take the money.
-  const isWon = dispute?.status === 'won' || dispute?.status === 'warning_closed';
+  // Only these hold the money: a question of the bank (`warning_…`) does not.
+  const isHeld = dispute?.status === 'needs_response' || dispute?.status === 'under_review';
   const { order } = await call<{ order: string | null }>('find_payment', {
     payment_intent: intent,
   });
   if (order) {
-    if (charge.refunded || isLost) return settle(order, 'refunded', intent, id);
-    if (dispute) return settle(order, isWon ? 'dispute_won' : 'disputed', intent, id);
+    if (isLost) return settle(order, 'refunded', intent, id);
+    if (charge.refunded) return void (await syncRefund(order, intent));
+    if (dispute) return settle(order, isHeld ? 'disputed' : 'dispute_won', intent, id);
     return;
   }
-  if (!charge.refunded && (!dispute || isWon)) return;
+  if (!charge.refunded && !dispute) return;
   // The month that gives access was given back: the access ends with it.
   const paid = await stripe().invoicePayments.list({
     payment: { type: 'payment_intent', payment_intent: intent },
@@ -148,7 +213,12 @@ export async function syncCharge(id: string): Promise<void> {
   const subscription = idOf(invoice?.parent?.subscription_details?.subscription);
   if (!invoice || !subscription) return;
   const now = await stripe().subscriptions.retrieve(subscription);
-  if (idOf(now.latest_invoice) === invoice.id && now.status !== 'canceled') {
+  const isThisMonth = idOf(now.latest_invoice) === invoice.id;
+  // While the bank decides there is no access, but the subscription is not thrown away.
+  if (!isHeld || isThisMonth) {
+    await call('hold_entitlement', { external_id: subscription, is_held: isHeld });
+  }
+  if ((charge.refunded || isLost) && isThisMonth && now.status !== 'canceled') {
     await stripe().subscriptions.cancel(subscription);
   }
   await syncSubscription(subscription);
@@ -182,6 +252,19 @@ export async function syncSubscription(id: string): Promise<void> {
     cancel_at_period_end: now.cancel_at_period_end || now.cancel_at !== null,
     seen_at: seenAt,
   });
+}
+
+/** A page of Pro, for when its notice was lost. */
+export async function syncCheckout(id: string): Promise<void> {
+  const session = await stripe().checkout.sessions.retrieve(id);
+  if (session.status === 'open') return;
+  const customer = idOf(session.customer);
+  if (session.status === 'complete' && customer) {
+    await onlyOne(customer);
+    const subscription = idOf(session.subscription);
+    if (subscription) await syncSubscription(subscription);
+  }
+  await call('close_checkout', { session: id });
 }
 
 /** Two pages paid at the same time: the older subscription stays, and the other is given back. */

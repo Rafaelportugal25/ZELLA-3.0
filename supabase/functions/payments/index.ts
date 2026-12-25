@@ -6,11 +6,13 @@ import Stripe from 'npm:stripe@23.4.0';
 import { call, personOf, Refusal } from '../_shared/admin.ts';
 import { answer, corsFor, siteOf } from '../_shared/http.ts';
 import {
+  finishPage,
   onlyOne,
   refund,
   settle,
   stripe,
   syncSeller,
+  syncSession,
   syncSubscription,
 } from '../_shared/stripe.ts';
 
@@ -28,6 +30,9 @@ interface Payer {
 interface Seat {
   order: string;
   session?: string | null;
+  /** The reservation ended, and nobody asked Stripe yet how it went. */
+  isOver?: boolean;
+  allowsPix: boolean;
   priceCents: number;
   eventName: string;
   expiresAt: number;
@@ -38,13 +43,29 @@ const ids = (value: unknown): string => {
   return value;
 };
 
+/** The same key with other values is refused, and the address may change between two tries. */
+async function keyFor(what: string, user: User): Promise<string> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.email));
+  const mark = [...new Uint8Array(bytes).slice(0, 6)].map((b) => b.toString(16).padStart(2, '0'));
+  return `${what}-${user.id}-${mark.join('')}`;
+}
+
 async function customerOf(user: User, payer: Payer): Promise<string> {
   if (payer.customer) return payer.customer;
   const made = await stripe().customers.create(
     { email: user.email, preferred_locales: ['pt-BR'], metadata: { person: user.id } },
-    { idempotencyKey: `customer-${user.id}` },
+    { idempotencyKey: await keyFor('customer', user) },
   );
   return call<string>('save_customer', { person: user.id, stripe_id: made.id });
+}
+
+async function portal(customer: string, site: string): Promise<string> {
+  const page = await stripe().billingPortal.sessions.create({
+    customer,
+    locale: 'pt-BR',
+    return_url: `${site}/pro`,
+  });
+  return page.url;
 }
 
 async function subscribe(user: User, site: string, plan: unknown): Promise<string> {
@@ -57,6 +78,8 @@ async function subscribe(user: User, site: string, plan: unknown): Promise<strin
   const current = await onlyOne(customer);
   if (current) {
     await syncSubscription(current.id);
+    // The card failed: what is missing is another card, not another subscription.
+    if (current.status === 'past_due') return portal(customer, site);
     throw new Refusal('already_paid');
   }
   const open = await stripe().checkout.sessions.list({ customer, status: 'open', limit: 100 });
@@ -81,6 +104,7 @@ async function subscribe(user: User, site: string, plan: unknown): Promise<strin
     success_url: `${site}/pro?paid=1`,
     cancel_url: `${site}/pro`,
   });
+  await call('save_checkout', { person: user.id, session: session.id });
   return session.url!;
 }
 
@@ -90,13 +114,18 @@ async function buySeat(
   event: string,
   lot: string,
 ): Promise<string> {
-  for (let turn = 0; turn < 2; turn++) {
+  for (let turn = 0; turn < 3; turn++) {
     const seat = await call<Seat>('reserve_seat', { event, lot }, db);
+    if (seat.isOver) {
+      // Closes the old page and hears how it ended, before the seat goes to anybody.
+      await finishPage(seat.order, seat.session ?? null);
+      continue;
+    }
     if (seat.session) {
       const page = await stripe().checkout.sessions.retrieve(seat.session);
       if (page.status === 'open' && page.url) return page.url;
       if (page.status === 'complete') throw new Refusal('already_paid');
-      await settle(seat.order, 'expired');
+      await syncSession(seat.session, seat.order);
       continue;
     }
     try {
@@ -117,8 +146,10 @@ async function buySeat(
           ],
           // Separate charges and transfers: the money waits for the event before it goes.
           payment_intent_data: { transfer_group: seat.order, metadata: { order: seat.order } },
-          // Pix must end before the seat goes back.
-          payment_method_options: { pix: { expires_after_seconds: 1200 } },
+          // A Pix can end after the seat went back: then it is confirmed if there is still one, or returned.
+          ...(seat.allowsPix
+            ? { payment_method_options: { pix: { expires_after_seconds: 1200 } } }
+            : { excluded_payment_method_types: ['pix' as const] }),
           custom_text: {
             submit: {
               message:
@@ -140,7 +171,7 @@ async function buySeat(
       // No page was made, so nobody can pay for it: the seat goes back at once.
       if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error;
       await settle(seat.order, 'expired');
-      if (turn === 1) throw error;
+      if (turn > 0) throw error;
     }
   }
   throw new Refusal('unknown', 500);
@@ -166,7 +197,7 @@ async function sell(user: User, site: string): Promise<{ url?: string; ready: bo
         },
         metadata: { person: user.id },
       },
-      { idempotencyKey: `seller-${user.id}` },
+      { idempotencyKey: await keyFor('seller', user) },
     );
     account = await call<string>('save_seller', {
       person: user.id,
@@ -193,6 +224,7 @@ async function act(request: Request): Promise<unknown> {
   const { user, db } = person;
   const site = siteOf(request);
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  await call('pay_door', { buying: ['subscribe', 'seat', 'sell'].includes(`${body.action}`) }, db);
   switch (body.action) {
     case 'subscribe':
       return { url: await subscribe(user, site, body.plan) };
@@ -201,12 +233,7 @@ async function act(request: Request): Promise<unknown> {
     case 'portal': {
       const { customer } = await call<Payer>('payer', { person: user.id });
       if (!customer) throw new Refusal('not_found');
-      const page = await stripe().billingPortal.sessions.create({
-        customer,
-        locale: 'pt-BR',
-        return_url: `${site}/pro`,
-      });
-      return { url: page.url };
+      return { url: await portal(customer, site) };
     }
     // Asks Stripe again, for who paid and does not see it.
     case 'restore': {
@@ -217,11 +244,8 @@ async function act(request: Request): Promise<unknown> {
     }
     case 'refund': {
       const order = await call<string>('ask_refund', { event: ids(body.event) }, db);
-      const { refunds } = await call<{ refunds: { order: string; paymentIntent: string }[] }>(
-        'payment_chores',
-      );
-      const mine = refunds.find((item) => item.order === order);
-      if (mine) await refund(mine.order, mine.paymentIntent);
+      // If Stripe is out, the hourly check does it.
+      await refund(order).catch((error) => console.error(`refund: ${error.code ?? error}`));
       return { asked: true };
     }
     case 'sell':

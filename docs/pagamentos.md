@@ -31,14 +31,20 @@ O ZELLA cobra, segura e repassa (_separate charges and transfers_).
 2. A vaga é guardada por 35 minutos com a linha do evento travada. A página de pagamento vive 31.
 3. O aviso do Stripe só vale assinado, e serve só de lembrete: o servidor pergunta ao Stripe como está **agora**. Por isso aviso repetido, atrasado ou fora de ordem não muda o resultado.
 4. O direito ao Pro (`entitlements`) só é escrito pelo servidor.
+   Se o dinheiro chega depois da reserva, a pessoa entra se ainda houver vaga; se não houver, volta sozinho.
 5. De hora em hora, `payments-chores` confere o que ficou parado, devolve, repassa e revê as assinaturas.
-6. Chave de produção sem `STRIPE_LIVE=on` é recusada.
+6. O repasse só sai se, naquele instante, a inscrição está paga, o evento está no ar e quem organiza não está suspenso. Se vier contestação ou devolução, ele é puxado de volta, e o servidor repete até o Stripe confirmar.
+7. A devolução só é anunciada quando o Stripe diz que terminou. Se falhar, volta para a fila com uma chave nova.
+8. Evento removido pela moderação antes do fim: todos recebem de volta. Depois do fim: o repasse fica parado, e em 30 dias (prazo de recurso) o dinheiro volta para quem pagou.
+9. Pix só pode ser devolvido por 90 dias: evento que termina daqui a mais de 80 dias aceita só cartão.
+10. Chave de produção sem `STRIPE_LIVE=on` é recusada.
 
 ## Assinatura
 
 - Sem dois Pros: quem já é Pro (por qualquer loja) não abre outro pagamento, abrir um pagamento fecha o anterior, e se dois forem pagos ao mesmo tempo o mais novo é cancelado e devolvido.
 - Cartão recusado na renovação: 3 dias para arrumar.
-- Devolução ou contestação do mês atual encerra o acesso.
+- Depois dos 3 dias, o botão de assinar leva à troca do cartão, e não a uma segunda assinatura.
+- Contestação do mês atual suspende o acesso até o banco decidir. Se o ZELLA ganha, volta; se perde, ou se o mês é devolvido, a assinatura termina.
 - Pix **não** é oferecido na assinatura.
 
 ## Testes
@@ -60,11 +66,34 @@ Voltar para `false` fecha as vendas na hora. Quem já pagou não perde nada.
 
 ## Se der errado
 
-| Sinal                        | O que fazer                                                                            |
-| ---------------------------- | -------------------------------------------------------------------------------------- |
-| Alguém pagou e não entrou    | A pessoa toca em "Já paguei" (Pro). Para evento, a conferência de hora em hora resolve |
-| Aviso "Uma devolução falhou" | Stripe › Pagamentos: devolva por lá. O app se acerta sozinho                           |
-| Erros de aviso               | `select * from payment_events where processed_at is null order by received_at desc;`   |
+| Sinal                        | O que fazer                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Alguém pagou e não entrou    | A pessoa toca em "Já paguei" (Pro). Para evento, a conferência de hora em hora resolve                   |
+| Aviso "Uma devolução falhou" | O servidor tenta de novo de hora em hora. Quase sempre é falta de saldo no Stripe: veja "O saldo" abaixo |
+| Erros de aviso               | `select * from payment_events where processed_at is null order by received_at desc;`                     |
+
+## O saldo (obrigatório antes de vender evento)
+
+O dinheiro de um evento fica semanas no saldo do Stripe até o repasse. Se o Stripe mandar esse saldo sozinho para o banco do ZELLA, faltará para devolver e repassar, e devolução de Pix sem saldo **falha**.
+
+1. Stripe › Configurações › Pagamentos para a sua conta › **Manual**.
+2. Só tire do saldo os 10% de eventos já repassados.
+
+## Avisos que o Stripe deve mandar
+
+Dois endereços, ambos para `…/functions/v1/stripe-webhook`, na versão `2026-12-16.endive`. As duas senhas vão juntas em `STRIPE_WEBHOOK_SECRET`, separadas por vírgula.
+
+1. **Conta**: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `refund.updated`, `refund.failed`.
+2. **Eventos leves (v2)**: `v2.core.account[requirements].updated`, `v2.core.account[configuration.recipient].capability_status_updated`.
+
+## Antes de passar para dinheiro de verdade
+
+Os números de teste do Stripe não existem na produção. Apague-os, senão quem testou recebe erro:
+
+```sql
+delete from app.checkouts; delete from app.customers; delete from app.sellers;
+delete from public.entitlements where provider = 'stripe';
+```
 
 ## Para advogado e contador ⚖️
 

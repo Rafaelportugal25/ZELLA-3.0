@@ -35,13 +35,19 @@ async function filesOf(bucket: string, folder: string): Promise<string[]> {
 /** Ends the subscription and gives back what can be given back. Nobody pays for an account that is gone. */
 async function closePayments(person: string) {
   const { customer } = await call<{ customer: string | null }>('payer', { person });
-  // Erasing the customer also cancels what they subscribe to.
-  if (customer) await stripe().customers.del(customer);
-  await call('refund_before_leaving', { person });
-  const { refunds } = await call<{ refunds: { order: string; paymentIntent: string }[] }>(
-    'payment_chores',
-  );
-  for (const { order, paymentIntent } of refunds) await refund(order, paymentIntent);
+  if (customer) {
+    // Erasing the customer also cancels what they subscribe to. Already erased by a try that stopped halfway: fine.
+    await stripe()
+      .customers.del(customer)
+      .catch((error: { code?: string }) => {
+        if (error.code !== 'resource_missing') throw error;
+      });
+    await call('forget_customer', { person });
+  }
+  // The order outlives the account, so a refund that fails now is done by the hourly check.
+  for (const order of await call<string[]>('refund_before_leaving', { person })) {
+    await refund(order).catch((error) => console.error(`refund: ${error.code ?? error}`));
+  }
 }
 
 Deno.serve(async (request) => {

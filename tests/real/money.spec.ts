@@ -286,6 +286,8 @@ test('Pro: starts, ends, fails, and never twice', async () => {
     period: { current_period_start: Math.floor(Date.now() / 1000) - 5 * 86_400 },
   });
   expect(await isPro(ana)).toBe(false);
+  // What is missing is another card, so that is where it leads.
+  expect((await payments(ana, { action: 'subscribe', plan: 'monthly' })).url).toContain('/portal/');
   await bank('subscription', {
     id: second,
     status: 'active',
@@ -294,7 +296,15 @@ test('Pro: starts, ends, fails, and never twice', async () => {
   expect(await isPro(ana)).toBe(true);
   // The month was given back: the access ends.
   const { charges } = await vault();
-  await bank('dispute', { charge: charges.at(-1)!.id, status: 'needs_response' });
+  const month = charges.at(-1)!.id;
+  // A question of the bank takes nothing. A dispute stops the access until it is decided.
+  await bank('dispute', { charge: month, status: 'warning_needs_response' });
+  expect(await isPro(ana)).toBe(true);
+  await bank('dispute', { charge: month, status: 'needs_response' });
+  expect(await isPro(ana)).toBe(false);
+  await bank('dispute', { charge: month, status: 'won' });
+  expect(await isPro(ana)).toBe(true);
+  await bank('dispute', { charge: month, status: 'lost' });
   expect(await isPro(ana)).toBe(false);
 
   // A purchase in the store of the phone counts the same, and the site does not sell again.
@@ -324,6 +334,14 @@ test('Pro: starts, ends, fails, and never twice', async () => {
   expect(await payments(bia, { action: 'subscribe', plan: 'monthly' })).toEqual({
     error: 'already_paid',
   });
+  // An old plan that was given back does not hide the new one.
+  const far = new Date(Date.now() + 86_400_000 * 300).toISOString();
+  await store({
+    zella_pro_yearly: { ...purchase, expires_date: far, refunded_at: new Date().toISOString() },
+    zella_pro_monthly: purchase,
+  });
+  await tell('local', `${bia.id}-1b`);
+  expect(await isPro(bia)).toBe(true);
   await store({ zella_pro_monthly: { ...purchase, refunded_at: new Date().toISOString() } });
   await tell('local', `${bia.id}-2`);
   expect(await isPro(bia)).toBe(false);
@@ -367,4 +385,180 @@ test('nobody writes their own right, and an account that goes stops paying', asy
   expect(subscriptions.filter((item) => item.customer === customer)).toMatchObject([
     { status: 'canceled' },
   ]);
+});
+
+/* ---------- What the review of the money found ---------- */
+
+const chargeOf = (who: Person) =>
+  value(
+    `select stripe_charge_id from public.event_orders where user_id = '${who.id}' and stripe_charge_id is not null order by created_at limit 1`,
+  );
+const buy = async (who: Person, event: string, lot: string) =>
+  bank('pay', {
+    session: sessionOf((await payments(who, { action: 'seat', event, lot })).url),
+    how: 'card',
+  });
+const isOver = (event: string) =>
+  sql(
+    `update public.events set starts_at = now() - interval '5 days', ends_at = now() - interval '4 days' where id = '${event}'`,
+  );
+const sentTo = async (account: string) =>
+  (await vault()).transfers.filter(({ destination }) => destination === account);
+
+test('a payout comes back even when Stripe says no the first time, and after a refund by hand', async () => {
+  const { organizer, account } = await approvedSeller();
+  const { event, lot } = await paidEvent(organizer, 5);
+  const [ana, bia] = await Promise.all([person('Ana'), person('Bia')]);
+  await buy(ana, event, lot);
+  await buy(bia, event, lot);
+  isOver(event);
+  await chores();
+  expect(await sentTo(account)).toHaveLength(2);
+
+  await bank('poor', { what: 'reversals', on: true });
+  await bank('dispute', { charge: chargeOf(ana), status: 'needs_response' });
+  expect((await sentTo(account)).filter(({ reversed }) => reversed)).toHaveLength(0);
+  await bank('poor', { what: 'reversals', on: false });
+  await chores();
+  expect((await sentTo(account)).filter(({ reversed }) => reversed)).toHaveLength(1);
+
+  await bank('giveBack', { charge: chargeOf(bia) });
+  expect(orderOf(bia, event)).toBe('refunded');
+  expect((await sentTo(account)).filter(({ reversed }) => reversed)).toHaveLength(2);
+  await chores();
+  expect(await sentTo(account)).toHaveLength(2);
+});
+
+test('an event taken away by the moderation gives the money back and pays nobody', async () => {
+  const { organizer, account } = await approvedSeller();
+  const { event, lot } = await paidEvent(organizer, 5);
+  const past = await paidEvent(organizer, 5);
+  const [ana, bia] = await Promise.all([person('Ana'), person('Bia')]);
+  await buy(ana, event, lot);
+  await buy(bia, past.event, past.lot);
+  // Under review, who paid still sees it.
+  sql(`update public.events set state = 'under_review' where id = '${event}'`);
+  expect(await rpc(ana, 'get_event', { id: event })).toMatchObject({ id: event });
+  sql(`update public.events set state = 'removed' where id = '${event}'`);
+  isOver(past.event);
+  sql(`update public.events set state = 'removed' where id = '${past.event}'`);
+  await chores();
+  expect([orderOf(ana, event), orderOf(bia, past.event)]).toEqual(['refunded', 'paid']);
+  expect(await sentTo(account)).toHaveLength(0);
+  sql(`update public.events set state = 'visible' where id = '${past.event}'`);
+  await chores();
+  expect(await sentTo(account)).toHaveLength(1);
+});
+
+test('paying late, after opening another page, is still worth', async () => {
+  const { organizer } = await approvedSeller();
+  const { event, lot } = await paidEvent(organizer, 5);
+  const ana = await person('Ana');
+  const first = sessionOf((await payments(ana, { action: 'seat', event, lot })).url);
+  sql(
+    `update public.event_orders set state = 'expired', holds_seat = false where user_id = '${ana.id}'; update public.event_lots set taken = 0 where id = '${lot}'`,
+  );
+  const second = sessionOf((await payments(ana, { action: 'seat', event, lot })).url);
+  await bank('pay', { session: first, how: 'card' });
+  expect([isGoing(ana, event), taken(lot)]).toEqual([true, '1']);
+  const { sessions, charges } = await vault();
+  expect(sessions.find(({ id }) => id === second)?.status).toBe('expired');
+  expect(charges.at(-1)).toMatchObject({ refunded: false });
+
+  // The time ends, the notice is lost, and the person comes back: Stripe is asked first.
+  const bia = await person('Bia');
+  const page = sessionOf((await payments(bia, { action: 'seat', event, lot })).url);
+  sql(
+    `update public.event_orders set reserved_until = now() - interval '1 minute' where user_id = '${bia.id}'`,
+  );
+  const again = sessionOf((await payments(bia, { action: 'seat', event, lot })).url);
+  expect(again).not.toBe(page);
+  expect((await vault()).sessions.find(({ id }) => id === page)?.status).toBe('expired');
+  expect(taken(lot)).toBe('2');
+});
+
+test('a refund is only told when it is done, and one that fails is tried again', async () => {
+  const { organizer } = await approvedSeller();
+  const { event, lot } = await paidEvent(organizer, 5);
+  const [ana, bia] = await Promise.all([person('Ana'), person('Bia')]);
+  await buy(ana, event, lot);
+  await buy(bia, event, lot);
+  const told = (who: Person) =>
+    value(
+      `select count(*) from public.notifications where user_id = '${who.id}' and group_key like 'refund:%'`,
+    );
+  const intentOf = (who: Person) =>
+    value(`select stripe_payment_intent_id from public.event_orders where user_id = '${who.id}'`);
+  await bank('poor', { what: 'slow', on: true });
+  await payments(ana, { action: 'refund', event });
+  expect([orderOf(ana, event), told(ana)]).toEqual(['paid', '0']);
+  expect(await rpc(ana, 'get_event', { id: event })).toMatchObject({
+    order: { state: 'refunding' },
+  });
+  await bank('poor', { what: 'slow', on: false });
+  await bank('refund', { intent: intentOf(ana), status: 'failed' });
+  expect(told(ana)).toBe('0');
+  await chores();
+  expect([orderOf(ana, event), told(ana)]).toEqual(['refunded', '1']);
+
+  // No balance now, and there is later: the same no is not heard for a day.
+  await bank('poor', { what: 'refunds', on: true });
+  await payments(bia, { action: 'refund', event });
+  await chores();
+  expect(orderOf(bia, event)).toBe('paid');
+  await bank('poor', { what: 'refunds', on: false });
+  await chores();
+  expect(orderOf(bia, event)).toBe('refunded');
+});
+
+test('a cancelled event also gives back what the bank was holding, when it lets go', async () => {
+  const { organizer } = await approvedSeller();
+  const { event, lot } = await paidEvent(organizer, 5);
+  const ana = await person('Ana');
+  await buy(ana, event, lot);
+  await bank('dispute', { charge: chargeOf(ana), status: 'needs_response' });
+  await rpc(organizer, 'cancel_event', { event });
+  await chores();
+  expect(orderOf(ana, event)).toBe('disputed');
+  await bank('dispute', { charge: chargeOf(ana), status: 'won' });
+  expect(orderOf(ana, event)).toBe('refunded');
+});
+
+test('Pro paid with every notice lost, and an account that takes two tries to go', async () => {
+  const ana = await person('Ana');
+  const session = sessionOf((await payments(ana, { action: 'subscribe', plan: 'monthly' })).url);
+  await bank('pay', { session, how: 'card' });
+  // As if nothing had arrived.
+  sql(
+    `delete from public.entitlements where user_id = '${ana.id}'; insert into app.checkouts (session, user_id, created_at) values ('${session}', '${ana.id}', now() - interval '1 hour') on conflict (session) do update set created_at = excluded.created_at`,
+  );
+  await chores();
+  expect(await rpc(ana, 'is_pro')).toBe(true);
+  expect(value(`select count(*) from app.checkouts where user_id = '${ana.id}'`)).toBe('0');
+
+  // The first try erased the customer at Stripe and stopped there.
+  const customer = value(`select stripe_id from app.customers where user_id = '${ana.id}'`);
+  await fetch(`http://127.0.0.1:12111/v1/customers/${customer}`, { method: 'DELETE' });
+  const gone = await fetch('http://127.0.0.1:54321/functions/v1/delete-account', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${ana.token}` },
+    body: JSON.stringify({ password: 'segredo-forte-81' }),
+  });
+  expect(gone.status).toBe(200);
+});
+
+test('an event erased with its community keeps the money of who paid', async () => {
+  const { organizer, account } = await approvedSeller();
+  const next = await paidEvent(organizer, 5);
+  const past = await paidEvent(organizer, 5);
+  const [ana, bia] = await Promise.all([person('Ana'), person('Bia')]);
+  await buy(ana, next.event, next.lot);
+  await buy(bia, past.event, past.lot);
+  isOver(past.event);
+  sql(`delete from public.events where id in ('${next.event}', '${past.event}')`);
+  await chores();
+  const stateOf = (who: Person) =>
+    value(`select state from public.event_orders where user_id = '${who.id}'`);
+  expect([stateOf(ana), stateOf(bia)]).toEqual(['refunded', 'paid']);
+  expect(await sentTo(account)).toHaveLength(1);
 });
