@@ -69,10 +69,12 @@ create table public.personal_records (
   date timestamptz not null,
   -- Only the server says a record came from a device.
   verified boolean not null default false,
-  activity_id uuid,
-  unique (user_id, sport, label)
+  activity_id uuid
 );
 create index on public.personal_records (activity_id);
+-- One typed by hand and one from the workouts. The profile shows the better of the two.
+create unique index on public.personal_records (user_id, sport, label) where activity_id is null;
+create unique index on public.personal_records (user_id, sport, label) where activity_id is not null;
 create table public.resume_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles on delete cascade,

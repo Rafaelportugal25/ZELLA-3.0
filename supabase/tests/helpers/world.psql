@@ -4,6 +4,7 @@
 create extension if not exists pgtap with schema extensions;
 create schema t;
 grant usage on schema t to authenticated, anon;
+\ir open_reads.psql
 
 create table t.people (name text primary key, id uuid);
 grant select on t.people to authenticated, anon;

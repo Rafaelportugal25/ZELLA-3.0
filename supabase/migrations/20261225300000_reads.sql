@@ -102,7 +102,8 @@ begin
     result := result || jsonb_build_object('records', coalesce((
       select jsonb_agg(jsonb_build_object('id', r.id, 'sport', r.sport, 'label', r.label, 'kind', r.kind,
         'value', r.value, 'date', app.iso(r.date), 'verified', r.verified) order by r.date desc)
-      from public.personal_records r where r.user_id = p.id), '[]'));
+      from (select distinct on (o.sport, o.label) o.* from public.personal_records o where o.user_id = p.id
+        order by o.sport, o.label, case when o.kind = 'time' then o.value else -o.value end, o.verified desc) r), '[]'));
   end if;
   if (open_ ->> 'resume')::boolean then
     result := result || jsonb_build_object('resume', coalesce((
@@ -342,7 +343,7 @@ language sql stable security definer set search_path = '' as $$
     'communityGoal', c.community_goal, 'startsAt', app.iso(c.starts_at), 'endsAt', app.iso(c.ends_at),
     'progress', '[]'::jsonb);
 $$;
-create function app.challenge_view(c public.challenges, v app.viewer) returns jsonb
+create function app.challenge_view(c public.challenges, v app.viewer, top int default 50) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with done as materialized (
     select p.user_id, p.completed_at, app.challenge_progress(c.id, p.user_id) as value
@@ -360,7 +361,7 @@ language sql stable security definer set search_path = '' as $$
     'isOver', c.ends_at < now(),
     'ranking', (select coalesce(jsonb_agg(jsonb_build_object('user', app.card(p), 'value', round(d.value, 1))
         order by d.value desc, p.name), '[]')
-      from (select * from done order by user_id = v.id desc, value desc limit 50) d
+      from (select * from done order by user_id = v.id desc, value desc limit top) d
       join public.profiles p on p.id = d.user_id
       where p.status = 'active' and p.id <> all (v.hidden)));
 $$;
@@ -369,7 +370,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v app.viewer := app.scope(); result jsonb;
 begin
   -- Without a community: what is under way in mine and, after them, in the open ones of my city.
-  select coalesce(jsonb_agg(app.challenge_view(c, v) order by mine desc, ends_at), '[]') into result
+  select coalesce(jsonb_agg(app.challenge_view(c, v, 3) order by mine desc, ends_at), '[]') into result
   from (
     select c, c.ends_at, m.user_id is not null as mine
     from public.challenges c join public.communities o on o.id = c.community_id
@@ -526,6 +527,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 -- "Para você": newest first, with a push measured in hours. A connection is worth 12, a sport in
 -- common 6, the same city 3, and kudos and comments up to 6.
+-- It goes back in blocks of 300 and ranks inside each one: ranking everything at once would leave
+-- out for ever whoever came after a post with a big push. The mark is score_id_block.
 create function rpc.feed(tab text default 'forYou', after text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -537,6 +540,9 @@ declare
   -- Microseconds in whole numbers: a mark must come back exactly as it left.
   bound bigint := coalesce(split_part(after, '_', 1)::bigint, 9223372036854775807);
   bound_id uuid := coalesce(split_part(after, '_', 2), 'ffffffff-ffff-ffff-ffff-ffffffffffff')::uuid;
+  block timestamptz := case when tab <> 'following' and after is not null
+    then 'epoch'::timestamptz + split_part(after, '_', 3)::bigint * interval '1 microsecond' else 'infinity' end;
+  next_block timestamptz;
   oldest timestamptz := case when after is null then 'infinity'
     else 'epoch'::timestamptz + bound * interval '1 microsecond' end;
 begin
@@ -545,6 +551,8 @@ begin
     from app.following_page(v, oldest, bound_id, size + 1) p;
   else
     select * into me from public.profiles where id = v.id;
+    select min(created_at) into next_block from (select created_at from public.posts p where p.state = 'visible' and p.visibility = 'public'
+      and p.created_at < block order by p.created_at desc limit 300) b having count(*) = 300;
     select array_agg(x.p order by x.score desc, (x.p).id desc), array_agg(x.score || '_' || (x.p).id order by x.score desc, (x.p).id desc)
     into page, marks from (
       select p, round(1000000 * (extract(epoch from p.created_at)
@@ -554,9 +562,9 @@ begin
         + least(21600, 3600 * ln((1 + p.kudos_count + 2 * p.comment_count)::numeric))))::bigint as score
       from (
         (select * from public.posts p where p.state = 'visible' and p.visibility = 'public'
-          and p.created_at <= oldest order by p.created_at desc, p.id desc limit 300)
+          and p.created_at < block and p.created_at >= coalesce(next_block, '-infinity') order by p.created_at desc, p.id desc limit 300)
         union
-        (select * from app.following_page(v, oldest, 'ffffffff-ffff-ffff-ffff-ffffffffffff', 60))
+        (select * from app.following_page(v, block, '00000000-0000-0000-0000-000000000000', 300) f where f.created_at >= coalesce(next_block, '-infinity'))
       ) p
       join public.profiles a on a.id = p.author_id and a.status = 'active'
       left join public.activities t on t.id = p.activity_id
@@ -568,7 +576,8 @@ begin
     ) x where (x.score, (x.p).id) < (bound, bound_id);
   end if;
   return jsonb_build_object('items', app.posts_json(page[1:size], v),
-    'nextCursor', case when cardinality(page) > size then marks[size] end);
+    'nextCursor', case when cardinality(page) > size then marks[size] || case when tab = 'following' then '' else '_' || case when block = 'infinity' then '9000000000000000' else round(extract(epoch from block) * 1000000)::bigint::text end end
+      when tab <> 'following' and next_block is not null then '9000000000000000_ffffffff-ffff-ffff-ffff-ffffffffffff_' || round(extract(epoch from next_block) * 1000000)::bigint end);
 end $$;
 create function rpc.get_post(id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$

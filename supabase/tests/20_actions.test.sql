@@ -275,8 +275,7 @@ declare c record; begin
   end loop;
 end $$;
 select is_empty($$select * from t.left_of(t.id('ana'))$$, 'no row of who left');
-select is((select founder_id from public.communities where id = t.x(100)), null, 'the community stays without a founder for now');
-select is((select member_count from public.communities where id = t.x(100)), 0, 'and the counters follow');
+select is_empty($$select 1 from public.communities where id = t.x(100)$$, 'a community without anybody left goes too');
 
 select * from finish();
 rollback;

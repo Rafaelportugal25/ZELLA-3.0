@@ -119,17 +119,30 @@ create function app.city_ranking(in_city public.city_id)
 returns table (community_id uuid, points int, active_members int, points_per_member numeric,
   "position" int)
 language sql stable security definer set search_path = '' as $$
+  -- Who joined before the window counts in full, so it is added up once for each person, whatever
+  -- the number of communities. Only the newer ones need to go day by day.
   with recent as materialized (
-    select user_id, day, least(seconds, 21600) / 3600.0 + least(checkins, 1) * 5 as points
+    select user_id, day, least(seconds, 21600) + least(checkins, 1) * 18000 as worth
     from public.daily_points where day > app.local_day(now()) - 30
+  ), person as materialized (
+    select user_id, sum(worth) as worth from recent group by user_id
+  ), member as (
+    select m.community_id, m.user_id, m.joined_at from public.community_members m
+    join public.communities c on c.id = m.community_id
+    where c.city = in_city and c.state = 'visible' and m.state = 'active'
+  ), score as (
+    select m.community_id, p.worth from member m join person p on p.user_id = m.user_id
+    where m.joined_at < now() - interval '32 days'
+    union all
+    select m.community_id, sum(r.worth) from (
+      select community_id, user_id, app.local_day(joined_at) as since from member
+      where joined_at >= now() - interval '32 days' offset 0
+    ) m join recent r on r.user_id = m.user_id and r.day >= m.since
+    group by m.community_id, m.user_id
   ), totals as (
-    select c.id, c.name, coalesce(sum(r.points), 0) as points,
-      greatest(count(distinct r.user_id), 1)::int as active
-    from public.communities c
-    left join public.community_members m on m.community_id = c.id and m.state = 'active'
-    left join recent r on r.user_id = m.user_id and r.day >= app.local_day(m.joined_at)
-    where c.city = in_city and c.state = 'visible'
-    group by c.id
+    select c.id, c.name, coalesce(sum(s.worth), 0) / 3600.0 as points, greatest(count(s.worth), 1)::int as active
+    from public.communities c left join score s on s.community_id = c.id
+    where c.city = in_city and c.state = 'visible' group by c.id
   )
   select id, round(points)::int, active, points / greatest(active, 5),
     row_number() over (order by points / greatest(active, 5) desc, name, id)::int
@@ -212,7 +225,10 @@ begin
       select count(*), count(*) filter (where c.created_by = person) into paid_recently, own_recently
       from public.xp_entries x join public.challenges c on c.id::text = x.source_id
       where x.user_id = person and x.reason = 'challenge' and x.amount > 0
-        and x.created_at > now() - interval '30 days';
+        and x.created_at > now() - interval '30 days'
+        -- Not the ones that were taken back.
+        and (select sum(y.amount) from public.xp_entries y where y.user_id = person
+          and y.reason = 'challenge' and y.source_id = x.source_id) > 0;
       if paid_recently < 6 and (row.created_by is distinct from person or own_recently < 1) then
         perform app.set_xp(person, 'challenge', row.id::text, true);
       end if;
@@ -247,7 +263,8 @@ begin
     ) then beaten := race.label; end if;
     insert into public.personal_records as r (user_id, sport, label, kind, value, date, verified, activity_id)
     values (person, 'run', race.label, 'time', best.value, best.started_at, best.source = 'watch', best.id)
-    on conflict (user_id, sport, label) do update
+    -- What the person typed stays in a row of its own, and comes back if this workout goes away.
+    on conflict (user_id, sport, label) where activity_id is not null do update
       set value = excluded.value, date = excluded.date, verified = excluded.verified,
           activity_id = excluded.activity_id
       where excluded.value < r.value;
@@ -283,7 +300,9 @@ begin
     (select count(*) as total from public.event_checkins where user_id = person) k,
     (select count(*) as total, coalesce(bool_or(role = 'founder'), false) as founded
       from public.community_members where user_id = person and state = 'active') m;
-  delete from public.user_medals where user_id = person and medal_id <> all (earned);
+  delete from public.user_medals where user_id = person and medal_id <> all (earned)
+    -- The year moves on, and what was earned stays.
+    and medal_id <> 'm_100h';
   insert into public.user_medals (user_id, medal_id) select person, unnest(earned)
   on conflict do nothing;
 end $$;
@@ -300,7 +319,7 @@ begin
     pair := case when tg_op = 'DELETE' then array[old.low_id, old.high_id]
       else array[new.low_id, new.high_id] end;
     -- Always in the same order, so two of these never wait for each other.
-    perform from public.profiles where id = any (pair) order by id for update;
+    perform from public.profiles where id = any (pair) order by id for no key update;
     update public.profiles set connections_count = connections_count + is_ - was
     where id = any (pair);
   end if;

@@ -14,8 +14,11 @@ language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.rate_limits where window_start < now()
     - case when action like 'request:%' then interval '31 days' else interval '2 days' end;
-  delete from public.story_frames where expires_at < now() - interval '1 day'
-    and not exists (select from public.reports where target = 'story' and target_id = id and state = 'open');
+  delete from public.story_frames f where f.expires_at < now() - interval '1 day'
+    and not exists (select from public.reports r where r.target = 'story' and r.target_id = f.id and r.state = 'open');
+  -- Both sides erased their accounts.
+  delete from public.threads t where t.direct_key is not null
+    and not exists (select from public.thread_members m where m.thread_id = t.id);
   delete from public.notifications where created_at < now() - interval '90 days';
   delete from app.underage_attempts where allowed_from <= app.local_day(now());
   delete from public.community_rank_snapshots where week < app.local_day(now()) - 60;

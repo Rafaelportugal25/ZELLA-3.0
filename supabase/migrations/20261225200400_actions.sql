@@ -341,8 +341,10 @@ begin
   end if;
   -- Two workouts a day give XP, and only the ones with at least 10 minutes.
   if new_.duration_sec >= 600 and (
-    select count(*) from public.xp_entries x where x.user_id = me and x.reason = 'workout'
-      and x.amount > 0 and app.local_day(x.created_at) = app.local_day(now())
+    -- One that was erased gives its place back.
+    select count(*) from (select from public.xp_entries x where x.user_id = me and x.reason = 'workout'
+      and x.created_at >= app.local_day(now())::timestamp at time zone 'America/Sao_Paulo'
+      group by x.source_id having sum(x.amount) > 0) paid
   ) < 2 then perform app.set_xp(me, 'workout', new_.id::text, true); end if;
   perform app.settle_streak(me);
   done := app.settle_challenges(me);
@@ -381,6 +383,8 @@ begin
     select from public.challenge_participants c
     where c.challenge_id = challenge and c.user_id = me and c.completed_at is not null
   ) then perform app.fail('not_allowed'); end if;
+  if nullif(trim(input ->> 'text'), '') is null and nullif(trim(input ->> 'title'), '') is null
+    and coalesce(jsonb_array_length(input -> 'images'), 0) = 0 then perform app.fail('invalid'); end if;
   perform app.hit('post', 20, '1 hour');
   insert into public.posts (id, author_id, type, sport, text, title, images, challenge_id)
   values (id, me, kind::public.post_type, (input ->> 'sport')::public.sport_id,
@@ -392,6 +396,9 @@ create function rpc.edit_post(id uuid, body text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me();
 begin
+  if nullif(trim(body), '') is null and exists (select from public.posts p where p.id = edit_post.id
+    and p.author_id = me and p.type in ('photo', 'achievement') and p.title is null and cardinality(p.images) = 0)
+  then perform app.fail('invalid'); end if;
   update public.posts p set text = nullif(trim(body), ''), edited_at = now()
   where p.id = edit_post.id and p.author_id = me and p.state = 'visible';
   if not found then perform app.fail('not_found'); end if;
@@ -556,7 +563,9 @@ create function rpc.set_member(community uuid, on_ boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me(); target public.communities;
 begin
-  select * into target from public.communities c where c.id = community for share;
+  perform app.lock_person(me);
+  -- The counter writes to this row: a weaker lock would make two people wait for each other.
+  select * into target from public.communities c where c.id = community for no key update;
   if target.id is null or not app.can_see_community(community) then perform app.fail('not_found'); end if;
   if not on_ then
     -- A founder cannot leave the community without an owner.
@@ -585,6 +594,7 @@ begin
     perform app.fail('not_allowed');
   end if;
   if accept then
+    perform app.lock_person(person);
     update public.community_members set state = 'active', joined_at = now()
     where community_id = community and user_id = person and state = 'pending';
     if not found then perform app.fail('not_found'); end if;

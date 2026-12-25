@@ -28,6 +28,11 @@ create function app.can_write() returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
   select exists (select from public.profiles where id = auth.uid() and onboarded and status = 'active');
 $$;
+create function app.my_blocks() returns setof uuid
+language sql stable security definer parallel safe set search_path = '' as $$
+  select blocked_id from public.blocks where blocker_id = auth.uid()
+  union select blocker_id from public.blocks where blocked_id = auth.uid();
+$$;
 create function app.can_see(owner uuid, visible_to public.visibility) returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
   select case
@@ -127,7 +132,7 @@ revoke execute on all functions in schema app from public, anon;
 grant execute on function app.can_see(uuid, public.visibility), app.is_adult(), app.can_write(),
   app.can_see_section(uuid, public.profile_section), app.can_see_community(uuid),
   app.can_see_inside(uuid), app.can_see_event(uuid), app.can_see_post(uuid),
-  app.is_in_thread(uuid), app.is_staff(), app.role_in(uuid),
+  app.is_in_thread(uuid), app.is_staff(), app.role_in(uuid), app.my_blocks(),
   -- Used by check constraints and generated columns, which run as the caller.
   app.plain(text), app.is_image(text, uuid), app.are_images(text[], uuid), app.is_cover(jsonb, uuid),
   app.are_links(text[]), app.is_list(anycompatiblearray), app.are_short(text[], int), app.local_day(timestamptz), app.fail(text),
@@ -150,8 +155,10 @@ grant select (id, name, headline, bio, city, neighborhood, sports, level, times,
   pinned, onboarded, xp, connections_count, followers_count, created_at) on public.profiles to authenticated;
 grant update (name, headline, bio, city, neighborhood, sports, level, times, goal_kind,
   goal_event_id, goal_date, photo, cover, links, pinned) on public.profiles to authenticated;
+-- The same rule as app.can_see(id, 'public'), asked once for the whole reading and not for each row.
 create policy "seen by who may see the person" on public.profiles for select to authenticated
-  using (app.can_see(id, 'public'));
+  using (id = (select auth.uid()) or ((select app.is_adult()) and onboarded and status = 'active'
+    and id <> all (array(select app.my_blocks()))));
 create policy "changed by the person" on public.profiles for update to authenticated
   using (id = (select auth.uid()) and status = 'active')
   with check (id = (select auth.uid()));

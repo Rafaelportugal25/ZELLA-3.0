@@ -1,0 +1,41 @@
+-- The tables are closed to the app. The tests open them, to check the rules of each row, which are
+-- the second lock. Only inside the transaction of the test.
+grant select (id, name, headline, bio, city, neighborhood, sports, level, times, photo, cover, links,
+  pinned, onboarded, xp, connections_count, followers_count, created_at) on public.profiles to authenticated;
+grant select on public.profile_private to authenticated;
+grant select on public.user_prefs
+  to authenticated;
+grant select on public.profile_visibility to authenticated;
+grant select, delete on public.personal_records to authenticated;
+grant select on public.resume_items to authenticated;
+grant select, delete on public.recommendations to authenticated;
+grant select on public.user_medals to authenticated;
+grant select on public.connections, public.follows, public.blocks to authenticated;
+grant select on public.mutes to authenticated;
+grant select on public.activities, public.activity_routes, public.xp_entries, public.daily_points
+  to authenticated;
+grant select on public.plan_days to authenticated;
+grant select, delete on public.coach_messages to authenticated;
+grant select on public.coach_changes to authenticated;
+grant select on public.communities, public.community_members, public.community_rank_snapshots,
+  public.challenges, public.challenge_participants to authenticated;
+grant select on public.events, public.event_lots, public.event_orders, public.event_rsvps,
+  public.event_checkins to authenticated;
+grant select on public.saved_events to authenticated;
+grant select (id, author_id, type, text, title, sport, images, activity_id, event_id, community_id,
+  challenge_id, news_id, points, visibility, state, kudos_count, comment_count, created_at, edited_at)
+  on public.posts to authenticated;
+grant select on public.news, public.post_kudos, public.comments, public.comment_likes,
+  public.story_frames to authenticated;
+grant select on public.saved_posts, public.hidden_posts to authenticated;
+grant select on public.story_views to authenticated;
+grant select on public.threads, public.thread_members, public.messages, public.message_reactions
+  to authenticated;
+grant select (id, reporter_id, target, target_id, reason, details, state, created_at) on public.reports
+  to authenticated;
+grant select on public.notifications, public.consents,
+  public.entitlements to authenticated;
+grant select (id, subject_id, target, target_id, action, note, appeal, appealed_at, created_at)
+  on public.moderation_actions to authenticated;
+grant select, delete on public.search_history to authenticated;
+grant select on public.paywall_claims to authenticated;
