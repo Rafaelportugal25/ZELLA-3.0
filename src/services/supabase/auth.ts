@@ -19,7 +19,7 @@ import { useSession } from '@/store/session';
 
 import { ServiceError, type ServiceErrorCode } from '../errors';
 import { signInAsDemo } from '../mock/auth';
-import { run, closeClient, supabase, toServiceError } from './client';
+import { run, invoke, closeClient, supabase, toServiceError } from './client';
 import { loadMe } from './user';
 
 const CODES: Record<string, ServiceErrorCode> = {
@@ -268,18 +268,8 @@ export const auth: AuthService = {
   },
   exportData: async () => JSON.stringify(await run('export_data'), null, 2),
   deleteAccount: async (password) => {
-    const { data, error } = await supabase().functions.invoke('delete-account', {
-      body: { password },
-    });
-    if (error) {
-      const answer = (error as { context?: Response }).context;
-      const code =
-        answer instanceof Response
-          ? ((await answer.json().catch(() => ({}))) as { error?: string }).error
-          : undefined;
-      throw toServiceError({ message: code ?? (answer ? 'unknown' : 'network') });
-    }
-    if (!(data as { deleted?: boolean }).deleted) throw new ServiceError('unknown');
+    const data = await invoke<{ deleted?: boolean }>('delete-account', { password });
+    if (!data.deleted) throw new ServiceError('unknown');
     await leave('local');
   },
   observe: (onEnd) => {

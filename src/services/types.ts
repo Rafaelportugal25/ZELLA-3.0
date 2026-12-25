@@ -111,7 +111,15 @@ export type EventView = SportEvent & {
   organizer: Community;
   /** Founder or moderator of the community that organizes. */
   canManage: boolean;
+  /** The registration of the person in a paid event. */
+  order?: EventOrder;
 };
+export interface EventOrder {
+  state: 'reserved' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'failed' | 'disputed';
+  /** Reais. */
+  price: number;
+  canRefund: boolean;
+}
 export type CommunityView = Community & {
   role: 'founder' | 'moderator' | 'member' | null;
   /** Asked to join a private community. */
@@ -317,8 +325,14 @@ export type CheckInResult =
   | { status: 'done'; communities: number }
   | { status: 'invalid_code' | 'needs_code' | 'too_far' | 'rate_limited' | 'requires_payment' };
 /** `url`: where to pay. The seat is kept until `expiresAt`. */
-export type RegisterResult =
-  { status: 'confirmed' } | { status: 'requires_payment'; url: string; expiresAt: string };
+export type RegisterResult = { status: 'confirmed' } | { status: 'requires_payment'; url: string };
+export interface Selling {
+  /** The payments are open in the app. */
+  isOpen: boolean;
+  /** Stripe approved who organizes. */
+  isReady: boolean;
+  feePercent: number;
+}
 export interface EventService {
   list(filter?: EventFilter, cursor?: string): Promise<Page<EventView>>;
   byId(id: string): Promise<EventView>;
@@ -334,6 +348,12 @@ export interface EventService {
   /** For who organizes: what the others point the camera at, or type. It changes all the time. */
   checkInCode(id: string): Promise<{ token: string; digits: string; expiresAt: string }>;
   cancel(id: string): Promise<void>;
+  /** Gives a paid seat back. The money returns by the same way it came. */
+  refund(id: string): Promise<void>;
+  /** Whether this person can charge for an event. */
+  selling(): Promise<Selling>;
+  /** Registers where to receive. An address when Stripe still needs something from the person. */
+  startSelling(): Promise<{ isReady: boolean; url?: string }>;
   /** Puts the check-in in the feed, once. */
   shareCheckIn(id: string): Promise<void>;
   /** Only for the founder of the community. */
@@ -446,8 +466,17 @@ export interface ProOffer {
   yearly: number;
   trialDays: number;
 }
+export interface Subscription {
+  provider: 'stripe' | 'app_store' | 'play_store';
+  plan: ProPlan;
+  status: string;
+  /** When it renews, or ends when `willEnd`. */
+  until: string;
+  willEnd: boolean;
+}
 export interface ProService {
   isPro(): Promise<boolean>;
+  subscription(): Promise<Subscription | null>;
   /** What can be bought now. Null when payments are off. */
   offer(): Promise<ProOffer | null>;
   /** Address of the payment page. Pro only starts when the payment is confirmed. */

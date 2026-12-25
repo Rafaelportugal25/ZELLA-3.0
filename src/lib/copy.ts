@@ -21,6 +21,12 @@ export const copy = {
     not_open: 'Ainda não está aberto.',
     requires_payment: 'Falta pagar para confirmar.',
     payments_off: 'Os pagamentos ainda não estão abertos.',
+    already_paid: 'Isso já está pago.',
+    order_open: 'Você tem um pagamento aberto em outro lote. Termine ou espere 35 minutos.',
+    too_late: 'O prazo para devolução terminou.',
+    needs_seller: 'Antes de cobrar, cadastre onde você quer receber.',
+    has_sales:
+      'Você tem evento com inscrições pagas. Cancele o evento para devolver o dinheiro e tente de novo.',
     consent: 'Falta sua autorização para isso.',
     unknown: 'Algo deu errado. Tente de novo.',
   },
@@ -449,6 +455,27 @@ export const copy = {
       'Na versão final, a assinatura renova sozinha até você cancelar na loja do seu celular. Aqui tudo é simulado.',
     active: 'Assinatura simulada ativa',
     closed: 'As assinaturas ainda não abriram. Por enquanto, tudo que é grátis está liberado.',
+    real: {
+      start: (days: number) => (days ? `Começar ${days} dias grátis` : 'Assinar o Pro'),
+      trial: (days: number) =>
+        days
+          ? `${days} dias grátis. Depois, renova sozinha até você cancelar.`
+          : 'Renova sozinha até você cancelar.',
+      legal:
+        'O pagamento é feito no Stripe. O ZELLA nunca vê o número do seu cartão. Cancele quando quiser: o Pro vale até o fim do período pago.',
+      restore: 'Já paguei',
+      none: 'Não achamos uma assinatura ativa na sua conta.',
+      confirming: 'Confirmando o pagamento',
+      confirmingText: 'Costuma levar alguns segundos. Pode ficar nesta tela.',
+      slow: 'Ainda não confirmou. Se você pagou, o Pro entra sozinho assim que o Stripe avisar.',
+      renews: (day: string) => `Renova em ${day}`,
+      trialUntil: (day: string) => `Grátis até ${day}. Depois, começa a cobrança.`,
+      ends: (day: string) => `Vale até ${day} e não renova.`,
+      late: 'O último pagamento não passou. Atualize o cartão para não perder o Pro.',
+      manage: 'Gerenciar assinatura',
+      inStore:
+        'Você assinou pela loja do celular. Para mudar ou cancelar, abra as assinaturas da loja.',
+    },
     cancel: 'Cancelar assinatura',
     cancelTitle: 'Cancelar o Pro?',
     cancelText: 'Você volta ao plano grátis. Seu histórico e seu perfil continuam iguais.',
@@ -986,6 +1013,38 @@ export const copy = {
       done: { title: 'Check-in feito', text: 'Os pontos já estão nas suas comunidades.' },
       doneAlone: { title: 'Check-in feito', text: 'Sua presença está registrada.' },
     },
+    order: {
+      reserved: { title: 'Falta pagar', text: 'Sua vaga está guardada por alguns minutos.' },
+      confirming: { title: 'Confirmando o pagamento', text: 'Costuma levar alguns segundos.' },
+      processing: {
+        title: 'Pagamento em processamento',
+        text: 'Sua vaga está guardada. Avisamos quando confirmar.',
+      },
+      refunding: {
+        title: 'Devolução em andamento',
+        text: 'O dinheiro volta pelo mesmo meio do pagamento.',
+      },
+      refunded: { title: 'Dinheiro devolvido', text: 'No cartão, aparece em até duas faturas.' },
+      failed: { title: 'O pagamento não passou', text: 'Você pode tentar de novo.' },
+      disputed: {
+        title: 'Pagamento em análise',
+        text: 'O banco está conferindo a compra. Sua entrada fica suspensa até a resposta.',
+      },
+      tooLate: 'O prazo para devolução terminou.',
+      waiting: 'Aguarde',
+      pay: 'Pagar inscrição',
+      give: 'Cancelar inscrição',
+      giveTitle: 'Cancelar a inscrição?',
+      giveText: (price: string) => `Sua vaga abre para outra pessoa e ${price} voltam para você.`,
+      given: 'Inscrição cancelada. O dinheiro está voltando.',
+      sheet: {
+        seat: 'A vaga fica guardada por 35 minutos enquanto você paga.',
+        refund:
+          'Devolução de tudo até 48 horas antes do evento, ou em até 7 dias da compra se ele ainda não começou. Se o evento for cancelado, o dinheiro volta sozinho.',
+        card: 'O pagamento é feito no Stripe e aparece como ZELLA. O ZELLA nunca vê o número do seu cartão.',
+        go: (price: string) => `Pagar ${price}`,
+      },
+    },
     cancel: 'Não vou mais',
     cancelTitle: 'Cancelar sua presença?',
     cancelText: 'O evento sai da sua agenda. Você pode confirmar de novo depois.',
@@ -1073,6 +1132,9 @@ export const copy = {
     capacity: 'Vagas',
     price: 'Preço',
     priceNote: 'Deixe em branco se for gratuito.',
+    priceFee: (percent: string) => `De R$ 10 para cima. O ZELLA fica com ${percent}%.`,
+    sell: 'Quer cobrar inscrição?',
+    sellText: 'Cadastre onde você quer receber.',
     level: 'Nível',
     description: 'Descrição',
     descriptionPlaceholder: 'O que vai rolar?',
@@ -1090,7 +1152,37 @@ export const copy = {
       venue: 'Diga onde é o ponto de encontro.',
       capacity: 'Informe de 2 a 10.000 vagas.',
       description: 'Conte em uma frase o que vai rolar.',
+      price: 'O preço mínimo é R$ 10.',
     },
+  },
+  sell: {
+    title: 'Receber por eventos',
+    text: 'Para cobrar inscrição, você se cadastra no Stripe, a empresa que cuida do pagamento. Leva poucos minutos.',
+    closed: 'A venda de inscrições ainda não abriu. Por enquanto, os eventos são gratuitos.',
+    rules: [
+      {
+        title: 'Sua parte',
+        text: (percent: string) => `O ZELLA fica com ${percent}% de cada inscrição. O resto é seu.`,
+      },
+      { title: 'Quando cai', text: () => 'O dinheiro sai 3 dias depois do fim do evento.' },
+      {
+        title: 'Devolução',
+        text: () =>
+          'A pessoa recebe tudo de volta até 48 horas antes do evento, ou em até 7 dias da compra se ele ainda não começou.',
+      },
+      { title: 'Se você cancelar', text: () => 'Todo mundo recebe o dinheiro de volta sozinho.' },
+    ],
+    go: 'Continuar no Stripe',
+    more: 'Terminar meu cadastro',
+    ready: {
+      title: 'Tudo certo para receber',
+      text: 'Seu cadastro foi aprovado. Você já pode cobrar inscrição nos seus eventos.',
+    },
+    waiting: {
+      title: 'Cadastro em análise',
+      text: 'O Stripe ainda confere seus dados, ou falta preencher alguma parte.',
+    },
+    create: 'Criar evento',
   },
   communities: {
     title: 'Comunidades',

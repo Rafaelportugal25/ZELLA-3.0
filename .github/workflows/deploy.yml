@@ -42,12 +42,12 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       - name: Database
-        run: npx supabase link --project-ref "$SUPABASE_PROJECT" && npx supabase db push --include-all --yes
+        run: npx supabase db push --remote="$SUPABASE_PROJECT" --include-all --yes
       - name: Functions of the server
         run: |
-          npx supabase secrets set --project-ref "$SUPABASE_PROJECT" APP_ORIGINS="$ZELLA_SITE_URL"
-          npx supabase functions deploy --project-ref "$SUPABASE_PROJECT" --use-api
-          npx supabase db query --linked "insert into app.settings values ('functions_url', to_jsonb('https://$SUPABASE_PROJECT.supabase.co/functions/v1'::text)) on conflict (key) do update set value = excluded.value"
+          npx supabase secrets set --remote="$SUPABASE_PROJECT" APP_ORIGINS="$ZELLA_SITE_URL"
+          npx supabase functions deploy --remote="$SUPABASE_PROJECT" --use-api
+          npx supabase db query --remote="$SUPABASE_PROJECT" "insert into app.settings values ('functions_url', to_jsonb('https://$SUPABASE_PROJECT.supabase.co/functions/v1'::text)) on conflict (key) do update set value = excluded.value"
       - name: Site
         run: npx -y wrangler@4.177.0 deploy
       - name: It is alive

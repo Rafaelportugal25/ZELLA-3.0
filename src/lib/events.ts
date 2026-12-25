@@ -97,7 +97,8 @@ export function isDoorOpen(
 }
 
 /** What the main button of the event does now. */
-export type EventStep = 'going' | 'register' | 'checkin' | 'confirmed' | 'done' | 'over';
+export type EventStep =
+  'going' | 'register' | 'waiting' | 'checkin' | 'confirmed' | 'done' | 'over';
 
 export function eventStep(event: EventView, now: Date, isReal = false): EventStep {
   const startsAt = new Date(event.startsAt);
@@ -105,10 +106,18 @@ export function eventStep(event: EventView, now: Date, isReal = false): EventSte
   const isOpen = isReal ? isDoorOpen(event, now) : isSameDay(startsAt, now);
   const isPast = isReal ? startsAt < now : differenceInCalendarDays(startsAt, now) < 0;
   if (isPast && !isOpen) return 'over';
+  if (isReal && openLot(event).price > 0 && !event.canManage) {
+    // In a paid event, paying is what confirms.
+    const state = event.order?.state;
+    if (state === 'processing' || state === 'refunding' || state === 'disputed') return 'waiting';
+    if (!event.isGoing) return 'register';
+  }
   if (!event.isGoing) return 'going';
   if (isOpen) return 'checkin';
   // Free events have no registration: saying "Eu vou" is enough.
-  return openLot(event).price === 0 || event.registeredLotId ? 'confirmed' : 'register';
+  return openLot(event).price === 0 || event.registeredLotId || (isReal && event.canManage)
+    ? 'confirmed'
+    : 'register';
 }
 
 /** "Juliana e mais 23 conexões vão" */

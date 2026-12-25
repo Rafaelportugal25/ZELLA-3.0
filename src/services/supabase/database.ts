@@ -707,6 +707,7 @@ export type Database = {
           is_active: boolean;
           plan: string | null;
           provider: string;
+          seen_at: string;
           status: string;
           updated_at: string;
           user_id: string;
@@ -720,6 +721,7 @@ export type Database = {
           is_active?: boolean;
           plan?: string | null;
           provider: string;
+          seen_at?: string;
           status: string;
           updated_at?: string;
           user_id: string;
@@ -732,6 +734,7 @@ export type Database = {
           is_active?: boolean;
           plan?: string | null;
           provider?: string;
+          seen_at?: string;
           status?: string;
           updated_at?: string;
           user_id?: string;
@@ -828,44 +831,68 @@ export type Database = {
       event_orders: {
         Row: {
           created_at: string;
-          event_id: string;
+          event_id: string | null;
+          event_name: string;
           fee_cents: number;
+          holds_seat: boolean;
           id: string;
-          lot_id: string;
+          lot_id: string | null;
+          paid_at: string | null;
           price_cents: number;
+          refund_reason: string | null;
+          refund_wanted_at: string | null;
           reserved_until: string;
+          seller_account: string | null;
           state: Database['public']['Enums']['order_state'];
+          stripe_charge_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_session_id: string | null;
+          stripe_transfer_id: string | null;
           updated_at: string;
           user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          event_id: string;
+          event_id?: string | null;
+          event_name?: string;
           fee_cents: number;
+          holds_seat?: boolean;
           id?: string;
-          lot_id: string;
+          lot_id?: string | null;
+          paid_at?: string | null;
           price_cents: number;
+          refund_reason?: string | null;
+          refund_wanted_at?: string | null;
           reserved_until: string;
+          seller_account?: string | null;
           state?: Database['public']['Enums']['order_state'];
+          stripe_charge_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_session_id?: string | null;
+          stripe_transfer_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
         Update: {
           created_at?: string;
-          event_id?: string;
+          event_id?: string | null;
+          event_name?: string;
           fee_cents?: number;
+          holds_seat?: boolean;
           id?: string;
-          lot_id?: string;
+          lot_id?: string | null;
+          paid_at?: string | null;
           price_cents?: number;
+          refund_reason?: string | null;
+          refund_wanted_at?: string | null;
           reserved_until?: string;
+          seller_account?: string | null;
           state?: Database['public']['Enums']['order_state'];
+          stripe_charge_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_session_id?: string | null;
+          stripe_transfer_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -2426,7 +2453,10 @@ export type Database = {
       app_errors: { Args: Record<PropertyKey, never>; Returns: Json };
       appeal: { Args: { body: string; decision: string }; Returns: undefined };
       appeals: { Args: Record<PropertyKey, never>; Returns: Json };
+      ask_refund: { Args: { event: string }; Returns: string };
+      attach_session: { Args: { order_: string; session: string }; Returns: undefined };
       block: { Args: { person: string }; Returns: undefined };
+      blocks_leaving: { Args: { person: string }; Returns: boolean };
       cancel_event: { Args: { event: string }; Returns: undefined };
       challenges: { Args: { community?: string }; Returns: Json };
       check_in: {
@@ -2435,6 +2465,7 @@ export type Database = {
       };
       checkin_code: { Args: { event: string }; Returns: Json };
       city_ranking: { Args: { city: Database['public']['Enums']['city_id'] }; Returns: Json };
+      claim_due_paywall: { Args: { triggers: string[] }; Returns: string };
       comments: { Args: { after?: string; max_rows?: number; post: string }; Returns: Json };
       communities: {
         Args: {
@@ -2473,6 +2504,14 @@ export type Database = {
       };
       export_data: { Args: Record<PropertyKey, never>; Returns: Json };
       feed: { Args: { after?: string; tab?: string }; Returns: Json };
+      find_payment: {
+        Args: { customer?: string; payment_intent?: string; session?: string };
+        Returns: Json;
+      };
+      finish_payment_event: {
+        Args: { error?: string; id: string; provider: string };
+        Returns: undefined;
+      };
       get_activity: { Args: { id: string }; Returns: Json };
       get_challenge: { Args: { id: string }; Returns: Json };
       get_community: { Args: { id: string }; Returns: Json };
@@ -2503,6 +2542,7 @@ export type Database = {
       my_followers: { Args: Record<PropertyKey, never>; Returns: Json };
       my_network: { Args: { wanted: string }; Returns: Json };
       my_streak: { Args: Record<PropertyKey, never>; Returns: number };
+      my_subscription: { Args: Record<PropertyKey, never>; Returns: Json };
       my_xp: { Args: Record<PropertyKey, never>; Returns: Json };
       notifications: { Args: { before?: string; max_rows?: number }; Returns: Json };
       orphan_files: {
@@ -2512,12 +2552,16 @@ export type Database = {
           path: string;
         }[];
       };
+      payer: { Args: { person: string }; Returns: Json };
+      payment_chores: { Args: Record<PropertyKey, never>; Returns: Json };
       posts_by: { Args: { community?: string; person?: string; saved?: boolean }; Returns: Json };
+      pro_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       publish_activity: { Args: { id: string; input: Json }; Returns: Json };
       publish_post: { Args: { id: string; input: Json }; Returns: string };
       pulse: { Args: Record<PropertyKey, never>; Returns: Json };
       react_to_message: { Args: { message: string; reaction?: string }; Returns: undefined };
       recommend: { Args: { body: string; person: string }; Returns: undefined };
+      refund_before_leaving: { Args: { person: string }; Returns: undefined };
       register_free: { Args: { event: string; lot: string }; Returns: undefined };
       remember_search: { Args: { query: string }; Returns: undefined };
       remove_connection: { Args: { person: string }; Returns: undefined };
@@ -2537,12 +2581,31 @@ export type Database = {
         Returns: undefined;
       };
       request_connection: { Args: { person: string }; Returns: undefined };
+      reserve_seat: { Args: { event: string; lot: string }; Returns: Json };
+      save_customer: { Args: { person: string; stripe_id: string }; Returns: string };
+      save_entitlement: {
+        Args: {
+          cancel_at_period_end: boolean;
+          external_id: string;
+          is_active: boolean;
+          period_end: string;
+          person: string;
+          plan: string;
+          provider: string;
+          seen_at: string;
+          status: string;
+        };
+        Returns: undefined;
+      };
       save_news: { Args: { id: string; news: Json }; Returns: undefined };
       save_route: { Args: { activity: string; points: Json }; Returns: undefined };
+      save_seller: { Args: { account: string; person: string; ready: boolean }; Returns: string };
+      save_transfer: { Args: { order_: string; transfer: string }; Returns: undefined };
       search: {
         Args: { query: string; sports?: Database['public']['Enums']['sport_id'][] };
         Returns: Json;
       };
+      selling: { Args: Record<PropertyKey, never>; Returns: Json };
       send_message: {
         Args: { attachment?: Json; body: string; id: string; thread: string };
         Returns: undefined;
@@ -2573,6 +2636,10 @@ export type Database = {
       };
       set_route_shared: { Args: { activity: string; on_: boolean }; Returns: undefined };
       set_section_visibility: { Args: { sections: Json }; Returns: undefined };
+      settle_order: {
+        Args: { charge?: string; news: string; order_: string; payment_intent?: string };
+        Returns: string;
+      };
       share_checkin: { Args: { event: string }; Returns: undefined };
       stories: { Args: Record<PropertyKey, never>; Returns: Json };
       suggestions: {
@@ -2584,6 +2651,10 @@ export type Database = {
           with_sport?: Database['public']['Enums']['sport_id'];
         };
         Returns: Json;
+      };
+      take_payment_event: {
+        Args: { id: string; provider: string; type: string };
+        Returns: boolean;
       };
       tell_typing: { Args: { thread: string }; Returns: undefined };
       thread_with: { Args: { person: string }; Returns: string };

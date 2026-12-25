@@ -79,6 +79,38 @@ export const EventView = SportEvent.extend({
   connectionsGoing: z.array(User),
   organizer: Community,
   canManage: z.boolean(),
+  order: z
+    .object({
+      state: z.enum([
+        'reserved',
+        'processing',
+        'paid',
+        'refunding',
+        'refunded',
+        'failed',
+        'disputed',
+      ]),
+      price: z.number(),
+      canRefund: z.boolean(),
+    })
+    .optional(),
+});
+export const Selling = z.object({
+  isOpen: z.boolean(),
+  isReady: z.boolean(),
+  feePercent: z.number(),
+});
+export const Subscription = z.object({
+  provider: z.enum(['stripe', 'app_store', 'play_store']),
+  plan: z.enum(['monthly', 'yearly']),
+  status: z.string(),
+  until: z.string(),
+  willEnd: z.boolean(),
+});
+export const ProOffer = z.object({
+  monthly: z.number(),
+  yearly: z.number(),
+  trialDays: z.number(),
 });
 
 const ranked = {

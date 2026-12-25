@@ -598,6 +598,9 @@ export const mockServices: Services = {
         return { status: 'done' as const, communities: myCommunities() };
       }),
     checkInCode: () => read(() => ({ token: 'demo', digits: '000000', expiresAt: now() })),
+    refund: () => notInDemo(),
+    selling: () => read(() => ({ isOpen: true, isReady: true, feePercent: 10 })),
+    startSelling: () => read(() => ({ isReady: true })),
     cancel: (id) =>
       write(() =>
         useSocial.setState((s) => ({
@@ -934,6 +937,7 @@ export const mockServices: Services = {
     checkout: () => notInDemo(),
     restore: () => read(() => false),
     manage: () => notInDemo(),
+    subscription: () => read(() => null),
     setPro: (isPro) => write(() => usePlanStore.setState({ isPro })),
     claimPaywall: (trigger) => write(() => claimPaywall(trigger)),
     claimDuePaywall: (triggers) =>

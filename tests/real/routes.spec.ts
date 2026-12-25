@@ -27,6 +27,7 @@ const SCREENS = [
   '/coach',
   '/devices',
   '/pro',
+  '/sell',
   '/notifications',
   '/search',
   '/settings',

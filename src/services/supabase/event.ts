@@ -1,9 +1,8 @@
 import type { EventService } from '@/services/types';
 
-import { ServiceError } from '../errors';
-import { ask, load, myId, run, supabase } from './client';
+import { ask, invoke, load, myId, run, supabase } from './client';
 import { once } from './once';
-import { CheckIn, CheckInCode, EventView, pageOf, User, z } from './views';
+import { CheckIn, CheckInCode, EventView, pageOf, Selling, User, z } from './views';
 
 const AGENDA = 100;
 const byId = (id: string) => load(EventView, 'get_event', { id });
@@ -35,8 +34,12 @@ export const event: EventService = {
   },
   people: (id) => load(z.array(User), 'event_people', { event: id }),
   register: async (id, lotId) => {
-    await run('register_free', { event: id, lot: lotId });
-    return { status: 'confirmed' };
+    const { url } = await invoke<{ url: string }>('payments', {
+      action: 'seat',
+      event: id,
+      lot: lotId,
+    });
+    return { status: 'requires_payment', url };
   },
   checkIn: async (id, proof = {}) => {
     const { error, communities } = await load(CheckIn, 'check_in', {
@@ -52,13 +55,21 @@ export const event: EventService = {
   cancel: async (id) => {
     await run('cancel_event', { event: id });
   },
+  refund: async (id) => {
+    await invoke('payments', { action: 'refund', event: id });
+  },
+  selling: () => load(Selling, 'selling'),
+  startSelling: async () => {
+    const { ready, url } = await invoke<{ ready: boolean; url?: string }>('payments', {
+      action: 'sell',
+    });
+    return { isReady: ready, url };
+  },
   shareCheckIn: async (id) => {
     await run('share_checkin', { event: id });
   },
   create: (input) =>
     once(`event:${JSON.stringify(input)}`, async (id) => {
-      // Selling comes with the payments.
-      if (input.price > 0) throw new ServiceError('payments_off');
       await run('create_event', { id, input });
       return byId(id);
     }),

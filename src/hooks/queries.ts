@@ -133,12 +133,23 @@ export const useEvents = (filter: EventFilter = {}) =>
     ...pages(['events', filter], (cursor) => services.event.list(filter, cursor)),
     select: inOrder<EventView>,
   });
-export const useEvent = (id = '') =>
+/** `isPaying`: came back from the payment page. Looks again until the answer arrives. */
+export const useEvent = (id = '', isPaying = false) =>
   useQuery({
     queryKey: ['event', id],
     queryFn: () => services.event.byId(id),
     enabled: id !== '',
+    refetchInterval: ({ state }) => {
+      const order = state.data?.order?.state;
+      const isWaiting =
+        order === 'processing' || order === 'refunding' || (isPaying && order === 'reserved');
+      return isWaiting && state.dataUpdateCount < 200 ? 4000 : false;
+    },
   });
+export const useSelling = () =>
+  useQuery({ queryKey: ['selling'], queryFn: services.event.selling });
+export const useStartSelling = () => useAction(services.event.startSelling);
+export const useRefund = () => useAction(services.event.refund);
 export const useEventPeople = (id: string) =>
   useQuery({ queryKey: ['eventPeople', id], queryFn: () => services.event.people(id) });
 export const useAgenda = () => useQuery({ queryKey: ['agenda'], queryFn: services.event.agenda });
@@ -684,6 +695,12 @@ export function useAskCoach() {
   };
   return { steps, ask };
 }
+export const useProOffer = () => useQuery({ queryKey: ['pro-offer'], queryFn: services.pro.offer });
+export const useSubscription = () =>
+  useQuery({ queryKey: ['subscription'], queryFn: services.pro.subscription });
+export const useProCheckout = () => useMutation({ mutationFn: services.pro.checkout });
+export const useProManage = () => useMutation({ mutationFn: services.pro.manage });
+export const useProRestore = () => useAction(services.pro.restore);
 export const useSetPro = () => useAction(services.pro.setPro);
 export const useUpdateProfile = () => useAction(services.user.update);
 export const useRecommend = () =>

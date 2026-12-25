@@ -42,6 +42,8 @@ export const emptyEvent = (community: Community): EventForm => ({
 export function readEvent(
   form: EventForm,
   now = new Date(),
+  /** Reais. A price below it, other than zero, is refused. */
+  minPrice = 0,
 ): { errors: EventFormErrors; event: NewEvent | null } {
   const errors: EventFormErrors = {};
   const [name, venue, description] = [form.name.trim(), form.venue.trim(), form.description.trim()];
@@ -54,6 +56,8 @@ export function readEvent(
   if (!venue) errors.venue = e.venue;
   if (!(capacity >= 2 && capacity <= 10_000)) errors.capacity = e.capacity;
   if (!description) errors.description = e.description;
+  const price = Number(form.price);
+  if (price > 0 && price < minPrice) errors.price = e.price;
   if (!startsAt || Object.keys(errors).length > 0) return { errors, event: null };
   return {
     errors,
@@ -68,7 +72,7 @@ export function readEvent(
       startsAt: startsAt.toISOString(),
       distance: Number(form.distance.replace(',', '.')) ? `${form.distance} km` : undefined,
       communityId: form.community.id,
-      price: Number(form.price),
+      price,
     },
   };
 }
