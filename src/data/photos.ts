@@ -39,6 +39,8 @@ export function photoPool(kind: SportId | CityId | string): string[] {
 
 /** Which photo a seed stands for. The same seed always gives the same one. */
 export function slotOf(seed: string, sport?: SportId, city?: CityId): string | null {
+  // Sent by a person: nothing in the registry stands for it.
+  if (seed.startsWith('storage:')) return null;
   if (seed.startsWith(PREFIX)) {
     const slot = seed.slice(PREFIX.length);
     if (slot in photoFiles) return slot;

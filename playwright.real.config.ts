@@ -1,0 +1,22 @@
+import { defineConfig } from '@playwright/test';
+
+/** Real accounts against the local Supabase (`npm run db:start`). The demo has its own config. */
+export default defineConfig({
+  testDir: 'tests/real',
+  // The people of these tests meet each other.
+  workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-real' }]],
+  use: {
+    baseURL: 'http://localhost:4174',
+    viewport: { width: 390, height: 844 },
+    actionTimeout: 15_000,
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+  },
+  webServer: {
+    command: 'npx serve dist-real -s -l 4174',
+    url: 'http://localhost:4174',
+    reuseExistingServer: true,
+  },
+});

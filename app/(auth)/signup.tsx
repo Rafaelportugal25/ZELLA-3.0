@@ -3,12 +3,23 @@ import { Lock, Mail, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { LegalText, ProviderButtons, useReplaceAccountGuard } from '@/components/feature/AuthParts';
+import {
+  BirthDateField,
+  LegalText,
+  ProviderButtons,
+  Underage,
+  useReplaceAccountGuard,
+} from '@/components/feature/AuthParts';
+import { useCaptcha } from '@/components/feature/Captcha';
 import { Button, Checkbox, Screen, TextField, Text, useSheet, useToast } from '@/components/ui';
+import { BACKEND_ENABLED } from '@/config/backend';
 import { useEnter, useSignInWithProvider, useSignUp } from '@/hooks/use-auth';
 import { useGoBack } from '@/hooks/use-go-back';
-import { formErrors, SignupForm } from '@/lib/auth-forms';
+import { formErrors, isUnderage, SignupForm } from '@/lib/auth-forms';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
+import { isServiceError } from '@/services';
+import { closeAgeGate, isAgeGateClosed } from '@/store/age-gate';
 import { space } from '@/theme';
 
 const t = copy.auth;
@@ -22,7 +33,15 @@ export default function SignupScreen() {
   const { showToast } = useToast();
   const signUp = useSignUp();
   const provider = useSignInWithProvider();
-  const [values, setValues] = useState({ name: '', email: '', password: '', terms: false });
+  const captcha = useCaptcha();
+  const [closed, setClosed] = useState(isAgeGateClosed);
+  const [values, setValues] = useState({
+    name: '',
+    email: '',
+    birthDate: '',
+    password: '',
+    terms: false,
+  });
   const [submitted, setSubmitted] = useState(false);
 
   const errors = submitted ? formErrors(SignupForm, values) : {};
@@ -31,17 +50,33 @@ export default function SignupScreen() {
     <K extends keyof typeof values>(field: K) =>
     (value: (typeof values)[K]) =>
       setValues((now) => ({ ...now, [field]: value }));
-  const onError = () => showToast(copy.common.error, 'error');
+  const closeForAge = () => {
+    closeAgeGate();
+    setClosed(true);
+  };
+  const onError = (error: Error) => {
+    captcha.renew();
+    if (isServiceError(error, 'underage')) closeForAge();
+    else showToast(errorText(error), 'error');
+  };
+  if (closed) return <Underage />;
 
   const submit = () => {
     setSubmitted(true);
     const form = SignupForm.safeParse(values);
-    if (!form.success || busy) return;
-    const { name, email, password } = form.data;
+    if (!form.success || busy || !captcha.ready) return;
+    const { name, email, password, birthDate } = form.data;
+    if (isUnderage(birthDate)) return closeForAge();
     guard(() =>
       signUp.mutate(
-        { name, email, password },
-        { onSuccess: () => enter('/onboarding/1'), onError },
+        { name, email, password, birthDate, captcha: captcha.token },
+        {
+          onSuccess: ({ next }) =>
+            next === 'onboarding'
+              ? enter('/onboarding/1')
+              : router.replace({ pathname: '/confirm', params: { email } }),
+          onError,
+        },
       ),
     );
   };
@@ -52,7 +87,7 @@ export default function SignupScreen() {
       header={{ title: t.signupTitle, onBack: goBack }}
       contentStyle={styles.page}
     >
-      <Text color="muted">{t.demoNote}</Text>
+      {BACKEND_ENABLED ? null : <Text color="muted">{t.demoNote}</Text>}
       <TextField
         floating
         label={t.name}
@@ -79,6 +114,11 @@ export default function SignupScreen() {
         autoCorrect={false}
         autoComplete="email"
         testID="signup-email"
+      />
+      <BirthDateField
+        value={values.birthDate}
+        onChange={change('birthDate')}
+        error={errors.birthDate}
       />
       <TextField
         floating
@@ -118,13 +158,14 @@ export default function SignupScreen() {
           />
         </View>
       </View>
+      {captcha.widget}
       <Button
         variant="primary"
         full
         size="lg"
         label={t.signup}
         loading={signUp.isPending}
-        disabled={provider.isPending}
+        disabled={provider.isPending || !captcha.ready}
         testID="signup-submit"
         onPress={submit}
       />
@@ -133,9 +174,10 @@ export default function SignupScreen() {
         onPress={(id) =>
           guard(() =>
             provider.mutate(id, {
-              onSuccess: () => {
-                showToast(t.enteredDemo);
-                enter('/home');
+              onSuccess: (result) => {
+                if (!result) return;
+                if (result.isDemo) showToast(t.enteredDemo);
+                enter('/');
               },
               onError,
             }),

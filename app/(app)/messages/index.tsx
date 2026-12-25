@@ -102,7 +102,7 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
   const isTyping = useTyping((s) => s[thread.id] !== undefined);
   const { unread, lastMessage, title } = thread;
   const isNew = unread > 0;
-  const preview = isTyping ? t.typing : previewOf(thread, me);
+  const preview = isTyping ? t.typing : thread.isRequest ? t.request.label : previewOf(thread, me);
   const when = shortWhen(lastMessage.createdAt);
   return (
     <PressableScale

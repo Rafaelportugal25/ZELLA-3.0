@@ -1,3 +1,4 @@
+import { addPoint, emptyTrack, type Track } from '@/lib/track';
 import type { SportId } from '@/types/models';
 
 import { createPersisted } from './persisted';
@@ -12,6 +13,8 @@ export interface LiveSession {
   countedMs: number;
   /** Null while paused. */
   runningSince: number | null;
+  /** What the GPS saw. Only in real accounts. */
+  track?: Track;
 }
 
 /** The workout being recorded. It keeps counting with the screen, or the app, closed. */
@@ -38,6 +41,13 @@ export const live = {
     });
   },
   pause: () => change((s) => ({ ...s, countedMs: elapsedMs(s, Date.now()), runningSince: null })),
-  resume: () => change((s) => ({ ...s, runningSince: s.runningSince ?? Date.now() })),
+  resume: () =>
+    change((s) => ({
+      ...s,
+      runningSince: s.runningSince ?? Date.now(),
+      track: s.track && { ...s.track, broken: true },
+    })),
+  moved: (reading: Parameters<typeof addPoint>[1]) =>
+    change((s) => ({ ...s, track: addPoint(s.track ?? emptyTrack, reading, s.sport) })),
   discard: () => useLive.setState({ session: null }),
 };

@@ -36,6 +36,7 @@ import {
   ProgressBar,
   OptionChips,
   PlaceMap,
+  RouteMap,
   ProBadge,
   DayLine,
   Donut,
@@ -495,12 +496,23 @@ function PanelBody({ scheme }: { scheme: ColorScheme }) {
         <View style={styles.place}>
           <PlaceMap seed="catalog" accessibilityLabel={t.sections.place} />
         </View>
-        <QrCode seed="catalog" size={120} accessibilityLabel={t.sections.place} />
+        <QrCode data="zella:catalog" size={120} accessibilityLabel={t.sections.place} />
       </Section>
 
       <Section title={t.sections.map}>
         <View style={styles.map}>
           <ActivityMap activityId="catalog" accessibilityLabel="Mapa" />
+        </View>
+        <View style={styles.map}>
+          <RouteMap
+            route={[
+              [-22.98, -43.22],
+              [-22.985, -43.21],
+              [-22.99, -43.2],
+              [-22.986, -43.19],
+            ]}
+            accessibilityLabel="Rota"
+          />
         </View>
       </Section>
 

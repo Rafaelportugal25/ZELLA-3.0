@@ -25,15 +25,18 @@ export interface LiveStats {
   distanceKm?: number;
   /** Seconds per kilometre right now. */
   paceSec?: number;
+  /** Needs a sensor. */
+  hr?: number;
+}
+export interface SimulatedStats extends LiveStats {
   hr: number;
   avgHr: number;
   maxHr: number;
   calories: number;
 }
 
-/** Simulated sensors after `sec` seconds. Same seed and time, same numbers; distance only grows. */
-// PENDENTE(backend): Treino ao vivo: GPS e sensores reais (expo-location), também com a tela apagada.
-export function liveStats(sport: SportId, seed: string, sec: number): LiveStats {
+/** Demo: simulated sensors after `sec` seconds. Same seed and time, same numbers; distance only grows. */
+export function liveStats(sport: SportId, seed: string, sec: number): SimulatedStats {
   const { kmh, hr: target, kcalPerHour } = TYPICAL[sport];
   const random = createRandom(`live:${seed}`);
   const waves = [97, 41].map((period, i) => ({
@@ -54,7 +57,7 @@ export function liveStats(sport: SportId, seed: string, sec: number): LiveStats 
     sum += value;
     maxHr = Math.max(maxHr, value);
   }
-  const stats: LiveStats = {
+  const stats: SimulatedStats = {
     hr: Math.round(heart(sec)),
     avgHr: Math.round(sum / (samples + 1)),
     maxHr: Math.round(maxHr),

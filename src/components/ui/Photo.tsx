@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { resolvePhoto } from '@/data/photos';
 import { sports } from '@/data/sports';
+import { isUploaded, renewPhotoLink, usePhotoLink } from '@/hooks/use-photo-link';
 import { palettes, useTheme } from '@/theme';
 import type { CityId, SportId } from '@/types/models';
 
@@ -22,8 +23,38 @@ export interface PhotoProps {
   label?: string;
 }
 
-/** Real photograph from the registry. Fills its parent, which gives the shape. */
-export function Photo({ seed, sport, city, thumb = false, bw = false, label }: PhotoProps) {
+/** A photograph: of the registry or sent by a person. Fills its parent, which gives the shape. */
+export function Photo(props: PhotoProps) {
+  return isUploaded(props.seed) ? <Uploaded {...props} /> : <Slot {...props} />;
+}
+
+/** Sent by a person. The small version stands in while the large one arrives. */
+function Uploaded({ seed, thumb = false, label }: PhotoProps) {
+  const { colors } = useTheme();
+  const link = usePhotoLink(seed);
+  const small = link && { uri: link.small, cacheKey: `${seed}:s` };
+  return (
+    <View aria-hidden={!label} style={[styles.fill, { backgroundColor: colors.surface2 }]}>
+      {link ? (
+        <Image
+          source={thumb ? small : { uri: link.large, cacheKey: seed }}
+          placeholder={thumb ? undefined : small}
+          placeholderContentFit="cover"
+          contentFit="cover"
+          transition={180}
+          recyclingKey={seed}
+          onError={() => renewPhotoLink(seed)}
+          accessible={Boolean(label)}
+          accessibilityLabel={label}
+          alt={label ?? ''}
+          style={styles.fill}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Slot({ seed, sport, city, thumb = false, bw = false, label }: PhotoProps) {
   const { colors } = useTheme();
   const photo = resolvePhoto(seed, sport, city);
   if (!photo) {

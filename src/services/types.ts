@@ -51,6 +51,8 @@ export type PostView = Post & {
   reaction?: Reaction;
   isSaved: boolean;
   commentCount: number;
+  /** Hidden from the others while a moderator looks at it. */
+  isUnderReview?: boolean;
   activity?: Activity;
   event?: SportEvent;
   news?: News;
@@ -67,6 +69,11 @@ export type ActivityView = Activity & {
   kudosFrom: User[];
   /** My last workout of the same sport, to compare. */
   previous?: Activity;
+  /** What the GPS recorded, as [lat, lng]. Without the ends for everyone else. */
+  /** Latitude, longitude and, for the owner, the seconds. */
+  route?: number[][];
+  /** Only for the owner. */
+  isRouteShared?: boolean;
 };
 /** One item of the Pulse ticker. `isGood` colors the change, whatever its direction. */
 export interface Quote {
@@ -89,7 +96,7 @@ export interface PulseView {
   previousWeek: WeekTotals;
   news: News[];
 }
-export type CommentView = Comment & { author: User; isLiked: boolean };
+export type CommentView = Comment & { author: User; isLiked: boolean; isMine: boolean };
 export type StoryView = Story & { author: User; isMine: boolean };
 export type EventView = SportEvent & {
   isGoing: boolean;
@@ -100,6 +107,8 @@ export type EventView = SportEvent & {
   isCheckInShared: boolean;
   connectionsGoing: User[];
   organizer: Community;
+  /** Founder or moderator of the community that organizes. */
+  canManage: boolean;
 };
 export type CommunityView = Community & {
   role: 'founder' | 'moderator' | 'member' | null;
@@ -107,6 +116,8 @@ export type CommunityView = Community & {
   isPending: boolean;
   /** People with a profile in the app. */
   people: User[];
+  /** Requests waiting for an answer. Zero for who does not decide. */
+  pendingCount: number;
 } & Pick<RankedCommunity, 'position' | 'change' | 'pointsPerMember'>;
 export type ChallengeView = Challenge & {
   community: Community;
@@ -124,6 +135,8 @@ export type ThreadInfo = Thread & {
   title: string;
   /** Everyone but me. */
   members: User[];
+  /** Somebody I have no connection with wrote first. */
+  isRequest?: boolean;
 };
 export type ThreadView = ThreadInfo & {
   lastMessage: Message;
@@ -133,7 +146,10 @@ export type MessageView = Message & {
   isMine: boolean;
   /** Mine: the other side has already opened the conversation. */
   isSeen: boolean;
+  /** Mine. */
   reaction?: Reaction;
+  /** From the others. */
+  reactions?: Reaction[];
   /** What was shared. All absent when it is gone. */
   activity?: Activity;
   event?: SportEvent;
@@ -142,12 +158,18 @@ export type MessageView = Message & {
 };
 /** Something that happens in a conversation without being asked for. */
 export type ChatEvent =
-  { type: 'typing'; threadId: string; userId: string } | { type: 'message'; threadId: string };
+  | { type: 'typing'; threadId: string; userId: string }
+  | { type: 'message'; threadId: string }
+  /** Something else that is mine changed: a request, a kudos, a read message. */
+  | { type: 'news' }
+  /** The connection is back. Anything may have happened meanwhile. */
+  | { type: 'back' };
 export type NotificationView = Notification & { actor?: UserView };
 
+/** `nextCursor` means nothing outside the service that made it. */
 export interface Page<T> {
   items: T[];
-  nextCursor: number | null;
+  nextCursor: string | null;
 }
 export interface PeopleFilter {
   sport?: SportId;
@@ -165,16 +187,52 @@ export interface SignInResult {
   isDemo: boolean;
   onboarded: boolean;
 }
+export type AuthProvider = 'apple' | 'google';
+/** What a link of an e-mail did. `recovery`: the person can now choose another password. */
+export type LinkResult = 'signed_in' | 'recovery' | 'confirmed';
+export interface SignUpInput {
+  name: string;
+  email: string;
+  password: string;
+  /** yyyy-mm-dd */
+  birthDate: string;
+  captcha?: string;
+}
 export interface AuthService {
   signInAsDemo(): Promise<void>;
-  /** Opens the account created on this device. Without one, any e-mail opens the demo. */
-  signIn(email: string, password: string): Promise<SignInResult>;
-  signInWithProvider(provider: 'apple' | 'google'): Promise<SignInResult>;
-  signUp(input: { name: string; email: string; password: string }): Promise<void>;
-  signOut(): Promise<void>;
+  /** In the phone: opens the account created on it. Without one, any e-mail opens the demo. */
+  signIn(email: string, password: string, captcha?: string): Promise<SignInResult>;
+  /** Null when the browser left for the page of the provider. */
+  signInWithProvider(provider: AuthProvider): Promise<SignInResult | null>;
+  /** `confirm`: the account opens after the link of the e-mail. */
+  signUp(input: SignUpInput): Promise<{ next: 'onboarding' | 'confirm' }>;
+  resendConfirmation(email: string, captcha?: string): Promise<void>;
+  /** Never tells whether the e-mail has an account. */
+  requestPasswordReset(email: string, captcha?: string): Promise<void>;
+  /** `current` is not needed after a recovery link. */
+  changePassword(password: string, current?: string): Promise<void>;
+  /** Finishes what an e-mail or a provider started. */
+  openLink(url: string): Promise<LinkResult>;
+  signOut(everywhere?: boolean): Promise<void>;
+  /** Who came through Apple or Google tells it once. */
+  setBirthDate(birthDate: string): Promise<void>;
   completeOnboarding(): Promise<void>;
+  /** Everything the app knows about the person, as text in JSON. */
+  exportData(): Promise<string>;
+  /** Erases the account and its files. Not reversible. */
+  deleteAccount(password: string): Promise<void>;
+  /** Follows a session that ends or is renewed elsewhere. Returns how to stop. */
+  observe(onEnd: () => void): () => void;
+}
+export interface Prefs {
+  theme: 'dark' | 'light' | 'system';
+  units: 'km' | 'mi';
+  silenced: Partial<Record<Notification['kind'], boolean>>;
 }
 export interface UserService {
+  /** Choices that follow the account. */
+  prefs(): Promise<Prefs>;
+  setPrefs(prefs: Prefs): Promise<void>;
   me(): Promise<UserView>;
   byId(id: string): Promise<UserView>;
   update(changes: Partial<User>): Promise<void>;
@@ -194,7 +252,7 @@ export interface InsightsService {
   advanced(): Promise<AdvancedInsights>;
 }
 export interface FeedService {
-  list(tab: 'forYou' | 'following', cursor: number): Promise<Page<PostView>>;
+  list(tab: 'forYou' | 'following', cursor?: string): Promise<Page<PostView>>;
   byId(id: string): Promise<PostView>;
   byAuthor(userId: string): Promise<PostView[]>;
   setKudos(postId: string, on: boolean, reaction?: Reaction): Promise<void>;
@@ -203,9 +261,14 @@ export interface FeedService {
   /** Keeps a person out of the feed and the stories. */
   mute(userId: string, on: boolean): Promise<void>;
   muted(): Promise<User[]>;
+  saved(): Promise<PostView[]>;
   publish(input: NewPost): Promise<Post>;
-  comments(postId: string): Promise<CommentView[]>;
+  edit(postId: string, text: string): Promise<void>;
+  remove(postId: string): Promise<void>;
+  /** Oldest first. */
+  comments(postId: string, cursor?: string): Promise<Page<CommentView>>;
   addComment(postId: string, text: string, replyToId?: string): Promise<void>;
+  removeComment(commentId: string): Promise<void>;
   setCommentLike(commentId: string, on: boolean): Promise<void>;
   /** Mine comes first, then the ones not seen yet. */
   stories(): Promise<StoryView[]>;
@@ -220,20 +283,52 @@ export interface ActivityService {
   /** `communities`: how many of them just gained points. `completed`: challenges just finished. */
   create(
     input: NewActivity,
+    route?: number[][],
   ): Promise<{ activity: Activity; post: Post | null; communities: number; completed: string[] }>;
+  remove(id: string): Promise<void>;
+  setRouteShared(id: string, on: boolean): Promise<void>;
 }
+/** What proves the presence: the code on the screen of the organizer, and the place. */
+export type PhotoBucket = 'avatars' | 'covers' | 'posts' | 'stories';
+export interface PhotoLink {
+  large: string;
+  /** 480 px. */
+  small: string;
+  expiresAt: number;
+}
+export interface PhotoService {
+  /** Sends a picture of the phone. The answer is what goes in the post, the story or the profile. */
+  upload(bucket: PhotoBucket, uri: string, onProgress?: (part: number) => void): Promise<string>;
+  /** Where to read each one. The ones this person cannot see are missing. */
+  links(refs: string[]): Promise<Record<string, PhotoLink>>;
+}
+export interface CheckInProof {
+  code?: string;
+  lat?: number;
+  lng?: number;
+  accuracyM?: number;
+}
+export type CheckInResult =
+  | { status: 'done'; communities: number }
+  | { status: 'invalid_code' | 'needs_code' | 'too_far' | 'rate_limited' | 'requires_payment' };
+/** `url`: where to pay. The seat is kept until `expiresAt`. */
+export type RegisterResult =
+  { status: 'confirmed' } | { status: 'requires_payment'; url: string; expiresAt: string };
 export interface EventService {
-  list(filter?: EventFilter): Promise<EventView[]>;
+  list(filter?: EventFilter, cursor?: string): Promise<Page<EventView>>;
   byId(id: string): Promise<EventView>;
   agenda(): Promise<EventView[]>;
   setGoing(id: string, on: boolean): Promise<void>;
   setSaved(id: string, on: boolean): Promise<void>;
   /** Everyone who goes and has a profile here; connections first. */
   people(id: string): Promise<User[]>;
-  /** Simulated: nothing is charged. Also confirms the presence. */
-  register(id: string, lotId: string): Promise<void>;
+  /** Also confirms the presence. */
+  register(id: string, lotId: string): Promise<RegisterResult>;
   /** Only on the day of the event. `communities`: how many of them gained points. */
-  checkIn(id: string): Promise<{ communities: number }>;
+  checkIn(id: string, proof?: CheckInProof): Promise<CheckInResult>;
+  /** For who organizes: what the others point the camera at, or type. It changes all the time. */
+  checkInCode(id: string): Promise<{ token: string; digits: string; expiresAt: string }>;
+  cancel(id: string): Promise<void>;
   /** Puts the check-in in the feed, once. */
   shareCheckIn(id: string): Promise<void>;
   /** Only for the founder of the community. */
@@ -250,6 +345,11 @@ export interface CommunityService {
   posts(id: string): Promise<PostView[]>;
   /** In a private community, asks to join. */
   setMember(id: string, on: boolean): Promise<void>;
+  /** Who asked to join a private community. Only for who runs it. */
+  pending(id: string): Promise<User[]>;
+  answerMember(id: string, userId: string, accept: boolean): Promise<void>;
+  /** Only the founder chooses who helps. */
+  setModerator(id: string, userId: string, on: boolean): Promise<void>;
   create(input: CommunityInput): Promise<Community>;
   /** Only for the founder. */
   update(id: string, input: CommunityInput): Promise<void>;
@@ -261,7 +361,7 @@ export interface CommunityService {
   createChallenge(input: NewChallenge): Promise<Challenge>;
 }
 export interface ConnectionService {
-  suggestions(filter?: PeopleFilter): Promise<UserView[]>;
+  suggestions(filter?: PeopleFilter, cursor?: string): Promise<Page<UserView>>;
   requests(): Promise<UserView[]>;
   network(): Promise<UserView[]>;
   request(userId: string): Promise<void>;
@@ -274,8 +374,14 @@ export interface MessageService {
   threads(): Promise<ThreadView[]>;
   /** Works for a 1:1 conversation that is still empty too. */
   thread(threadId: string): Promise<ThreadInfo>;
-  messages(threadId: string): Promise<MessageView[]>;
+  /** Oldest first; the cursor brings the ones before. */
+  messages(threadId: string, cursor?: string): Promise<Page<MessageView>>;
   send(threadId: string, text: string, attachment?: Message['attachment']): Promise<void>;
+  remove(messageId: string): Promise<void>;
+  /** Accepts or refuses the conversation of somebody without a connection. */
+  answerRequest(threadId: string, accept: boolean): Promise<void>;
+  /** Tells the other side that I am writing. */
+  typing(threadId: string): void;
   /** Undefined takes the reaction away. */
   react(messageId: string, reaction: Reaction | undefined): Promise<void>;
   /** Tells about messages that arrive. Returns how to stop. */
@@ -328,8 +434,24 @@ export interface HealthService {
   /** Only for the demo: pretends today's recovery is another one. Null goes back. */
   simulateRecovery(value: number | null): Promise<void>;
 }
+export type ProPlan = 'monthly' | 'yearly';
+export interface ProOffer {
+  /** Reais. */
+  monthly: number;
+  yearly: number;
+  trialDays: number;
+}
 export interface ProService {
   isPro(): Promise<boolean>;
+  /** What can be bought now. Null when payments are off. */
+  offer(): Promise<ProOffer | null>;
+  /** Address of the payment page. Pro only starts when the payment is confirmed. */
+  checkout(plan: ProPlan): Promise<string>;
+  /** Looks for a subscription already paid. True when there is one. */
+  restore(): Promise<boolean>;
+  /** Address where the person changes or cancels the subscription. */
+  manage(): Promise<string>;
+  /** Only for the demo. */
   setPro(on: boolean): Promise<void>;
   /** True the first time only; remembers that the trigger was used. */
   claimPaywall(trigger: PaywallTrigger): Promise<boolean>;
@@ -337,7 +459,7 @@ export interface ProService {
   claimDuePaywall(triggers: readonly DueTrigger[]): Promise<DueTrigger | null>;
 }
 export interface NotificationService {
-  list(): Promise<NotificationView[]>;
+  list(cursor?: string): Promise<Page<NotificationView>>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
 }
@@ -360,7 +482,30 @@ export interface NewsService {
   byId(id: string): Promise<News>;
 }
 
+export type ReportTarget =
+  'profile' | 'post' | 'comment' | 'story' | 'message' | 'community' | 'event';
+export const REPORT_REASONS = [
+  'spam',
+  'harassment',
+  'hate',
+  'nudity',
+  'violence',
+  'self_harm',
+  'minor_safety',
+  'fraud',
+  'other',
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export interface SafetyService {
+  report(target: ReportTarget, id: string, reason: ReportReason, details?: string): Promise<void>;
+  /** Neither side sees the other any more. */
+  block(userId: string): Promise<void>;
+  unblock(userId: string): Promise<void>;
+  blocked(): Promise<User[]>;
+}
+
 export interface Services {
+  photo: PhotoService;
   auth: AuthService;
   user: UserService;
   insights: InsightsService;
@@ -377,6 +522,7 @@ export interface Services {
   notification: NotificationService;
   search: SearchService;
   news: NewsService;
+  safety: SafetyService;
   /** Back to the initial state of the demo (APP.md, 7.2). */
   restoreDemo(): Promise<void>;
 }

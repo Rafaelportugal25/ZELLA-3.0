@@ -3,6 +3,9 @@ import { Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LoadMore } from '@/components/feature/LoadMore';
+import { RequestCard } from '@/components/feature/messages/RequestCard';
+import { SafetyButton } from '@/components/feature/safety/SafetyButton';
 import { LoadError } from '@/components/feature/LoadError';
 import { AttachSheet } from '@/components/feature/messages/AttachSheet';
 import { Messages } from '@/components/feature/messages/Bubbles';
@@ -18,7 +21,13 @@ import {
   useSheet,
   useToast,
 } from '@/components/ui';
-import { useMarkThreadRead, useMessages, useSendMessage, useThread } from '@/hooks/queries';
+import {
+  useMarkThreadRead,
+  useMessages,
+  useSendMessage,
+  useTellTyping,
+  useThread,
+} from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useFollowEnd } from '@/hooks/use-follow-end';
 import { useGoBack } from '@/hooks/use-go-back';
@@ -58,11 +67,26 @@ export default function ThreadScreen() {
         title: thread.data ? undefined : t.title,
         center: thread.data ? <Who thread={thread.data} typing={typing} /> : undefined,
         onBack: goBack,
+        actions:
+          thread.data && !thread.data.communityId ? (
+            <SafetyButton
+              target="profile"
+              id={thread.data.members[0].id}
+              person={thread.data.members[0]}
+              onBlocked={goBack}
+            />
+          ) : undefined,
       }}
       scrollRef={scroller}
       onContentSizeChange={messages.data ? follow : undefined}
       contentStyle={messages.data ? styles.page : styles.loading}
-      footer={thread.data && messages.data ? <Composer threadId={threadId} /> : undefined}
+      footer={
+        !thread.data || !messages.data ? undefined : thread.data.isRequest ? (
+          <RequestCard thread={thread.data} onRefused={goBack} />
+        ) : (
+          <Composer threadId={threadId} />
+        )
+      }
     >
       {thread.data && messages.data ? (
         messages.data.length === 0 ? (
@@ -70,11 +94,14 @@ export default function ThreadScreen() {
             {t.start(thread.data.title.split(' ')[0])}
           </Text>
         ) : (
-          <Messages
-            messages={messages.data}
-            isGroup={thread.data.communityId !== undefined}
-            typing={typing}
-          />
+          <>
+            <LoadMore list={messages} label={t.earlier} />
+            <Messages
+              messages={messages.data}
+              isGroup={thread.data.communityId !== undefined}
+              typing={typing}
+            />
+          </>
         )
       ) : missing ? (
         <EmptyState
@@ -143,6 +170,7 @@ function Composer({ threadId }: { threadId: string }) {
   const { mutateAsync: send } = useSendMessage();
   const [text, setText] = useState('');
   const ready = text.trim().length > 0;
+  const tellTyping = useTellTyping();
 
   const failed = () => showToast(copy.common.error, 'error');
   const sendText = () => {
@@ -167,7 +195,10 @@ function Composer({ threadId }: { threadId: string }) {
       />
       <SendField
         value={text}
-        onChangeText={setText}
+        onChangeText={(next) => {
+          setText(next);
+          if (next) tellTyping(threadId);
+        }}
         onSend={sendText}
         ready={ready}
         placeholder={t.placeholder}

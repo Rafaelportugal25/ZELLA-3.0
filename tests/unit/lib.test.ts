@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { buildSplits } from '@/lib/activity';
-import { formErrors, LoginForm, SignupForm } from '@/lib/auth-forms';
+import { copy } from '@/lib/copy';
+import { formErrors, LoginForm, NewPasswordForm, SignupForm } from '@/lib/auth-forms';
 import { mix } from '@/lib/color';
 import { formatDay, formatTime, maskDate, parseFutureDate, timeAgo } from '@/lib/dates';
 import { formatDuration, formatPrice } from '@/lib/format';
@@ -67,13 +68,37 @@ it('reads typed dates and refuses impossible or past ones', () => {
 });
 
 it('validates the login and signup forms', () => {
-  expect(formErrors(LoginForm, { email: ' Nina@Example.com ', password: '123456' })).toEqual({});
-  expect(LoginForm.parse({ email: ' Nina@Example.com ', password: '123456' }).email).toBe(
+  expect(formErrors(LoginForm, { email: ' Nina@Example.com ', password: '12345678' })).toEqual({});
+  expect(LoginForm.parse({ email: ' Nina@Example.com ', password: '12345678' }).email).toBe(
     'nina@example.com',
   );
-  expect(
-    Object.keys(formErrors(SignupForm, { name: ' ', email: 'x', password: '1', terms: false })),
-  ).toEqual(expect.arrayContaining(['name', 'email', 'password', 'terms']));
+  const empty = {
+    name: ' ',
+    email: 'x',
+    birthDate: '31/02/1990',
+    password: '1234567',
+    terms: false,
+  };
+  expect(Object.keys(formErrors(SignupForm, empty)).sort()).toEqual([
+    'birthDate',
+    'email',
+    'name',
+    'password',
+    'terms',
+  ]);
+  const filled = {
+    name: 'Nina',
+    email: 'n@x.com',
+    birthDate: '25/03/1994',
+    password: '12345678',
+    terms: true,
+  };
+  expect(SignupForm.parse(filled).birthDate).toBe('1994-03-25');
+  expect(formErrors(NewPasswordForm, { current: '', next: '12345678', repeat: '1234567' })).toEqual(
+    {
+      repeat: copy.auth.errors.repeat,
+    },
+  );
 });
 
 it('mixes colors', () => {

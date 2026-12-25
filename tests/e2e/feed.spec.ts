@@ -97,8 +97,8 @@ test('the menu hides a post, reports another and mutes a person', async ({ page 
   await page.goto('/post/p_photo_1');
   await page.getByTestId('more-p_photo_1').click();
   await page.getByTestId('menu-report').click();
-  await expect(page.getByTestId('screen-home')).toBeVisible();
-  await expect(page.getByTestId('toast')).toContainText('A denúncia é simulada');
+  await page.getByTestId('report-send').click();
+  await expect(page.getByText('Na demonstração a denúncia não é enviada.')).toBeVisible();
 
   await expect(page.getByTestId('story-u_andre')).toBeVisible();
   await page.goto('/post/p_a_andre_0');

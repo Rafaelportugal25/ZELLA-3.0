@@ -33,6 +33,7 @@ import { layout, motion, radius, space, typography, useTheme } from '@/theme';
 
 import { useConfirm } from '../create/use-leave-guard';
 import { storyText } from './story-text';
+import { SafetyButton } from '../safety/SafetyButton';
 import { StoryBackdrop } from './StoryBackdrop';
 
 const t = copy.stories;
@@ -240,6 +241,16 @@ export function StoryViewer({ stories, firstUserId, onClose }: StoryViewerProps)
               </Text>
               <Text variant="callout">{timeAgo(current.createdAt)}</Text>
             </View>
+            {story.isMine ? null : (
+              <SafetyButton
+                target="story"
+                id={current.id}
+                person={author}
+                onLeave={onClose}
+                onBlocked={onClose}
+                onOpenChange={setAsking}
+              />
+            )}
             <IconButton icon={X} label={copy.common.close} onPress={onClose} testID="story-close" />
           </View>
         </View>

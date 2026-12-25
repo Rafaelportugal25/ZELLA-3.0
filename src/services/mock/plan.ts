@@ -1,31 +1,36 @@
-import { addDays, differenceInCalendarDays, format, startOfWeek } from 'date-fns';
+import { addDays } from 'date-fns';
 
-import { adjustForRecovery, adviceFor, coachReply, generatePlan, type PlanInput } from '@/ai';
+import { coachReply } from '@/ai';
 import { at } from '@/lib/dates';
-import type { CoachMessageView, CoachService, PlanOverview, PlanService } from '@/services/types';
+import {
+  dayKey as keyOf,
+  editDay,
+  planDays as daysOf,
+  planInput,
+  planOverview,
+  startOfThisWeek,
+  startOfToday,
+  type GoalRace,
+  type PlanSource,
+} from '@/lib/plan-days';
+import type { CoachMessageView, CoachService, PlanService } from '@/services/types';
 import { usePlanStore, type CoachMessage, type DayEdit } from '@/store/plan';
 import { useSession } from '@/store/session';
-import type { Activity, HealthDay, PlanDay } from '@/types/models';
+import type { HealthDay } from '@/types/models';
 
 import { requirePro } from './pro';
 import { found, network, read, ServiceError, wait, write } from './network';
 import { world } from './world';
 
-const HISTORY_DAYS = 28;
 const COACH_DAYS = 14;
 const COACH_HISTORY = 60;
-/** One recovery inside each band, to show what the plan does in all of them. */
-const BAND_SAMPLES = { good: 80, warn: 50, bad: 25 } as const;
-
-const keyOf = (date: Date | string) => format(new Date(date), 'yyyy-MM-dd');
-const startOfToday = () => at(new Date(), 0);
 
 export function createPlanServices(healthToday: () => HealthDay | undefined): {
   plan: PlanService;
   coach: CoachService;
 } {
   /** The race the plan leads to, from an event or from a date. */
-  const goalRace = () => {
+  const goalRace = (): GoalRace | undefined => {
     const { me, events } = world();
     if (me.goal?.kind !== 'race') return undefined;
     const event = events.find(({ id }) => id === me.goal?.eventId);
@@ -35,105 +40,31 @@ export function createPlanServices(healthToday: () => HealthDay | undefined): {
       : undefined;
   };
 
-  const planInput = (): PlanInput => {
+  const source = (): PlanSource => {
     const { me, activities, isDemo } = world();
-    const now = new Date();
-    const race = goalRace();
-    const recent = activities.filter((a) => {
-      const ago = differenceInCalendarDays(now, new Date(a.startedAt));
-      return a.userId === me.id && ago >= 0 && ago < HISTORY_DAYS;
-    });
-    const minutes = recent.reduce((sum, a) => sum + a.durationSec / 60, 0);
+    const { days, since, isPro } = usePlanStore.getState();
     return {
-      sports: me.sports,
-      level: me.level,
-      times: me.times,
-      goal: me.goal?.kind,
-      race: race && { date: new Date(race.date), sport: race.sport },
-      recovery: healthToday()?.recovery,
-      recentMinutes: minutes > 0 ? minutes / (HISTORY_DAYS / 7) : undefined,
-      isAdaptive: usePlanStore.getState().isPro,
+      me,
+      activities: activities.filter((a) => a.userId === me.id),
+      race: goalRace(),
+      health: healthToday(),
+      days,
+      since,
+      isPro,
       // The demo opens on a strong day, whatever the weekday (APP.md, 7.2).
-      anchor: isDemo ? now : undefined,
+      anchor: isDemo ? new Date() : undefined,
     };
   };
-
-  function planDays(from: Date, count: number): PlanDay[] {
-    const now = new Date();
-    const { me, activities } = world();
-    const { days, since, isPro } = usePlanStore.getState();
-    const trained = new Map<string, Activity>();
-    activities
-      .filter((a) => a.userId === me.id)
-      .forEach((a) => {
-        const key = keyOf(a.startedAt);
-        const other = trained.get(key);
-        if (!other || a.durationSec > other.durationSec) trained.set(key, a);
-      });
-
-    return generatePlan(planInput(), now, from, count).map((day): PlanDay => {
-      const key = keyOf(day.date);
-      const edit: DayEdit = days[key] ?? {};
-      const activity = trained.get(key);
-      const ahead = differenceInCalendarDays(day.date, now);
-      const isBefore = since !== null && key < keyOf(since);
-      // Without Pro the changes of the coach wait; what the person fixed stays.
-      const isFixed = edit.workout !== undefined && (isPro || edit.isDone || edit.locked);
-      const workout = isBefore ? null : isFixed ? (edit.workout ?? null) : day.workout;
-      const isDone = Boolean(activity) || Boolean(edit.isDone);
-      return {
-        date: day.date.toISOString(),
-        status: isDone ? 'done' : !workout ? 'rest' : ahead < 0 ? 'missed' : 'planned',
-        workout,
-        locked: Boolean(edit.locked),
-        phase: day.phase,
-        isLight: day.isLight,
-        adjustment: isFixed || isDone ? undefined : day.adjustment,
-        isChanged: isPro && Boolean(edit.isChanged),
-        trained: activity && {
-          activityId: activity.id,
-          sport: activity.sport,
-          title: activity.title,
-          minutes: Math.round(activity.durationSec / 60),
-        },
-      };
-    });
-  }
-
-  const today = () => planDays(startOfToday(), 1)[0];
+  const planDays = (from: Date, count: number) => daysOf(source(), from, count);
 
   const plan: PlanService = {
-    week: () => read(() => planDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 7)),
+    week: () => read(() => planDays(startOfThisWeek(), 7)),
     days: (from, count) => read(() => planDays(at(new Date(from), 0), count)),
-    overview: () =>
-      read((): PlanOverview => {
-        const now = new Date();
-        const race = goalRace();
-        const day = today();
-        const health = healthToday();
-        const planned = day.adjustment?.before ?? day.workout;
-        const daysLeft = race ? differenceInCalendarDays(new Date(race.date), now) : -1;
-        return {
-          today: day,
-          race: race && daysLeft >= 0 ? { ...race, daysLeft } : undefined,
-          advice: adviceFor(day.workout, health),
-          bands: planned && {
-            good: adjustForRecovery(planned, BAND_SAMPLES.good).workout,
-            warn: adjustForRecovery(planned, BAND_SAMPLES.warn).workout,
-            bad: adjustForRecovery(planned, BAND_SAMPLES.bad).workout,
-          },
-        };
-      }),
+    overview: () => read(() => planOverview(source())),
     updateDay: (date, change) =>
       write(() => {
-        const key = keyOf(date);
-        const [day] = planDays(at(new Date(date), 0), 1);
-        const { days } = usePlanStore.getState();
-        const edit: DayEdit = { ...days[key], ...change };
-        // A done or locked session is kept as it is, whatever the plan becomes.
-        if (edit.isDone || edit.locked) edit.workout = day.workout;
-        else if (!edit.isChanged) delete edit.workout;
-        usePlanStore.setState({ days: { ...days, [key]: edit } });
+        const edit = editDay(source(), date, change);
+        usePlanStore.setState((s) => ({ days: { ...s.days, [keyOf(date)]: edit } }));
       }),
   };
 
@@ -178,7 +109,7 @@ export function createPlanServices(healthToday: () => HealthDay | undefined): {
       const reply = coachReply(text, {
         now: new Date(),
         days: planDays(addDays(startOfToday(), -1), COACH_DAYS + 1),
-        input: planInput(),
+        input: planInput(source()),
         raceName: race?.name,
       });
       for (const step of reply.steps) {

@@ -1,0 +1,101 @@
+import { execFileSync } from 'node:child_process';
+
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+const MAIL = 'http://127.0.0.1:54324/api/v1';
+export const PASSWORD = 'segredo-forte-81';
+
+let serial = 0;
+/** Nobody of an earlier run comes back. */
+export const newEmail = (name: string) =>
+  `${name}-${Date.now().toString(36)}${serial++}@example.com`;
+
+/** The address inside the last e-mail that arrived for somebody. */
+export async function linkFor(request: APIRequestContext, email: string, type: string) {
+  let link = '';
+  await expect
+    .poll(
+      async () => {
+        const found = await (
+          await request.get(`${MAIL}/search?query=${encodeURIComponent(`to:${email}`)}`)
+        ).json();
+        for (const { ID } of found.messages as { ID: string }[]) {
+          const { HTML } = await (await request.get(`${MAIL}/message/${ID}`)).json();
+          const [, url] = /href="([^"]*token_hash=[^"]*)"/.exec(HTML as string) ?? [];
+          if (url?.includes(`type=${type}`)) {
+            link = url.replaceAll('&amp;', '&');
+            return true;
+          }
+        }
+        return false;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  return link;
+}
+
+export async function fillSignUp(page: Page, name: string, email: string, birth = '10041996') {
+  await page.goto('/signup');
+  await page.getByTestId('signup-name').fill(name);
+  await page.getByTestId('signup-email').fill(email);
+  await page.getByTestId('birth-date').fill(birth);
+  await page.getByTestId('signup-password').fill(PASSWORD);
+  await page.getByTestId('signup-terms').click();
+  await page.getByTestId('signup-submit').click();
+}
+
+const step = (page: Page, id: string) => page.getByTestId(id).filter({ visible: true });
+
+export async function finishOnboarding(page: Page) {
+  await expect(page.getByTestId('step-1')).toBeVisible();
+  await page.getByTestId('sport-run').click();
+  await step(page, 'step-next').click();
+  await page.getByTestId('level-intermediate').click();
+  await step(page, 'step-next').click();
+  await page.getByTestId('city-rj').click();
+  await page.getByTestId('neighborhood-search').fill('ipan');
+  await page.getByRole('button', { name: 'Ipanema' }).click();
+  await page.getByRole('button', { name: 'Manhã cedo' }).click();
+  await step(page, 'step-next').click();
+  for (const n of [4, 5]) {
+    await expect(page.getByTestId(`step-${n}`)).toBeVisible();
+    await step(page, 'step-skip').click();
+  }
+  await expect(page.getByTestId('step-6')).toBeVisible();
+  await step(page, 'step-next').click();
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await page.goto('/login');
+  await page.getByTestId('login-email').fill(email);
+  await page.getByTestId('login-password').fill(password);
+  await page.getByTestId('login-submit').click();
+}
+
+/** A person with everything done, already in the app. */
+export async function newPerson(page: Page, name: string) {
+  const email = newEmail(name.split(' ')[0].toLowerCase());
+  await fillSignUp(page, name, email);
+  await expect(page.getByTestId('screen-confirm')).toBeVisible();
+  await page.goto(await linkFor(page.request, email, 'signup'));
+  await finishOnboarding(page);
+  return email;
+}
+
+/** What the page complained about, except the pictures of the network of the test. */
+export function listenForErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  return errors;
+}
+
+/** Changes the local database, for what depends on the clock. Never reaches another one. */
+export const sql = (query: string) =>
+  execFileSync(
+    'docker',
+    ['exec', 'supabase_db_zella', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', query],
+    { encoding: 'utf8' },
+  );

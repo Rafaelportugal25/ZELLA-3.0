@@ -25,6 +25,7 @@ import {
 } from '@/lib/workout-form';
 import type { UserView } from '@/services';
 import { live, useLive } from '@/store/live';
+import { useSession } from '@/store/session';
 import { space } from '@/theme';
 import type { NewActivity, Visibility } from '@/types/models';
 
@@ -44,19 +45,22 @@ export default function ActivityNewScreen() {
 
 /** What the live screen recorded, once it is paused. */
 function readLive(neighborhood: string): NewActivity | null {
+  const { isReal } = useSession.getState();
   const { session } = useLive.getState();
   if (!session || session.runningSince !== null) return null;
   const durationSec = Math.max(1, Math.floor(session.countedMs / 1000));
-  const stats = liveStats(session.sport, session.seed, durationSec);
+  const stats = isReal
+    ? { distanceKm: session.track?.distanceKm }
+    : liveStats(session.sport, session.seed, durationSec);
   return {
     sport: session.sport,
     title: session.title ?? '',
     startedAt: session.startedAt,
     durationSec,
+    ...('hr' in stats
+      ? { avgHr: stats.avgHr, maxHr: stats.maxHr, calories: stats.calories }
+      : null),
     distanceKm: stats.distanceKm && (Number(stats.distanceKm.toFixed(2)) || undefined),
-    avgHr: stats.avgHr,
-    maxHr: stats.maxHr,
-    calories: stats.calories,
     neighborhood,
     source: 'live',
     visibility: 'public',
@@ -84,6 +88,7 @@ function Form({ me }: { me: UserView }) {
   const [start] = useState(form);
   /** Errors only show after the first try. */
   const [tried, setTried] = useState(false);
+  const [sending, setSending] = useState(false);
   const reject = useReject();
   const change = (changes: Partial<WorkoutForm>) => setForm((now) => ({ ...now, ...changes }));
 
@@ -105,7 +110,9 @@ function Form({ me }: { me: UserView }) {
         .join(' · ');
     let completed: string[] = [];
     const done = await publish(async () => {
-      const result = await create(activity);
+      // The route goes along only while it is still the workout that was recorded.
+      const track = activity.source === 'live' ? useLive.getState().session?.track : undefined;
+      const result = await create({ input: activity, route: track?.points });
       completed = result.completed;
       return result;
     }, messageFor);
@@ -120,6 +127,7 @@ function Form({ me }: { me: UserView }) {
       name="activity-new"
       title={t.title}
       dirty={form !== start}
+      canPublish={!sending}
       isValid={Boolean(activity)}
       publishing={isPending}
       publishLabel={visibility === 'private' ? t.save : undefined}
@@ -180,7 +188,12 @@ function Form({ me }: { me: UserView }) {
         testID="workout-description"
         onChangeText={(description) => change({ description })}
       />
-      <PhotoPicker sport={sport} value={form.photos} onChange={(photos) => change({ photos })} />
+      <PhotoPicker
+        sport={sport}
+        value={form.photos}
+        onChange={(photos) => change({ photos })}
+        onBusy={setSending}
+      />
       <Field label={t.visibility} note={t.visibilityNotes[visibility]}>
         <SegmentedControl
           options={visibilities}

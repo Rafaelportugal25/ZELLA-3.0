@@ -9,7 +9,7 @@ import {
   type QueryKey,
   type QueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   services,
@@ -19,17 +19,53 @@ import {
   type EventFilter,
   type EventView,
   type MessageView,
+  type NotificationView,
+  type ReportReason,
+  type ReportTarget,
   type Page,
   type PeopleFilter,
   type PostView,
   type UserView,
+  type CheckInProof,
 } from '@/services';
 import type { PaywallTrigger } from '@/config/pro';
 import type { Period } from '@/lib/insights';
 import type { DeviceStatus } from '@/store/plan';
 import { usePrefs } from '@/store/prefs';
+import { useSession } from '@/store/session';
 import { useTyping } from '@/store/typing';
-import type { CityId, CommunityInput, DeviceId, Message, Reaction, SportId } from '@/types/models';
+import type {
+  CityId,
+  CommunityInput,
+  DeviceId,
+  Message,
+  NewActivity,
+  Reaction,
+  SportId,
+} from '@/types/models';
+
+/* Long lists come in pages. Screens get them as one list, and ask for more at the end. */
+
+type Pages<Item> = InfiniteData<Page<Item>, string>;
+const inOrder = <Item>({ pages }: Pages<Item>) => pages.flatMap((page) => page.items);
+
+const pages = <Item>(queryKey: QueryKey, load: (cursor?: string) => Promise<Page<Item>>) => ({
+  queryKey,
+  queryFn: ({ pageParam }: { pageParam: string }) => load(pageParam || undefined),
+  initialPageParam: '',
+  getNextPageParam: (page: Page<Item>) => page.nextCursor,
+});
+
+/** Changes items on screen, whatever the page they are in. */
+const patchPages = <Item>(client: QueryClient, queryKey: QueryKey, patch: (item: Item) => Item) =>
+  client.setQueriesData<Pages<Item>>(
+    { queryKey },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({ ...page, items: page.items.map(patch) })),
+      },
+  );
 
 /* Reads. Screens use these hooks, never the services or the seeds. */
 
@@ -49,18 +85,21 @@ export const useInsights = (period: Period) =>
 export const useAdvancedInsights = (enabled: boolean) =>
   useQuery({ queryKey: ['advanced'], queryFn: services.insights.advanced, enabled });
 
-export const useFeed = (tab: 'forYou' | 'following') =>
-  useInfiniteQuery({
-    queryKey: ['feed', tab],
-    queryFn: ({ pageParam }) => services.feed.list(tab, pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (page) => page.nextCursor,
-  });
+export function useFeed(tab: 'forYou' | 'following') {
+  const feed = useInfiniteQuery(pages(['feed', tab], (cursor) => services.feed.list(tab, cursor)));
+  const { data, hasNextPage, isFetching, isError, fetchNextPage } = feed;
+  // A page may come empty, when all of it was hidden from me. The list would never ask for the next.
+  const isEmpty = data?.pages.at(-1)?.items.length === 0;
+  useEffect(() => {
+    if (isEmpty && hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isEmpty, isError, isFetching]);
+  return feed;
+}
 /** Pull to refresh: goes back to the first page instead of loading every page again. */
 export function useRefreshHome() {
   const client = useQueryClient();
   return () => {
-    client.setQueriesData<InfiniteData<Page<PostView>>>(
+    client.setQueriesData<Pages<PostView>>(
       { queryKey: ['feed'] },
       (data) => data && { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) },
     );
@@ -78,7 +117,10 @@ export const usePost = (id: string) =>
 export const useUserPosts = (userId: string) =>
   useQuery({ queryKey: ['userPosts', userId], queryFn: () => services.feed.byAuthor(userId) });
 export const useComments = (postId: string) =>
-  useQuery({ queryKey: ['comments', postId], queryFn: () => services.feed.comments(postId) });
+  useInfiniteQuery({
+    ...pages(['comments', postId], (cursor) => services.feed.comments(postId, cursor)),
+    select: inOrder<CommentView>,
+  });
 export const useStories = () => useQuery({ queryKey: ['stories'], queryFn: services.feed.stories });
 
 export const useActivities = (userId: string) =>
@@ -87,7 +129,10 @@ export const useActivity = (id: string) =>
   useQuery({ queryKey: ['activity', id], queryFn: () => services.activity.byId(id) });
 
 export const useEvents = (filter: EventFilter = {}) =>
-  useQuery({ queryKey: ['events', filter], queryFn: () => services.event.list(filter) });
+  useInfiniteQuery({
+    ...pages(['events', filter], (cursor) => services.event.list(filter, cursor)),
+    select: inOrder<EventView>,
+  });
 export const useEvent = (id = '') =>
   useQuery({
     queryKey: ['event', id],
@@ -117,9 +162,9 @@ export const useChallenge = (id: string) =>
   useQuery({ queryKey: ['challenge', id], queryFn: () => services.community.challengeById(id) });
 
 export const useSuggestions = (filter: PeopleFilter = {}) =>
-  useQuery({
-    queryKey: ['suggestions', filter],
-    queryFn: () => services.connection.suggestions(filter),
+  useInfiniteQuery({
+    ...pages(['suggestions', filter], (cursor) => services.connection.suggestions(filter, cursor)),
+    select: inOrder<UserView>,
   });
 export const useRequests = () =>
   useQuery({ queryKey: ['requests'], queryFn: services.connection.requests });
@@ -130,10 +175,13 @@ export const useThreads = () =>
   useQuery({ queryKey: ['threads'], queryFn: services.message.threads });
 export const useThread = (id: string) =>
   useQuery({ queryKey: ['thread', id], queryFn: () => services.message.thread(id) });
+/** The next page is the one before in time. */
+const oldestFirst = ({ pages: loaded }: Pages<MessageView>) =>
+  [...loaded].reverse().flatMap((page) => page.items);
 export const useMessages = (threadId: string) =>
-  useQuery({
-    queryKey: ['messages', threadId],
-    queryFn: () => services.message.messages(threadId),
+  useInfiniteQuery({
+    ...pages(['messages', threadId], (cursor) => services.message.messages(threadId, cursor)),
+    select: oldestFirst,
   });
 
 export const useWeek = () => useQuery({ queryKey: ['week'], queryFn: services.plan.week });
@@ -158,10 +206,9 @@ export const useIsPro = () =>
 /** Without the kinds the person turned off, so the bell does not count them either. */
 export const useNotifications = () => {
   const silenced = usePrefs((s) => s.silenced);
-  return useQuery({
-    queryKey: ['notifications'],
-    queryFn: services.notification.list,
-    select: (all) => all.filter(({ kind }) => !silenced[kind]),
+  return useInfiniteQuery({
+    ...pages(['notifications'], (cursor) => services.notification.list(cursor)),
+    select: (data: Pages<NotificationView>) => inOrder(data).filter(({ kind }) => !silenced[kind]),
   });
 };
 export const usePulse = () => useQuery({ queryKey: ['pulse'], queryFn: services.news.pulse });
@@ -187,14 +234,7 @@ function useAction<Input, Output>(action: (input: Input) => Promise<Output>) {
 /** Changes a post in every list that shows it, before the refresh arrives. */
 function patchPost(client: QueryClient, id: string, patch: (post: PostView) => PostView) {
   const apply = (post: PostView) => (post.id === id ? patch(post) : post);
-  client.setQueriesData<InfiniteData<Page<PostView>>>(
-    { queryKey: ['feed'] },
-    (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((page) => ({ ...page, items: page.items.map(apply) })),
-      },
-  );
+  patchPages(client, ['feed'], apply);
   ['userPosts', 'communityPosts'].forEach((key) =>
     client.setQueriesData<PostView[]>({ queryKey: [key] }, (posts) => posts?.map(apply)),
   );
@@ -270,20 +310,19 @@ export const useSavePost = () =>
 const restore = (client: QueryClient, before: [QueryKey, unknown][] = []) =>
   before.forEach(([key, data]) => client.setQueryData(key, data));
 
-/** Buttons in lists of people and communities answer at once, before the refresh arrives. */
-function useListToggle<Item extends { id: string }>(
-  key: string,
+/** Buttons in lists of people answer at once, before the refresh arrives. */
+function useSuggestionToggle(
   save: (id: string, on: boolean) => Promise<void>,
-  patch: (item: Item, on: boolean) => Item,
+  patch: (item: UserView, on: boolean) => UserView,
 ) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => save(id, on),
     onMutate: async ({ id, on }) => {
       await client.cancelQueries();
-      const before = client.getQueriesData({ queryKey: [key] });
-      client.setQueriesData<Item[]>({ queryKey: [key] }, (items) =>
-        items?.map((item) => (item.id === id ? patch(item, on) : item)),
+      const before = client.getQueriesData({ queryKey: ['suggestions'] });
+      patchPages<UserView>(client, ['suggestions'], (item) =>
+        item.id === id ? patch(item, on) : item,
       );
       return before;
     },
@@ -293,7 +332,7 @@ function useListToggle<Item extends { id: string }>(
 }
 
 export const useFollow = () =>
-  useListToggle<UserView>('suggestions', services.connection.setFollowing, (user, on) => ({
+  useSuggestionToggle(services.connection.setFollowing, (user, on) => ({
     ...user,
     isFollowing: on,
   }));
@@ -352,10 +391,8 @@ export function useAddComment() {
 export function useLikeComment() {
   const client = useQueryClient();
   const show = ({ id, on }: { id: string; on: boolean }) =>
-    client.setQueriesData<CommentView[]>({ queryKey: ['comments'] }, (comments) =>
-      comments?.map((c) =>
-        c.id === id ? { ...c, isLiked: on, likes: c.likes + Number(on) - Number(c.isLiked) } : c,
-      ),
+    patchPages<CommentView>(client, ['comments'], (c) =>
+      c.id === id ? { ...c, isLiked: on, likes: c.likes + Number(on) - Number(c.isLiked) } : c,
     );
   return useMutation({
     mutationFn: (c: { id: string; on: boolean }) => services.feed.setCommentLike(c.id, c.on),
@@ -385,7 +422,10 @@ export const useReplyToStory = () =>
 export const usePublishPost = () => useAction(services.feed.publish);
 export const useAddStory = () => useAction(services.feed.addStory);
 export const useRemoveStory = () => useAction(services.feed.removeStory);
-export const useCreateActivity = () => useAction(services.activity.create);
+export const useCreateActivity = () =>
+  useAction(({ input, route }: { input: NewActivity; route?: number[][] }) =>
+    services.activity.create(input, route),
+  );
 /** Changes the event on its screen right away; the lists follow with the refresh. */
 function useEventFlag(
   flag: 'isGoing' | 'isSaved',
@@ -410,7 +450,10 @@ export const useRegister = () =>
   useAction((e: { id: string; lotId: string }) => services.event.register(e.id, e.lotId));
 export const useShareCheckIn = () => useAction(services.event.shareCheckIn);
 export const useCreateEvent = () => useAction(services.event.create);
-export const useCheckIn = () => useAction(services.event.checkIn);
+export const useCheckIn = () =>
+  useAction(({ id, proof }: { id: string; proof?: CheckInProof }) =>
+    services.event.checkIn(id, proof),
+  );
 export const useCreateCommunity = () => useAction(services.community.create);
 export const useUpdateCommunity = () =>
   useAction((c: { id: string; input: CommunityInput }) => services.community.update(c.id, c.input));
@@ -419,8 +462,7 @@ export const useJoinChallenge = () =>
   useAction((c: { id: string; on: boolean }) => services.community.setChallengeJoined(c.id, c.on));
 /** Asks to connect, or takes the request back. */
 export const useConnect = () =>
-  useListToggle<UserView>(
-    'suggestions',
+  useSuggestionToggle(
     (id, on) => (on ? services.connection.request(id) : services.connection.remove(id)),
     (user, on) => ({ ...user, connection: on ? 'sent' : 'none' }),
   );
@@ -451,8 +493,8 @@ export function useReactToMessage() {
     mutationFn: (r: { threadId: string; id: string; reaction?: Reaction }) =>
       services.message.react(r.id, r.reaction),
     onMutate: ({ threadId, id, reaction }) =>
-      client.setQueryData<MessageView[]>(['messages', threadId], (messages) =>
-        messages?.map((m) => (m.id === id ? { ...m, reaction } : m)),
+      patchPages<MessageView>(client, ['messages', threadId], (m) =>
+        m.id === id ? { ...m, reaction } : m,
       ),
     onSettled: (_data, _error, { threadId }) =>
       client.invalidateQueries({ queryKey: ['messages', threadId] }),
@@ -460,6 +502,7 @@ export function useReactToMessage() {
 }
 /** Id of the conversation with somebody, for the "Mensagem" buttons. */
 export const useThreadWith = () => useMutation({ mutationFn: services.message.threadWith });
+const quiet = new Map<string, ReturnType<typeof setTimeout>>();
 /** Keeps the app up to date with the answers that arrive. Used once, around the whole app. */
 export function useIncomingMessages() {
   const client = useQueryClient();
@@ -468,16 +511,104 @@ export function useIncomingMessages() {
       services.message.listen((event) => {
         if (event.type === 'typing') {
           useTyping.setState({ [event.threadId]: event.userId });
+          // Who stops without sending does not tell; the demo always sends.
+          if (useSession.getState().isReal) {
+            clearTimeout(quiet.get(event.threadId));
+            quiet.set(
+              event.threadId,
+              setTimeout(() => useTyping.setState({ [event.threadId]: undefined }), 6000),
+            );
+          }
+          return;
+        }
+        if (event.type === 'back') {
+          void client.invalidateQueries();
+          return;
+        }
+        if (event.type === 'news') {
+          // A notice may be about a request, an answer or a place that opened.
+          for (const key of [
+            'notifications',
+            'requests',
+            'network',
+            'user',
+            'event',
+            'community',
+          ]) {
+            void client.invalidateQueries({ queryKey: [key] });
+          }
           return;
         }
         // The three dots stay until the message is there to take their place.
-        void client.invalidateQueries().finally(() => {
-          useTyping.setState({ [event.threadId]: undefined });
-        });
+        void Promise.all(
+          [['threads'], ['thread', event.threadId], ['messages', event.threadId]].map((queryKey) =>
+            client.invalidateQueries({ queryKey }),
+          ),
+        ).finally(() => useTyping.setState({ [event.threadId]: undefined }));
       }),
     [client],
   );
 }
+const TELL_EVERY_MS = 3000;
+/** Tells the other side that I am writing, without telling it at each letter. */
+export function useTellTyping() {
+  const last = useRef(0);
+  return (threadId: string) => {
+    if (Date.now() - last.current < TELL_EVERY_MS) return;
+    last.current = Date.now();
+    services.message.typing(threadId);
+  };
+}
+export const useDeleteMessage = () => useAction(services.message.remove);
+export const useAnswerMessageRequest = () =>
+  useAction(({ threadId, accept }: { threadId: string; accept: boolean }) =>
+    services.message.answerRequest(threadId, accept),
+  );
+
+/* Safety and moderation */
+
+export const useReport = () =>
+  useAction((input: { target: ReportTarget; id: string; reason: ReportReason; details?: string }) =>
+    services.safety.report(input.target, input.id, input.reason, input.details),
+  );
+export const useBlock = () => useAction(services.safety.block);
+export const useUnblock = () => useAction(services.safety.unblock);
+export const useBlocked = () =>
+  useQuery({ queryKey: ['blocked'], queryFn: services.safety.blocked });
+
+export const useSavedPosts = () =>
+  useQuery({ queryKey: ['savedPosts'], queryFn: services.feed.saved });
+export const useEditPost = () =>
+  useAction(({ id, text }: { id: string; text: string }) => services.feed.edit(id, text));
+export const useDeletePost = () => useAction(services.feed.remove);
+export const useDeleteComment = () => useAction(services.feed.removeComment);
+export const useDeleteActivity = () => useAction(services.activity.remove);
+export const useShareRoute = () =>
+  useAction(({ id, on }: { id: string; on: boolean }) => services.activity.setRouteShared(id, on));
+export const useCancelEvent = () => useAction(services.event.cancel);
+/** The code of the door. A new one before the old one stops working. */
+export const useCheckInCode = (eventId: string) =>
+  useQuery({
+    queryKey: ['checkInCode', eventId],
+    queryFn: () => services.event.checkInCode(eventId),
+    refetchInterval: 20_000,
+    staleTime: 0,
+  });
+export const usePendingMembers = (communityId: string, canSee: boolean) =>
+  useQuery({
+    queryKey: ['pendingMembers', communityId],
+    queryFn: () => services.community.pending(communityId),
+    enabled: canSee,
+  });
+export const useAnswerMember = () =>
+  useAction((input: { id: string; person: string; accept: boolean }) =>
+    services.community.answerMember(input.id, input.person, input.accept),
+  );
+export const useSetModerator = () =>
+  useAction((input: { id: string; person: string; on: boolean }) =>
+    services.community.setModerator(input.id, input.person, input.on),
+  );
+
 export const useMarkThreadRead = () => useAction(services.message.markRead);
 export const useMarkNotificationRead = () => useAction(services.notification.markRead);
 export const useMarkAllNotificationsRead = () => useAction(services.notification.markAllRead);

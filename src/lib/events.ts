@@ -93,7 +93,9 @@ export function eventStep(event: EventView, now: Date): EventStep {
   if (event.checkedInAt) return 'done';
   if (differenceInCalendarDays(startsAt, now) < 0) return 'over';
   if (!event.isGoing) return 'going';
-  if (isSameDay(startsAt, now)) return 'checkin';
+  // The door opens two hours before, which may still be the day before.
+  const minutes = (startsAt.getTime() - now.getTime()) / 60_000;
+  if (isSameDay(startsAt, now) || minutes <= 120) return 'checkin';
   // Free events have no registration: saying "Eu vou" is enough.
   return openLot(event).price === 0 || event.registeredLotId ? 'confirmed' : 'register';
 }

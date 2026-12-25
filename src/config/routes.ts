@@ -19,6 +19,9 @@ export const routes: { path: string; screen: string }[] = [
   { path: '/welcome', screen: 'welcome' },
   { path: '/login', screen: 'login' },
   { path: '/signup', screen: 'signup' },
+  { path: '/confirm?email=ana@example.com', screen: 'confirm' },
+  { path: '/forgot', screen: 'forgot' },
+  { path: '/auth/callback', screen: 'callback' },
   ...[1, 2, 3, 4, 5, 6].map((step) => ({ path: `/onboarding/${step}`, screen: 'onboarding' })),
   { path: '/home', screen: 'home' },
   { path: '/events', screen: 'events' },
@@ -56,7 +59,12 @@ export const routes: { path: string; screen: string }[] = [
   { path: '/search', screen: 'search' },
   { path: '/settings', screen: 'settings' },
   { path: '/settings/credits', screen: 'credits' },
+  { path: '/saved', screen: 'saved' },
   { path: '/settings/privacy', screen: 'settings-privacy' },
+  { path: '/settings/blocked', screen: 'blocked' },
+  { path: '/settings/delete', screen: 'delete-account' },
+  // Only in a real account; the demo goes back to the settings.
+  { path: '/settings/password', screen: 'settings' },
   { path: '/dev/ui', screen: 'dev-ui' },
   { path: '/dev/data', screen: 'dev-data' },
 ];

@@ -11,6 +11,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { BrandMark, Button, Card, ProgressBar, Skeleton, Text, useToast } from '@/components/ui';
 import { FEATURE_STRAVA_IMPORT } from '@/config/flags';
 import { useConnectDevice, useDevices, useDisconnectDevice } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { timeAgo } from '@/lib/dates';
 import { radius, space, useTheme } from '@/theme';
@@ -44,6 +45,7 @@ export function DeviceList() {
   const { progress, connect } = useConnectDevice();
   const { mutate: disconnect } = useDisconnectDevice();
   const { showToast } = useToast();
+  const isReal = useIsReal();
 
   if (devices.isError) return <LoadError onRetry={() => devices.refetch()} />;
   if (!devices.data) {
@@ -61,7 +63,8 @@ export function DeviceList() {
       {devices.data
         .filter((d) => isAvailable(d.id))
         .map(({ id, status: saved, lastSync }) => {
-          const status = progress[id] ?? saved;
+          // PENDENTE(backend): Saúde: em contas reais, ligar quando a leitura do relógio existir.
+          const status = isReal ? 'soon' : (progress[id] ?? saved);
           const busy = status === 'connecting' || status === 'importing';
           return (
             <Row
@@ -83,7 +86,7 @@ export function DeviceList() {
                 ) : null
               }
             >
-              {busy ? null : status === 'connected' ? (
+              {busy || status === 'soon' ? null : status === 'connected' ? (
                 <Button
                   size="sm"
                   style={styles.button}

@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LoadError } from '@/components/feature/LoadError';
 import { Network } from '@/components/feature/people/Network';
 import { PeopleFilterSheet } from '@/components/feature/people/PeopleFilterSheet';
@@ -102,6 +103,7 @@ export default function PeopleScreen() {
             filters={filters}
             onFilters={setFilters}
             onSuggestions={() => setTab('suggestions')}
+            more={tab === 'suggestions' ? <LoadMore list={suggestions} /> : null}
           />
         )
       ) : me.isError || query.isError ? (
@@ -125,9 +127,10 @@ interface FilteredProps {
   filters: PeopleFilters;
   onFilters: (filters: PeopleFilters) => void;
   onSuggestions: () => void;
+  more: React.ReactNode;
 }
 
-function Filtered({ tab, people, me, filters, onFilters, onSuggestions }: FilteredProps) {
+function Filtered({ tab, people, me, filters, onFilters, onSuggestions, more }: FilteredProps) {
   const present = new Set(people.flatMap((user) => user.sports));
   const options = [
     { value: 'all' as const, label: t.allSports },
@@ -166,6 +169,7 @@ function Filtered({ tab, people, me, filters, onFilters, onSuggestions }: Filter
       ) : (
         <Suggestions people={shown} me={me} />
       )}
+      {more}
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Activity } from '@/types/models';
 
 import { toUnits, type Units } from './format';
 import { createRandom } from './random';
+import { kmBetween } from './track';
 
 export function paceSecPerKm({
   distanceKm,
@@ -40,6 +41,36 @@ export function buildSplits(activity: Activity, units: Units = 'km'): Split[] {
     previous = rounded;
     return split;
   });
+}
+
+/** Splits as they happened, from a route with times. The distance follows the one of the workout. */
+export function measuredSplits(
+  activity: Activity,
+  route: number[][],
+  units: Units = 'km',
+): Split[] {
+  const { distanceKm, durationSec } = activity;
+  if (!distanceKm || route.length < 3 || route.some((point) => point.length < 3)) return [];
+  let covered = 0;
+  const marks = route.map((point, i) => {
+    if (i > 0) covered += kmBetween(route[i - 1], point);
+    return { at: covered, sec: point[2] };
+  });
+  if (covered === 0) return [];
+  const total = toUnits(distanceKm, units);
+  const secondAt = (distance: number) => {
+    const wanted = (distance / total) * covered;
+    const next = marks.findIndex(({ at }) => at >= wanted);
+    if (next <= 0) return next === 0 ? 0 : durationSec;
+    const [a, b] = [marks[next - 1], marks[next]];
+    return a.sec + ((wanted - a.at) / (b.at - a.at || 1)) * (b.sec - a.sec);
+  };
+  const count = Math.ceil(total - 1e-9);
+  return Array.from({ length: count }, (_, i) => {
+    const end = Math.min(i + 1, total);
+    const finish = i === count - 1 ? durationSec : Math.round(secondAt(end));
+    return { number: i + 1, length: end - i, durationSec: finish - Math.round(secondAt(i)) };
+  }).filter(({ durationSec: sec }) => sec > 0);
 }
 
 /** Closed route on a 0-1 square, stable for each activity. Drawn by ActivityMap. */

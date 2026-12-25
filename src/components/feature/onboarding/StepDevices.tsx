@@ -1,3 +1,4 @@
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 
 import { DeviceList } from '../DeviceList';
@@ -7,8 +8,15 @@ const t = copy.onboarding.devices;
 
 export function StepDevices() {
   const next = useNextStep(5);
+  const isReal = useIsReal();
   return (
-    <StepLayout step={5} title={t.title} text={t.text} onSkip={next} onNext={next}>
+    <StepLayout
+      step={5}
+      title={t.title}
+      text={`${t.text} ${isReal ? t.soon : t.demo}`}
+      onSkip={next}
+      onNext={next}
+    >
       <DeviceList />
     </StepLayout>
   );

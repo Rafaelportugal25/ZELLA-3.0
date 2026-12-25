@@ -1,13 +1,19 @@
 import Constants from 'expo-constants';
 import {
+  Ban,
+  Bookmark,
   CircleHelp,
+  Download,
   FileText,
   Images,
+  KeyRound,
   Lock,
   LogOut,
+  MonitorSmartphone,
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserRound,
   Watch,
 } from 'lucide-react-native';
@@ -29,12 +35,14 @@ import {
   useToast,
 } from '@/components/ui';
 import { DEV_UI_ENABLED } from '@/config/flags';
-import { useAccountEmail, useEnter, useSignOut } from '@/hooks/use-auth';
+import { useAccountEmail, useEnter, useExportData, useIsReal, useSignOut } from '@/hooks/use-auth';
 import { useDevices, useIsPro, useMe, useRestoreDemo, useSetPro } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import type { Units } from '@/lib/format';
+import { saveTextFile } from '@/lib/save-file';
 import { setSilenced, setTheme, setUnits, usePrefs, type ThemePreference } from '@/store/prefs';
 import { layout, space } from '@/theme';
 import type { Notification } from '@/types/models';
@@ -67,6 +75,7 @@ export default function SettingsScreen() {
   const { theme, units, silenced } = usePrefs();
   const devices = useDevices().data?.filter(({ status }) => status === 'connected');
   const isPro = useIsPro();
+  const isReal = useIsReal();
 
   return (
     <Screen name="settings" header={{ title: t.title, onBack: goBack }} contentStyle={styles.page}>
@@ -83,6 +92,12 @@ export default function SettingsScreen() {
           label={t.privacy}
           testID="settings-privacy"
           onPress={() => router.push('/settings/privacy')}
+        />
+        <SettingRow
+          icon={Bookmark}
+          label={copy.saved.title}
+          testID="settings-saved"
+          onPress={() => router.push('/saved')}
         />
         <SettingRow
           icon={Watch}
@@ -140,7 +155,7 @@ export default function SettingsScreen() {
         ))}
       </Group>
 
-      <Demo isPro={isPro} />
+      {isReal ? <Security /> : <Demo isPro={isPro} />}
 
       <Group title={t.groups.about}>
         <SettingRow
@@ -179,7 +194,7 @@ export default function SettingsScreen() {
           onPress={() =>
             isLeaving
               ? undefined
-              : signOut(undefined, { onError: () => showToast(copy.common.error, 'error') })
+              : signOut(false, { onError: (error) => showToast(errorText(error), 'error') })
           }
         />
       </Group>
@@ -209,7 +224,73 @@ function Account() {
   );
 }
 
-/** What only exists because nothing here is real yet. */
+/** What the owner of a real account may do with it and with what is in it. */
+function Security() {
+  const router = useAppRouter();
+  const enter = useEnter();
+  const confirm = useConfirm();
+  const { showToast } = useToast();
+  const { mutate: signOut } = useSignOut();
+  const { mutate: exportData, isPending: isExporting } = useExportData();
+  const failed = (error: Error) => showToast(errorText(error), 'error');
+  return (
+    <Group title={t.security}>
+      <SettingRow
+        icon={KeyRound}
+        label={t.changePassword}
+        testID="settings-password"
+        onPress={() => router.push('/settings/password')}
+      />
+      <SettingRow
+        icon={Ban}
+        label={t.blocked}
+        testID="settings-blocked"
+        onPress={() => router.push('/settings/blocked')}
+      />
+      <SettingRow
+        isAction
+        icon={Download}
+        label={t.exportData}
+        testID="settings-export"
+        onPress={() =>
+          isExporting
+            ? undefined
+            : exportData(undefined, {
+                onSuccess: (text) =>
+                  saveTextFile(t.exportFile, text, 'application/json').then(
+                    () => showToast(t.exported),
+                    failed,
+                  ),
+                onError: failed,
+              })
+        }
+      />
+      <SettingRow
+        isAction
+        icon={MonitorSmartphone}
+        label={t.signOutAll}
+        testID="settings-sign-out-all"
+        onPress={() =>
+          confirm({
+            title: t.signOutAll,
+            text: t.signOutAllText,
+            action: t.signOutAllAction,
+            cancel: t.signOutAllCancel,
+            onConfirm: () => signOut(true, { onSuccess: () => enter('/welcome'), onError: failed }),
+          })
+        }
+      />
+      <SettingRow
+        icon={Trash2}
+        label={t.deleteAccount}
+        testID="settings-delete"
+        onPress={() => router.push('/settings/delete')}
+      />
+    </Group>
+  );
+}
+
+/** What only exists in the demo. */
 function Demo({ isPro }: { isPro: boolean }) {
   const enter = useEnter();
   const confirm = useConfirm();
@@ -255,9 +336,11 @@ function Demo({ isPro }: { isPro: boolean }) {
 }
 
 function Help() {
+  const isReal = useIsReal();
+  const questions = isReal ? [...t.questions.slice(0, -1), t.faqPro] : t.questions;
   return (
     <View style={styles.help}>
-      {t.questions.map(({ question, answer }) => (
+      {questions.map(({ question, answer }) => (
         <View key={question} style={styles.text}>
           <Text variant="headline">{question}</Text>
           <Text color="muted">{answer}</Text>

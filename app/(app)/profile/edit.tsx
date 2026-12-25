@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { AddPhoto } from '@/components/feature/create/AddPhoto';
 import { Editor, Field, WithMe } from '@/components/feature/create/Editor';
 import { useReject } from '@/components/feature/create/use-reject';
 import {
@@ -19,6 +20,8 @@ import { sportList } from '@/data/sports';
 import { useUpdateProfile } from '@/hooks/queries';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { useIsReal } from '@/hooks/use-auth';
+import { isUploaded } from '@/hooks/use-photo-link';
 import { cameraRoll, coverSeed } from '@/lib/photos';
 import { PROFILE_SECTIONS } from '@/lib/profile';
 import { profileFormOf, readProfile, type ProfileForm } from '@/lib/profile-form';
@@ -49,6 +52,7 @@ function Form({ me }: { me: UserView }) {
   const [form, setForm] = useState(start);
   /** Errors only show after the first try. */
   const [tried, setTried] = useState(false);
+  const [sending, setSending] = useState(false);
   const reject = useReject();
   // Sports of the person first, in an order that does not change with the choice.
   const [sportOptions] = useState(() =>
@@ -80,6 +84,7 @@ function Form({ me }: { me: UserView }) {
       name="profile-edit"
       title={t.title}
       dirty={form !== start}
+      canPublish={!sending}
       isValid={read.changes !== null}
       publishing={isPending}
       publishLabel={t.save}
@@ -90,6 +95,7 @@ function Form({ me }: { me: UserView }) {
         start={start}
         onPhoto={(photo) => change({ photo })}
         onCover={(cover) => change({ cover })}
+        onBusy={setSending}
       />
       <TextField
         label={t.name}
@@ -200,6 +206,16 @@ function Form({ me }: { me: UserView }) {
   );
 }
 
+/** What was sent now goes first, already chosen. */
+function useSent(current: string | null, choose: (ref: string) => void) {
+  const [mine, setMine] = useState(current ? [current] : []);
+  const add = (ref: string) => {
+    setMine((all) => [ref, ...all]);
+    choose(ref);
+  };
+  return { mine, add };
+}
+
 const PHOTOS = 6;
 /** Different landscapes of the camera roll. */
 const COVERS = [1, 2];
@@ -209,18 +225,28 @@ interface PicturesProps {
   start: ProfileForm;
   onPhoto: (photo: string | null) => void;
   onCover: (cover: ProfileForm['cover']) => void;
+  onBusy: (busy: boolean) => void;
 }
 
-function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
+function Pictures({ form, start, onPhoto, onCover, onBusy }: PicturesProps) {
   // The choices come from the sports the person had when the form opened.
   const main: SportId = start.sports[0] ?? 'run';
   // The current one first, even when it is not of the sport.
-  const photos = [
-    ...new Set([...(start.photo ? [start.photo] : []), ...cameraRoll(main).slice(0, PHOTOS)]),
+  const isReal = useIsReal();
+  const { mine: myPhotos, add: addPhoto } = useSent(start.photo, onPhoto);
+  const { mine: myCovers, add: addCover } = useSent(
+    start.cover && isUploaded(start.cover.seed) ? start.cover.seed : null,
+    (seed) => onCover({ sport: main, seed }),
+  );
+  const photos = isReal
+    ? myPhotos
+    : [...new Set([...(start.photo ? [start.photo] : []), ...cameraRoll(main).slice(0, PHOTOS)])];
+  const covers = [
+    ...(isReal ? myCovers.map((seed) => ({ sport: main, seed })) : []),
+    ...start.sports
+      .slice(0, 3)
+      .flatMap((sport) => COVERS.map((i) => ({ sport, seed: cameraRoll(sport)[i] }))),
   ];
-  const covers = start.sports
-    .slice(0, 3)
-    .flatMap((sport) => COVERS.map((i) => ({ sport, seed: cameraRoll(sport)[i] })));
   return (
     <>
       <Field label={t.photo}>
@@ -234,6 +260,16 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
           >
             <Text variant="headline">{initialsOf(form.name)}</Text>
           </Choice>
+          {isReal ? (
+            <AddPhoto
+              bucket="avatars"
+              shape={[1, 1]}
+              small
+              onDone={addPhoto}
+              onBusy={onBusy}
+              style={styles.round}
+            />
+          ) : null}
           {photos.map((seed, i) => (
             <Choice
               key={seed}
@@ -248,7 +284,7 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
           ))}
         </Row>
       </Field>
-      <Field label={t.cover} note={t.simulated}>
+      <Field label={t.cover} note={isReal ? undefined : t.simulated}>
         <Row>
           <Choice
             label={t.noCover}
@@ -258,6 +294,15 @@ function Pictures({ form, start, onPhoto, onCover }: PicturesProps) {
           >
             <Photo sport={main} seed={coverSeed(main)} thumb />
           </Choice>
+          {isReal ? (
+            <AddPhoto
+              bucket="covers"
+              shape={[16, 9]}
+              onDone={addCover}
+              onBusy={onBusy}
+              style={styles.wide}
+            />
+          ) : null}
           {covers.map((cover, i) => (
             <Choice
               key={cover.seed}

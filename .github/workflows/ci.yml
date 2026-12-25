@@ -58,3 +58,19 @@ jobs:
       - run: npm ci
       - run: npm run db:start
       - run: npm run db:test
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:start
+      - run: npm run e2e:real
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-real
+          path: playwright-report-real/

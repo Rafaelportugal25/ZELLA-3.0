@@ -6,6 +6,7 @@ import { SportPicker } from '@/components/feature/create/SportPicker';
 import { usePublish } from '@/components/feature/create/use-publish';
 import { TextField } from '@/components/ui';
 import { usePublishPost } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import type { UserView } from '@/services';
 
@@ -25,13 +26,15 @@ function Form({ me }: { me: UserView }) {
   const [sport, setSport] = useState(me.sports[0]);
   const [text, setText] = useState('');
   const [images, setImages] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const isReal = useIsReal();
   const hasContent = text.trim().length > 0 || images.length > 0;
   return (
     <Editor
       name="post-new"
       title={t.title}
       dirty={hasContent}
-      canPublish={hasContent}
+      canPublish={hasContent && !sending}
       publishing={isPending}
       onPublish={() =>
         void publish(
@@ -56,11 +59,12 @@ function Form({ me }: { me: UserView }) {
           mine={me.sports}
           onChange={(next) => {
             setSport(next);
-            if (next !== sport) setImages([]);
+            // The camera roll of the demo is of one sport.
+            if (next !== sport && !isReal) setImages([]);
           }}
         />
       </Field>
-      <PhotoPicker sport={sport} value={images} onChange={setImages} />
+      <PhotoPicker sport={sport} value={images} onChange={setImages} onBusy={setSending} />
     </Editor>
   );
 }

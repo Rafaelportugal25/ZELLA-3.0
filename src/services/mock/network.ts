@@ -1,13 +1,11 @@
+import { ServiceError } from '../errors';
+import type { Page } from '../types';
+
+export { ServiceError };
+
 /** Fake network. Tests set the latency to zero; `failing` lets screens show their error state. */
 /** `replyMs`: how long people take to answer a message. */
 export const network = { minMs: 300, maxMs: 700, replyMs: 2000, failing: false };
-
-export class ServiceError extends Error {
-  constructor(readonly code: 'network' | 'not_found' | 'not_allowed' | 'signed_out') {
-    super(code);
-    this.name = 'ServiceError';
-  }
-}
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -28,3 +26,6 @@ export function found<T>(value: T | undefined): T {
   if (value === undefined) throw new ServiceError('not_found');
   return value;
 }
+
+/** The demo is small: everything fits in one page. */
+export const onePage = <T>(items: T[]): Page<T> => ({ items, nextCursor: null });

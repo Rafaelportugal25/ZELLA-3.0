@@ -101,7 +101,7 @@ it('keeps the chosen reaction with the kudos, and drops both together', async ()
 it('muting takes a person out of the feed and the stories, not out of the app', async () => {
   const everything = async () => {
     const authors: string[] = [];
-    for (let cursor: number | null = 0; cursor !== null;) {
+    for (let cursor: string | null | undefined; cursor !== null;) {
       const page = await services.feed.list('forYou', cursor);
       authors.push(...page.items.map((p) => p.authorId));
       cursor = page.nextCursor;

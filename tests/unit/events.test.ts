@@ -22,7 +22,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-const list = () => services.event.list({ city: 'rj' });
+const list = async () => (await services.event.list({ city: 'rj' })).items;
 
 beforeEach(async () => {
   Object.assign(network, { minMs: 0, maxMs: 0, failing: false });
@@ -89,8 +89,10 @@ it('the check-in gives points, and reaches the feed only when shared, once', asy
     (await services.feed.byAuthor('me')).filter((p) => p.type === 'checkin' && p.event?.id === id);
   expect(await step()).toBe('checkin');
   await expect(services.event.shareCheckIn(id)).rejects.toThrow('not_allowed');
-  const { communities } = await services.event.checkIn(id);
-  expect(communities).toBe((await services.community.list({ mine: true })).length);
+  expect(await services.event.checkIn(id)).toEqual({
+    status: 'done',
+    communities: (await services.community.list({ mine: true })).length,
+  });
   expect(await step()).toBe('done');
   expect(await mine()).toHaveLength(0);
   await services.event.shareCheckIn(id);

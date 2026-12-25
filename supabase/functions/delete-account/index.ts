@@ -1,0 +1,78 @@
+// Erases an account and its files. Asks for the password again: an open phone is not enough.
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
+
+import { answer, corsFor } from '../_shared/http.ts';
+
+const BUCKETS = ['avatars', 'covers', 'posts', 'stories', 'chat'];
+/** For accounts without a password (Apple, Google): how old the sign-in may be. */
+const FRESH_MS = 10 * 60 * 1000;
+
+const url = Deno.env.get('SUPABASE_URL')!;
+const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+/** Every path of a folder, whatever its depth. */
+async function filesOf(bucket: string, folder: string): Promise<string[]> {
+  const files: string[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await admin.storage.from(bucket).list(folder, { limit: 100, offset });
+    if (error) return files; // The bucket does not exist yet.
+    for (const entry of data) {
+      const path = `${folder}/${entry.name}`;
+      // A folder has no id.
+      files.push(...(entry.id === null ? await filesOf(bucket, path) : [path]));
+    }
+    if (data.length < 100) return files;
+  }
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: corsFor(request) });
+  if (request.method !== 'POST') return answer(request, 405, { error: 'not_allowed' });
+
+  const token = request.headers.get('authorization')?.replace(/^Bearer /i, '') ?? '';
+  const { data } = await admin.auth.getUser(token);
+  const user = data.user;
+  if (!user) return answer(request, 401, { error: 'signed_out' });
+
+  const { password } = (await request.json().catch(() => ({}))) as { password?: unknown };
+  const hasPassword = user.identities?.some(({ provider }) => provider === 'email') ?? false;
+  if (hasPassword) {
+    if (typeof password !== 'string' || password === '') {
+      return answer(request, 400, { error: 'invalid_credentials' });
+    }
+    // The limit of tries of the sign-in server counts here too.
+    const visitor = createClient(url, publicKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await visitor.auth.signInWithPassword({ email: user.email!, password });
+    if (error) {
+      const limited = error.status === 429;
+      return answer(request, limited ? 429 : 403, {
+        error: limited ? 'rate_limited' : 'invalid_credentials',
+      });
+    }
+  } else if (Date.now() - Date.parse(user.last_sign_in_at ?? '') > FRESH_MS) {
+    return answer(request, 403, { error: 'invalid_credentials' });
+  }
+
+  // First the files: without the account nobody would know whose they were.
+  for (const bucket of BUCKETS) {
+    const files = await filesOf(bucket, user.id);
+    for (let i = 0; i < files.length; i += 100) {
+      const { error } = await admin.storage.from(bucket).remove(files.slice(i, i + 100));
+      if (error) return answer(request, 500, { error: 'unknown' });
+    }
+  }
+  // The ties to other people go in small steps, so nobody else has to wait.
+  for (;;) {
+    const { data: gone, error } = await admin.rpc('unlink_batch', { person: user.id });
+    if (error) return answer(request, 500, { error: 'unknown' });
+    if (gone === 0) break;
+  }
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return answer(request, 500, { error: 'unknown' });
+  return answer(request, 200, { deleted: true });
+});

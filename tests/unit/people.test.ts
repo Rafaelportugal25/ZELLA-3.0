@@ -34,7 +34,7 @@ it('measures the way between neighborhoods, not between cities', () => {
 
 it('filters people by sport, level, distance and time', async () => {
   const me = await services.user.me();
-  const people = await services.connection.suggestions();
+  const people = (await services.connection.suggestions()).items;
   const check = (
     changes: Partial<PeopleFilters>,
     test: (u: (typeof people)[number]) => boolean,
@@ -53,7 +53,7 @@ it('filters people by sport, level, distance and time', async () => {
 
 it('suggests a training partner with a true reason', async () => {
   const me = await services.user.me();
-  const partner = trainingPartner(me, await services.connection.suggestions());
+  const partner = trainingPartner(me, (await services.connection.suggestions()).items);
   expect(partner?.user.id).toBe('u_marina');
   expect(partner?.reason).toBe('Tem o seu ritmo nos 10 km e treina no mesmo horário que você.');
   expect(routineText(me, partner!.user)).toMatch(/^Treina de manhã e à noite · \d+ km de você$/);
@@ -74,14 +74,14 @@ it('some people type, then answer; the answer is new until it is read', async ()
   const stop = services.message.listen((event) => events.push(event.type));
   await services.message.markRead(JULIANA);
   await services.message.send(JULIANA, 'Bora?');
-  let messages = await services.message.messages(JULIANA);
+  let messages = (await services.message.messages(JULIANA)).items;
   expect(messages.at(-1)).toMatchObject({ text: 'Bora?', isMine: true, isSeen: false });
   // A second message in a row does not get a second answer.
   await services.message.send(JULIANA, 'Sábado cedo');
   await pause(60);
   stop();
   expect(events).toEqual(['typing', 'message']);
-  messages = await services.message.messages(JULIANA);
+  messages = (await services.message.messages(JULIANA)).items;
   expect(messages.at(-1)).toMatchObject({ text: 'Bora! Te vejo lá 🙌', isMine: false });
   expect(messages.at(-2)).toMatchObject({ isSeen: true });
   expect((await services.message.thread(JULIANA)).unread).toBe(1);
@@ -94,22 +94,22 @@ it('no answer arrives after the demo is restored', async () => {
   await services.message.send(JULIANA, 'Oi');
   await services.restoreDemo();
   await pause(40);
-  expect((await services.message.messages(JULIANA)).at(-1)?.text).toContain('Vou ao Rio');
+  expect((await services.message.messages(JULIANA)).items.at(-1)?.text).toContain('Vou ao Rio');
 });
 
 it('cards carry what they show, and answers fit them', async () => {
   const thread = await services.message.threadWith('u_sandra');
-  expect(await services.message.messages(thread)).toEqual([]);
+  expect((await services.message.messages(thread)).items).toEqual([]);
   expect((await services.message.thread(thread)).title).toBe('Sandra Moraes');
   await services.message.send(thread, '', { kind: 'event', id: DEMO_IDS.goalEvent });
   await services.message.send(thread, '', { kind: 'activity', id: 'a_gabriel_pr_10k' });
   await services.message.send(thread, '', { kind: 'post', id: 'gone' });
-  const [event, activity, gone] = await services.message.messages(thread);
+  const [event, activity, gone] = (await services.message.messages(thread)).items;
   expect(event.event?.id).toBe(DEMO_IDS.goalEvent);
   expect(activity.activity?.id).toBe('a_gabriel_pr_10k');
   expect(gone.post).toBeUndefined();
   await pause(40);
-  expect(await services.message.messages(thread)).toHaveLength(3); // Sandra does not answer.
+  expect((await services.message.messages(thread)).items).toHaveLength(3); // Sandra does not answer.
 
   const card = { attachment: { kind: 'activity' as const, id: 'x' } };
   expect(replyTo(['u_andre'], card, 0)?.text).toContain('execução');
@@ -117,11 +117,11 @@ it('cards carry what they show, and answers fit them', async () => {
 });
 
 it('reacts to a message, and unknown conversations do not exist', async () => {
-  const last = (await services.message.messages(JULIANA)).at(-1)!;
+  const last = (await services.message.messages(JULIANA)).items.at(-1)!;
   await services.message.react(last.id, '🔥');
-  expect((await services.message.messages(JULIANA)).at(-1)?.reaction).toBe('🔥');
+  expect((await services.message.messages(JULIANA)).items.at(-1)?.reaction).toBe('🔥');
   await services.message.react(last.id, undefined);
-  expect((await services.message.messages(JULIANA)).at(-1)?.reaction).toBeUndefined();
+  expect((await services.message.messages(JULIANA)).items.at(-1)?.reaction).toBeUndefined();
   await expect(services.message.thread('t_nada')).rejects.toThrow('not_found');
   await expect(services.message.send('t_nada', 'Oi')).rejects.toThrow('not_found');
 });

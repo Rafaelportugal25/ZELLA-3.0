@@ -1,6 +1,14 @@
+import { isSameDay } from 'date-fns';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
-import { Bookmark, BookmarkCheck, CalendarCheck, Share2, Target } from 'lucide-react-native';
+import {
+  Bookmark,
+  CalendarX2,
+  BookmarkCheck,
+  CalendarCheck,
+  Share2,
+  Target,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -16,6 +24,7 @@ import {
   WhoGoes,
 } from '@/components/feature/event/EventDetails';
 import { EventPhoto } from '@/components/feature/event/EventPhoto';
+import { SafetyButton } from '@/components/feature/safety/SafetyButton';
 import { LoadError } from '@/components/feature/LoadError';
 import { useShareSheet } from '@/components/feature/messages/ShareSheet';
 import {
@@ -34,14 +43,17 @@ import {
   useEvent,
   useMe,
   useRegister,
+  useCancelEvent,
   useSaveEvent,
   useSetGoing,
   useUpdateProfile,
 } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { useDuePaywall } from '@/hooks/use-paywall';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { eventStep, openLot, priceText } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { isServiceError, type EventView } from '@/services';
@@ -117,6 +129,7 @@ function Event({ event }: { event: EventView }) {
               testID="event-share"
               onPress={shareEvent}
             />
+            <EventMenu event={event} />
           </>
         ),
       }}
@@ -136,6 +149,48 @@ function Event({ event }: { event: EventView }) {
       <Bullets title={t.kit} items={event.kit} />
       <Bullets title={t.rules} items={event.rules} />
     </Screen>
+  );
+}
+
+function EventMenu({ event }: { event: EventView }) {
+  const isReal = useIsReal();
+  const confirm = useConfirm();
+  const { showToast } = useToast();
+  const { mutateAsync: cancel } = useCancelEvent();
+  const goBack = useGoBack('/events');
+  const m = t.cancelEvent;
+  if (!event.canManage) return <SafetyButton onPhoto target="event" id={event.id} />;
+  if (!isReal || eventStep(event, new Date()) === 'over') return null;
+  return (
+    <SafetyButton
+      onPhoto
+      isOthers={false}
+      target="event"
+      id={event.id}
+      rows={[
+        {
+          id: 'cancel-event',
+          icon: CalendarX2,
+          title: m.title,
+          text: m.text,
+          onPress: () =>
+            confirm({
+              title: m.ask,
+              text: m.warning,
+              action: m.action,
+              cancel: m.keep,
+              onConfirm: () =>
+                void cancel(event.id).then(
+                  () => {
+                    goBack();
+                    showToast(m.done);
+                  },
+                  (error) => showToast(errorText(error), 'error'),
+                ),
+            }),
+        },
+      ]}
+    />
   );
 }
 
@@ -259,6 +314,9 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
   const { mutateAsync: setGoing, isPending } = useSetGoing();
   const lot = event.lots.find(({ id }) => id === lotId) ?? openLot(event);
   const step = eventStep(event, new Date());
+  const isReal = useIsReal();
+  // The door opens for who runs the event, whether or not they are going.
+  const runsToday = isReal && event.canManage && isSameDay(new Date(event.startsAt), new Date());
 
   const go = () => {
     haptic.success();
@@ -267,50 +325,57 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
       () => showToast(copy.common.error, 'error'),
     );
   };
-  const button =
-    step === 'going' ? (
-      <Button
-        variant="primary"
-        size="lg"
-        label={t.go}
-        loading={isPending}
-        testID="event-go"
-        onPress={go}
-      />
-    ) : step === 'register' ? (
-      <Button
-        variant="primary"
-        size="lg"
-        label={t.register}
-        testID="event-register"
-        onPress={() =>
-          openSheet(<Registration eventId={event.id} lotId={lot.id} />, { title: t.sheet.title })
-        }
-      />
-    ) : step === 'checkin' ? (
-      <Button
-        variant="primary"
-        size="lg"
-        label={t.checkIn}
-        testID="event-checkin"
-        onPress={() => router.push(`/event/${event.id}/checkin`)}
-      />
-    ) : (
-      <Text
-        variant="headline"
-        color={step === 'over' ? 'muted' : 'blueText'}
-        testID="event-state"
-        style={styles.state}
-      >
-        {step === 'over'
-          ? t.over
-          : step === 'done'
-            ? t.done
-            : event.registeredLotId
-              ? t.registered
-              : t.confirmed}
-      </Text>
-    );
+  const button = runsToday ? (
+    <Button
+      variant="primary"
+      size="lg"
+      label={t.door}
+      testID="event-door"
+      onPress={() => router.push(`/event/${event.id}/checkin`)}
+    />
+  ) : step === 'going' ? (
+    <Button
+      variant="primary"
+      size="lg"
+      label={t.go}
+      loading={isPending}
+      testID="event-go"
+      onPress={go}
+    />
+  ) : step === 'register' ? (
+    <Button
+      variant="primary"
+      size="lg"
+      label={t.register}
+      testID="event-register"
+      onPress={() =>
+        openSheet(<Registration eventId={event.id} lotId={lot.id} />, { title: t.sheet.title })
+      }
+    />
+  ) : step === 'checkin' ? (
+    <Button
+      variant="primary"
+      size="lg"
+      label={t.checkIn}
+      testID="event-checkin"
+      onPress={() => router.push(`/event/${event.id}/checkin`)}
+    />
+  ) : (
+    <Text
+      variant="headline"
+      color={step === 'over' ? 'muted' : 'blueText'}
+      testID="event-state"
+      style={styles.state}
+    >
+      {step === 'over'
+        ? t.over
+        : step === 'done'
+          ? t.done
+          : event.registeredLotId
+            ? t.registered
+            : t.confirmed}
+    </Text>
+  );
   return (
     <View style={styles.footer}>
       <View style={styles.flex}>

@@ -33,6 +33,7 @@ import { photoSeed } from '@/data/photos';
 import { useIsPro, useSetPro } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -72,6 +73,8 @@ export default function ProScreen() {
 }
 
 function Offer({ onSubscribed }: { onSubscribed: () => void }) {
+  // PENDENTE(backend): Pagamento: abrir a assinatura para contas reais quando `offer` responder.
+  const isReal = useIsReal();
   const goBack = useGoBack();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { openSheet } = useSheet();
@@ -84,18 +87,24 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
       header={{ onBack: goBack, onPhoto: true }}
       contentStyle={styles.page}
       footer={
-        <Button
-          variant="primary"
-          full
-          size="lg"
-          label={t.trial}
-          testID="pro-trial"
-          onPress={() =>
-            openSheet(<Subscribe cycle={cycle} onSubscribed={onSubscribed} />, {
-              title: t.sheet.title,
-            })
-          }
-        />
+        isReal ? (
+          <Text align="center" color="muted" testID="pro-closed">
+            {t.closed}
+          </Text>
+        ) : (
+          <Button
+            variant="primary"
+            full
+            size="lg"
+            label={t.trial}
+            testID="pro-trial"
+            onPress={() =>
+              openSheet(<Subscribe cycle={cycle} onSubscribed={onSubscribed} />, {
+                title: t.sheet.title,
+              })
+            }
+          />
+        )
       }
     >
       <Hero title={t.title} text={reason} />
@@ -104,39 +113,43 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
           <BenefitRow key={id} icon={icon} {...t.benefits[id]} />
         ))}
       </View>
-      <View style={styles.group}>
-        <OptionCard
-          title={t.cycles.yearly}
-          text={`${formatPrice(PRO_PRICING.yearly)} ${t.perYear} · ${t.save(saving)}`}
-          selected={cycle === 'yearly'}
-          testID="cycle-yearly"
-          onPress={() => setCycle('yearly')}
-        />
-        <OptionCard
-          title={t.cycles.monthly}
-          text={`${formatPrice(PRO_PRICING.monthly)} ${t.perMonth}`}
-          selected={cycle === 'monthly'}
-          testID="cycle-monthly"
-          onPress={() => setCycle('monthly')}
-        />
-        <Text variant="callout" color="muted" align="center">
-          {t.demo}
-        </Text>
-      </View>
+      {isReal ? null : (
+        <View style={styles.group}>
+          <OptionCard
+            title={t.cycles.yearly}
+            text={`${formatPrice(PRO_PRICING.yearly)} ${t.perYear} · ${t.save(saving)}`}
+            selected={cycle === 'yearly'}
+            testID="cycle-yearly"
+            onPress={() => setCycle('yearly')}
+          />
+          <OptionCard
+            title={t.cycles.monthly}
+            text={`${formatPrice(PRO_PRICING.monthly)} ${t.perMonth}`}
+            selected={cycle === 'monthly'}
+            testID="cycle-monthly"
+            onPress={() => setCycle('monthly')}
+          />
+          <Text variant="callout" color="muted" align="center">
+            {t.demo}
+          </Text>
+        </View>
+      )}
       <Compare />
-      <View style={styles.legal}>
-        <Button
-          size="sm"
-          variant="ghost"
-          label={t.restorePurchase}
-          testID="pro-restore"
-          style={styles.middle}
-          onPress={() => showToast(t.restored)}
-        />
-        <Text variant="callout" color="muted" align="center">
-          {t.legal}
-        </Text>
-      </View>
+      {isReal ? null : (
+        <View style={styles.legal}>
+          <Button
+            size="sm"
+            variant="ghost"
+            label={t.restorePurchase}
+            testID="pro-restore"
+            style={styles.middle}
+            onPress={() => showToast(t.restored)}
+          />
+          <Text variant="callout" color="muted" align="center">
+            {t.legal}
+          </Text>
+        </View>
+      )}
     </Screen>
   );
 }

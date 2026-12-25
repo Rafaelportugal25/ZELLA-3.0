@@ -33,6 +33,7 @@ export { QrCode } from './QrCode';
 export { ProBadge } from './ProBadge';
 export { ProGate } from './ProGate';
 export { ProgressBar } from './ProgressBar';
+export { RouteMap } from './RouteMap';
 export { RingGauge } from './RingGauge';
 export { ListScreen, Screen, type ScreenProps } from './Screen';
 export { SheetProvider, useSheet } from './Sheet';

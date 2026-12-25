@@ -1,3 +1,4 @@
+import { Ellipsis, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -13,13 +14,15 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Avatar, PressableScale, Text, useToast } from '@/components/ui';
-import { useReactToMessage } from '@/hooks/queries';
+import { useDeleteMessage, useReactToMessage } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatTime, relativeDay } from '@/lib/dates';
 import type { MessageView } from '@/services';
 import { layout, radius, space, useTheme } from '@/theme';
 import { REACTIONS, type User } from '@/types/models';
 
+import { useSafetyMenu } from '../safety/use-safety';
 import { SharedCard } from './SharedCard';
 
 const t = copy.messages;
@@ -98,6 +101,32 @@ function Bubble({
   const { showToast } = useToast();
   const { mutateAsync: react } = useReactToMessage();
   const { id, threadId, isMine, text, author, reaction } = message;
+  const openMenu = useSafetyMenu();
+  const { mutateAsync: remove } = useDeleteMessage();
+  const openOptions = () => {
+    onReacting(false);
+    openMenu({
+      target: 'message',
+      id,
+      person: author,
+      isOthers: !isMine,
+      rows: isMine
+        ? [
+            {
+              id: 'remove',
+              icon: Trash2,
+              title: t.removeMessage,
+              text: t.removeMessageText,
+              onPress: () =>
+                void remove(id).then(
+                  () => showToast(t.removed),
+                  (error) => showToast(errorText(error), 'error'),
+                ),
+            },
+          ]
+        : [],
+    });
+  };
 
   const choose = (emoji: (typeof REACTIONS)[number]) => {
     onReacting(false);
@@ -147,6 +176,14 @@ function Bubble({
                 <Text style={styles.emoji}>{emoji}</Text>
               </PressableScale>
             ))}
+            <PressableScale
+              onPress={openOptions}
+              accessibilityLabel={copy.post.menu.title}
+              testID="message-options"
+              style={styles.emojiButton}
+            >
+              <Ellipsis size={20} color={colors.ink} strokeWidth={1.75} />
+            </PressableScale>
           </Animated.View>
         ) : null}
         <SharedCard message={message} onHold={() => onReacting(!isReacting)} />

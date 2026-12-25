@@ -1,11 +1,12 @@
-import { Check, ChevronRight, Clock, MapPin } from 'lucide-react-native';
+import { Check, ChevronRight, Clock, MapIcon, MapPin } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import {
   ActivityMap,
   Avatar,
   AvatarStack,
+  Button,
   Card,
   LineChart,
   PlaceMap,
@@ -15,8 +16,10 @@ import {
   Text,
   useSheet,
 } from '@/components/ui';
+import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
 import { useEventPeople, useMe } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { formatDay, formatTime } from '@/lib/dates';
@@ -41,7 +44,13 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+const openMap = ({ venue, neighborhood, city }: EventView) =>
+  Linking.openURL(
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${neighborhood}, ${cities[city].name}`)}`,
+  ).catch(() => undefined);
+
 export function WhenAndWhere({ event }: { event: EventView }) {
+  const isReal = useIsReal();
   const { colors } = useTheme();
   const router = useAppRouter();
   const { organizer } = event;
@@ -65,9 +74,20 @@ export function WhenAndWhere({ event }: { event: EventView }) {
           </Text>
         </View>
       </View>
-      <View style={styles.place}>
-        <PlaceMap seed={event.venue} accessibilityLabel={t.map(event.venue)} />
-      </View>
+      {isReal ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={MapIcon}
+          label={t.openMap}
+          testID="event-map"
+          onPress={() => void openMap(event)}
+        />
+      ) : (
+        <View style={styles.place}>
+          <PlaceMap seed={event.venue} accessibilityLabel={t.map(event.venue)} />
+        </View>
+      )}
       <PressableScale
         onPress={() => router.push(`/community/${organizer.id}`)}
         accessibilityLabel={`${t.organizer}: ${organizer.name}`}
@@ -129,7 +149,10 @@ function People({ event }: { event: EventView }) {
       </View>
     );
   }
-  const isClose = (user: User) => user.id === me.id || me.connectionIds.includes(user.id);
+  const isClose = (user: User) =>
+    user.id === me.id ||
+    me.connectionIds.includes(user.id) ||
+    event.connectionsGoing.some(({ id }) => id === user.id);
   const others = people.data.filter((user) => !isClose(user));
   const rest = event.goingCount - people.data.length;
   return (
@@ -175,10 +198,11 @@ function Group({ title, users, meId }: { title: string; users: User[]; meId: str
   );
 }
 
-/** Only for events with a route. */
+/** Demo only: the course is drawn, not measured. */
 export function Course({ event }: { event: EventView }) {
   const { colors } = useTheme();
-  if (event.elevationM === undefined) return null;
+  const isReal = useIsReal();
+  if (isReal || event.elevationM === undefined) return null;
   const climb = t.climb(formatNumber(event.elevationM));
   return (
     <Section title={t.course}>

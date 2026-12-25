@@ -5,7 +5,7 @@ import { memberPoints } from '@/data/communities';
 import { buildHealth } from '@/data/health';
 import { getSeed } from '@/data';
 import { TRENDS } from '@/data/news';
-import type { PaywallTrigger } from '@/config/pro';
+import { PRO_PRICING, type PaywallTrigger } from '@/config/pro';
 import { sports } from '@/data/sports';
 import { createRandom, hash } from '@/lib/random';
 import { copy } from '@/lib/copy';
@@ -24,6 +24,7 @@ import type {
 import { persistedStores } from '@/store';
 import { usePlanStore } from '@/store/plan';
 import { useSession } from '@/store/session';
+import { usePrefs } from '@/store/prefs';
 import { useSocial, type SocialState } from '@/store/social';
 import type {
   Challenge,
@@ -36,7 +37,7 @@ import type {
 } from '@/types/models';
 
 import { buildPulse } from './pulse';
-import { found, network, read, ServiceError, wait, write } from './network';
+import { found, network, onePage, read, ServiceError, wait, write } from './network';
 import { createPlanServices } from './plan';
 import { createInsights } from './insights';
 import { newId, now } from './ids';
@@ -67,6 +68,7 @@ const myCommunities = () => {
   return communities.filter((c) => c.memberIds.includes(me.id)).length;
 };
 
+const notInDemo = () => Promise.reject(new ServiceError('not_allowed'));
 const PAGE_SIZE = 12;
 const COMMUNITY_POSTS = 24;
 const DEVICES: DeviceId[] = ['apple_health', 'health_connect', 'garmin', 'whoop', 'oura'];
@@ -271,6 +273,9 @@ export const mockServices: Services = {
   auth: createAuth({ onSignOut: dropReplies }),
 
   user: {
+    // The demo keeps them in the phone.
+    prefs: () => Promise.resolve(usePrefs.getState()),
+    setPrefs: () => Promise.resolve(),
     me: () => read(() => world().viewUser(world().me)),
     byId: (id) => read(() => world().viewUser(world().user(id))),
     update: (changes) =>
@@ -320,10 +325,11 @@ export const mockServices: Services = {
         const all = posts
           .filter((p) => !social.muted[p.authorId])
           .filter((p) => tab === 'forYou' || circle.has(p.authorId));
-        const end = cursor + PAGE_SIZE;
+        const start = Number(cursor ?? 0);
+        const end = start + PAGE_SIZE;
         return {
-          items: all.slice(cursor, end).map(viewPost),
-          nextCursor: end < all.length ? end : null,
+          items: all.slice(start, end).map(viewPost),
+          nextCursor: end < all.length ? String(end) : null,
         };
       }),
     byId: (id) => read(() => world().viewPost(found(world().posts.find((p) => p.id === id)))),
@@ -341,7 +347,6 @@ export const mockServices: Services = {
         })),
       ),
     setSaved: (id, on) => setFlag('savedPosts', id, on),
-    // PENDENTE(backend): Moderação: denúncias, bloqueio e fila de revisão.
     hide: (id) => setFlag('hiddenPosts', id, true),
     mute: (userId, on) => setFlag('muted', userId, on),
     muted: () =>
@@ -349,6 +354,25 @@ export const mockServices: Services = {
         const { others, social } = world();
         return others.filter(({ id }) => social.muted[id]);
       }),
+    saved: () =>
+      read(() => {
+        const { posts, viewPost } = world();
+        return posts.map(viewPost).filter((p) => p.isSaved);
+      }),
+    edit: (id, text) =>
+      write(() =>
+        useSocial.setState((s) => ({
+          posts: s.posts.map((p) => (p.id === id ? { ...p, text, editedAt: now() } : p)),
+        })),
+      ),
+    // What came with the demo is not in the store, so it is hidden instead.
+    remove: (id) =>
+      write(() =>
+        useSocial.setState((s) => ({
+          posts: s.posts.filter((p) => p.id !== id),
+          hiddenPosts: { ...s.hiddenPosts, [id]: true },
+        })),
+      ),
     publish: (input) =>
       write(() => {
         const post = {
@@ -363,14 +387,21 @@ export const mockServices: Services = {
       }),
     comments: (postId) =>
       read(() => {
-        const { comments, user, social } = world();
-        return comments
+        const { comments, user, social, me } = world();
+        const all = comments
           .filter((c) => c.postId === postId)
           .map((c) => {
             const isLiked = Boolean(social.likedComments[c.id]);
-            return { ...c, author: user(c.authorId), isLiked, likes: c.likes + Number(isLiked) };
+            return {
+              ...c,
+              author: user(c.authorId),
+              isMine: c.authorId === me.id,
+              isLiked,
+              likes: c.likes + Number(isLiked),
+            };
           })
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        return onePage(all);
       }),
     addComment: (postId, text, replyToId) =>
       write(() => {
@@ -386,6 +417,8 @@ export const mockServices: Services = {
         };
         useSocial.setState((s) => ({ comments: [...s.comments, comment] }));
       }),
+    removeComment: (id) =>
+      write(() => useSocial.setState((s) => ({ comments: s.comments.filter((c) => c.id !== id) }))),
     setCommentLike: (id, on) => setFlag('likedComments', id, on),
     stories: () =>
       read(() => {
@@ -483,18 +516,29 @@ export const mockServices: Services = {
         addXp('workout');
         return { activity, post, communities: myCommunities(), completed: settleChallenges() };
       }),
+    remove: (id) =>
+      write(() =>
+        useSocial.setState((s) => ({
+          activities: s.activities.filter((a) => a.id !== id),
+          posts: s.posts.filter((p) => p.type !== 'workout' || p.activityId !== id),
+        })),
+      ),
+    // The demo has no GPS.
+    setRouteShared: () => write(() => undefined),
   },
 
   event: {
     list: (filter = {}) =>
       read(() =>
-        world()
-          .events.filter((e) => differenceInCalendarDays(new Date(e.startsAt), new Date()) >= 0)
-          .filter((e) => !filter.city || e.city === filter.city)
-          .filter((e) => !filter.sport || e.sport === filter.sport)
-          .filter((e) => !filter.freeOnly || e.lots.some((lot) => lot.price === 0))
-          .map(world().viewEvent)
-          .filter((e) => !filter.connectionsOnly || e.connectionsGoing.length > 0),
+        onePage(
+          world()
+            .events.filter((e) => differenceInCalendarDays(new Date(e.startsAt), new Date()) >= 0)
+            .filter((e) => !filter.city || e.city === filter.city)
+            .filter((e) => !filter.sport || e.sport === filter.sport)
+            .filter((e) => !filter.freeOnly || e.lots.some((lot) => lot.price === 0))
+            .map(world().viewEvent)
+            .filter((e) => !filter.connectionsOnly || e.connectionsGoing.length > 0),
+        ),
       ),
     byId: (id) => read(() => world().viewEvent(world().event(id))),
     agenda: () =>
@@ -518,7 +562,7 @@ export const mockServices: Services = {
         const rank = (u: string) => (u === me.id ? 0 : me.connectionIds.includes(u) ? 1 : 2);
         return [...event(id).goingIds].sort((a, b) => rank(a) - rank(b)).map(user);
       }),
-    // PENDENTE(backend): Pagamento: cobrar a inscrição e reservar a vaga de verdade.
+    // Nothing is charged in the demo.
     register: (id, lotId) =>
       write(() => {
         const lot = found(
@@ -531,6 +575,7 @@ export const mockServices: Services = {
           going: { ...s.going, [id]: true },
           registrations: { ...s.registrations, [id]: lotId },
         }));
+        return { status: 'confirmed' as const };
       }),
     checkIn: (id) =>
       write(() => {
@@ -545,8 +590,15 @@ export const mockServices: Services = {
           }));
           addXp('checkin');
         }
-        return { communities: myCommunities() };
+        return { status: 'done' as const, communities: myCommunities() };
       }),
+    checkInCode: () => read(() => ({ token: 'demo', digits: '000000', expiresAt: now() })),
+    cancel: (id) =>
+      write(() =>
+        useSocial.setState((s) => ({
+          events: s.events.map((e) => (e.id === id ? { ...e, isCancelled: true } : e)),
+        })),
+      ),
     shareCheckIn: (id) =>
       write(() => {
         const { event, viewEvent, me } = world();
@@ -565,7 +617,7 @@ export const mockServices: Services = {
         };
         useSocial.setState((s) => ({ posts: [...s.posts, post] }));
       }),
-    create: ({ price, ...input }) =>
+    create: ({ price, radiusM: _radius, ...input }) =>
       write(() => {
         const { me, community } = world();
         const { city, founderId } = community(input.communityId);
@@ -604,6 +656,10 @@ export const mockServices: Services = {
           .filter((c) => !filter.mine || c.role !== null),
       ),
     byId: (id) => read(() => world().viewCommunity(world().community(id))),
+    // Nobody else uses the demo, so nobody asks to join.
+    pending: () => read(() => []),
+    answerMember: () => write(() => undefined),
+    setModerator: () => write(() => undefined),
     members: (id) => read(() => world().community(id).memberIds.map(world().user)),
     ranking: (city) => read(() => world().ranking(city)),
     leaderboard: (id) =>
@@ -727,13 +783,15 @@ export const mockServices: Services = {
           u.sports.filter((s) => me.sports.includes(s)).length * 2 +
           Number(u.times.some((t) => me.times.includes(t))) +
           Number(u.level === me.level);
-        return others
-          .map(viewUser)
-          .filter((u) => u.connection === 'none' || u.connection === 'sent')
-          .filter((u) => !filter.sport || u.sports.includes(filter.sport))
-          .filter((u) => !filter.level || u.level === filter.level)
-          .filter((u) => !filter.city || u.city === filter.city)
-          .sort((a, b) => affinity(b) - affinity(a) || a.name.localeCompare(b.name));
+        return onePage(
+          others
+            .map(viewUser)
+            .filter((u) => u.connection === 'none' || u.connection === 'sent')
+            .filter((u) => !filter.sport || u.sports.includes(filter.sport))
+            .filter((u) => !filter.level || u.level === filter.level)
+            .filter((u) => !filter.city || u.city === filter.city)
+            .sort((a, b) => affinity(b) - affinity(a) || a.name.localeCompare(b.name)),
+        );
       }),
     requests: () =>
       read(() => {
@@ -778,7 +836,7 @@ export const mockServices: Services = {
         const written = new Set(useSocial.getState().messages.map((m) => m.id));
         const lastAnswer = mine.findLastIndex((m) => m.authorId !== me.id);
         // What came with the demo is old: everyone has seen it.
-        return mine.map((m, i) => viewMessage(m, !written.has(m.id) || i < lastAnswer));
+        return onePage(mine.map((m, i) => viewMessage(m, !written.has(m.id) || i < lastAnswer)));
       }),
     send: (threadId, text, attachment) =>
       write(() => {
@@ -800,6 +858,10 @@ export const mockServices: Services = {
           messageReactions: { ...s.messageReactions, [id]: reaction },
         })),
       ),
+    remove: (id) =>
+      write(() => useSocial.setState((s) => ({ messages: s.messages.filter((m) => m.id !== id) }))),
+    answerRequest: () => write(() => undefined),
+    typing: () => undefined,
     listen: (onEvent) => {
       chatListeners.add(onEvent);
       return () => chatListeners.delete(onEvent);
@@ -856,13 +918,17 @@ export const mockServices: Services = {
         return buildWatchWorkouts(me, new Date()).filter((w) => !imported.has(w.startedAt));
       }),
     history: (days) => read(() => healthHistory(days)),
-    // PENDENTE(backend): Saúde: ler sono, HRV e FC de Apple Saúde, Health Connect, Garmin, Whoop e Oura.
     simulateRecovery: (recovery) => write(() => usePlanStore.setState({ recovery })),
   },
 
   pro: {
     isPro: () => read(() => usePlanStore.getState().isPro),
-    // PENDENTE(backend): Pagamento: assinatura pelas lojas (RevenueCat ou IAP), com recibo conferido no servidor.
+    offer: () =>
+      read(() => ({ monthly: PRO_PRICING.monthly, yearly: PRO_PRICING.yearly, trialDays: 7 })),
+    // Nothing to pay in the demo: `setPro` turns it on.
+    checkout: () => notInDemo(),
+    restore: () => read(() => false),
+    manage: () => notInDemo(),
     setPro: (isPro) => write(() => usePlanStore.setState({ isPro })),
     claimPaywall: (trigger) => write(() => claimPaywall(trigger)),
     claimDuePaywall: (triggers) =>
@@ -881,11 +947,13 @@ export const mockServices: Services = {
     list: () =>
       read(() => {
         const { seed, social, isDemo, user, viewUser } = world();
-        return (isDemo ? seed.notifications : []).map((n) => ({
-          ...n,
-          read: n.read || Boolean(social.readNotifications[n.id]),
-          actor: n.actorId ? viewUser(user(n.actorId)) : undefined,
-        }));
+        return onePage(
+          (isDemo ? seed.notifications : []).map((n) => ({
+            ...n,
+            read: n.read || Boolean(social.readNotifications[n.id]),
+            actor: n.actorId ? viewUser(user(n.actorId)) : undefined,
+          })),
+        );
       }),
     markRead: (id) => setFlag('readNotifications', id, true),
     markAllRead: () =>
@@ -965,6 +1033,31 @@ export const mockServices: Services = {
     pulse: () => read(() => buildPulse(world(), new Date(), TRENDS)),
     list: () => read(() => getSeed().news),
     byId: (id) => read(() => found(getSeed().news.find((n) => n.id === id))),
+  },
+
+  photo: {
+    // The demo chooses among its own pictures.
+    upload: () => Promise.reject(new ServiceError('not_allowed')),
+    links: () => Promise.resolve({}),
+  },
+
+  safety: {
+    // The demo has no moderators: what is reported only leaves the screen.
+    report: (target, id) =>
+      write(() => {
+        if (target === 'post')
+          useSocial.setState((s) => ({ hiddenPosts: { ...s.hiddenPosts, [id]: true } }));
+      }),
+    block: (id) =>
+      write(() =>
+        useSocial.setState((s) => ({
+          muted: { ...s.muted, [id]: true },
+          connections: { ...s.connections, [id]: 'none' as const },
+          following: { ...s.following, [id]: false },
+        })),
+      ),
+    unblock: (id) => setFlag('muted', id, false),
+    blocked: () => read(() => []),
   },
 
   restoreDemo: () =>

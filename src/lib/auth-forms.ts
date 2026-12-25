@@ -1,17 +1,39 @@
 import { z } from 'zod';
 
+import { MIN_AGE } from '@/config/backend';
+
 import { copy } from './copy';
+import { ageOn, parseBirthDate } from './dates';
 
 const errors = copy.auth.errors;
 
 const email = z.string().trim().toLowerCase().pipe(z.email(errors.email));
-const password = z.string().min(6, errors.password);
+// 72 is where the server stops reading.
+const password = z.string().min(8, errors.password).max(72, errors.password);
+/** Typed as dd/mm/yyyy; comes out as yyyy-mm-dd. */
+const birthDate = z.string().transform((text, context) => {
+  const date = parseBirthDate(text);
+  if (date) return date;
+  context.addIssue({ code: 'custom', message: errors.birthDate });
+  return z.NEVER;
+});
 
-export const LoginForm = z.object({ email, password });
-export const SignupForm = LoginForm.extend({
+export const isUnderage = (date: string) => ageOn(date) < MIN_AGE;
+
+// An old password may be shorter than what is asked now.
+export const LoginForm = z.object({ email, password: z.string().min(1, errors.passwordEmpty) });
+export const SignupForm = z.object({
   name: z.string().trim().min(2, errors.name),
+  email,
+  birthDate,
+  password,
   terms: z.boolean().refine((accepted) => accepted, errors.terms),
 });
+export const EmailForm = z.object({ email });
+export const BirthForm = z.object({ birthDate });
+export const NewPasswordForm = z
+  .object({ current: z.string(), next: password, repeat: z.string() })
+  .refine(({ next, repeat }) => next === repeat, { path: ['repeat'], message: errors.repeat });
 
 /** First message of each invalid field; empty when the form is valid. */
 export function formErrors<T extends object>(

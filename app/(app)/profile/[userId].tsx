@@ -3,6 +3,7 @@ import { Lock, Settings } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { SafetyButton } from '@/components/feature/safety/SafetyButton';
 import { LoadError } from '@/components/feature/LoadError';
 import { HealthCard } from '@/components/feature/profile/HealthCard';
 import { LastWorkouts } from '@/components/feature/profile/LastWorkouts';
@@ -82,7 +83,9 @@ function Profile({ user, initial }: { user: UserView; initial: Tab }) {
             testID="profile-settings"
             onPress={() => router.push('/settings')}
           />
-        ) : undefined,
+        ) : (
+          <SafetyButton onPhoto target="profile" id={user.id} person={user} onBlocked={goBack} />
+        ),
       }}
       contentStyle={styles.page}
     >

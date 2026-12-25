@@ -6,6 +6,7 @@ import {
   ClipboardList,
   MessageCircle,
   Settings,
+  ShieldAlert,
   Trophy,
   UserRoundPlus,
   UsersRound,
@@ -15,6 +16,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LoadError } from '@/components/feature/LoadError';
 import {
   Avatar,
@@ -50,6 +52,7 @@ const icons: Record<NotificationView['kind'], LucideIcon> = {
   event: CalendarDays,
   community: UsersRound,
   plan: ClipboardList,
+  moderation: ShieldAlert,
   record: Trophy,
 };
 
@@ -118,7 +121,7 @@ export default function NotificationsScreen() {
                 ))}
               </View>
             );
-          })
+          }).concat(<LoadMore key="more" list={notifications} />)
         )
       ) : notifications.isError ? (
         <LoadError onRetry={() => notifications.refetch()} />

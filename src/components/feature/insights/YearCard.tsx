@@ -1,12 +1,12 @@
 import { Share2 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Photo, PhotoShade, Text, useToast, Wordmark } from '@/components/ui';
+import { Button, Photo, PhotoShade, Text, Wordmark } from '@/components/ui';
 import { photoSeed } from '@/data/photos';
 import { sports } from '@/data/sports';
+import { usePicture } from '@/hooks/use-picture';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
-import { haptic } from '@/lib/haptics';
 import { bestRecord, recordValue } from '@/lib/profile';
 import type { UserView } from '@/services';
 import { radius, space, ThemeScope } from '@/theme';
@@ -16,26 +16,30 @@ const NUMBERS = ['workouts', 'km', 'hours', 'races'] as const;
 
 /** The year in one picture, to share. */
 export function YearCard({ me }: { me: UserView }) {
-  const { showToast } = useToast();
+  const { ref, busy, share } = usePicture('zella-meu-ano');
   const best = bestRecord(me);
   return (
     <ThemeScope scheme="dark">
-      <View style={styles.card} testID="insight-year">
-        <Photo seed={photoSeed('hero-running')} />
-        <PhotoShade tone />
-        <Wordmark />
-        <Text variant="serif">{t.title}</Text>
-        <View style={styles.numbers}>
-          {NUMBERS.map((id) => (
-            <View key={id} style={styles.number}>
-              <Text variant="metricXl">{formatNumber(me.stats[id])}</Text>
-              <Text variant="callout">{t[id]}</Text>
-            </View>
-          ))}
-        </View>
-        <View>
-          {me.sports.length > 0 ? <Text>{t.sport(sports[me.sports[0]].name)}</Text> : null}
-          {best ? <Text variant="headline">{t.record(best.label, recordValue(best))}</Text> : null}
+      <View style={styles.box} testID="insight-year">
+        <View ref={ref} collapsable={false} style={styles.card}>
+          <Photo seed={photoSeed('hero-running')} />
+          <PhotoShade tone />
+          <Wordmark />
+          <Text variant="serif">{t.title}</Text>
+          <View style={styles.numbers}>
+            {NUMBERS.map((id) => (
+              <View key={id} style={styles.number}>
+                <Text variant="metricXl">{formatNumber(me.stats[id])}</Text>
+                <Text variant="callout">{t[id]}</Text>
+              </View>
+            ))}
+          </View>
+          <View>
+            {me.sports.length > 0 ? <Text>{t.sport(sports[me.sports[0]].name)}</Text> : null}
+            {best ? (
+              <Text variant="headline">{t.record(best.label, recordValue(best))}</Text>
+            ) : null}
+          </View>
         </View>
         <Button
           variant="secondary"
@@ -43,10 +47,8 @@ export function YearCard({ me }: { me: UserView }) {
           label={t.share}
           testID="year-share"
           style={styles.button}
-          onPress={() => {
-            haptic.success();
-            showToast(t.shared);
-          }}
+          disabled={busy}
+          onPress={share}
         />
       </View>
     </ThemeScope>
@@ -54,8 +56,9 @@ export function YearCard({ me }: { me: UserView }) {
 }
 
 const styles = StyleSheet.create({
+  box: { gap: space.md },
   card: {
-    minHeight: 480,
+    minHeight: 420,
     justifyContent: 'flex-end',
     gap: space.lg,
     padding: space.xl,

@@ -15,6 +15,7 @@ import {
 import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
 import { useMe, usePulse } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { timeAgo } from '@/lib/dates';
@@ -32,6 +33,7 @@ const t = copy.pulse;
 export function Pulse() {
   const pulse = usePulse();
   const { colors } = useTheme();
+  const isReal = useIsReal();
   if (pulse.isError) return <LoadError onRetry={() => pulse.refetch()} />;
   if (!pulse.data) {
     return (
@@ -43,29 +45,34 @@ export function Pulse() {
     );
   }
   const { quotes, news, sellingOut, trends, week, previousWeek } = pulse.data;
-  const [headline, ...rest] = news;
+  // A young city may have no news and no full events yet: what is empty does not show.
+  const [headline, ...rest] = news as [News?, ...News[]];
   return (
     <View style={styles.root} testID="pulse">
-      <Ticker items={quotes} accessibilityLabel={t.live} />
-      <Headline news={headline} />
+      {quotes.length > 0 ? <Ticker items={quotes} accessibilityLabel={t.live} /> : null}
+      {headline ? <Headline news={headline} /> : null}
       <Week week={week} previous={previousWeek} />
-      <SellingOut events={sellingOut} />
-      <Trends trends={trends} />
-      <Card style={styles.module}>
-        <Text variant="label" color="subtle">
-          {t.latest}
-        </Text>
-        {rest.map((item, i) => (
-          <NewsRow key={item.id} news={item} first={i === 0} />
-        ))}
-      </Card>
-      <View style={styles.seal}>
-        <View style={[styles.stamp, { borderColor: colors.line }]}>
-          <Text variant="label" color="muted">
-            {t.demo}
+      {sellingOut.length > 0 ? <SellingOut events={sellingOut} /> : null}
+      {trends.length > 0 ? <Trends trends={trends} /> : null}
+      {rest.length > 0 ? (
+        <Card style={styles.module}>
+          <Text variant="label" color="subtle">
+            {t.latest}
           </Text>
+          {rest.map((item, i) => (
+            <NewsRow key={item.id} news={item} first={i === 0} />
+          ))}
+        </Card>
+      ) : null}
+      {isReal ? null : (
+        <View style={styles.seal}>
+          <View style={[styles.stamp, { borderColor: colors.line }]}>
+            <Text variant="label" color="muted">
+              {t.demo}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }
