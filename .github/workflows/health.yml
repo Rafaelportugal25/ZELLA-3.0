@@ -1,0 +1,17 @@
+# Asks every hour whether ZELLA works. When it does not, GitHub writes to the owner of the repository.
+name: Health
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Nothing to ask before the first deploy.
+    if: vars.SUPABASE_PROJECT != ''
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors "https://${{ vars.SUPABASE_PROJECT }}.supabase.co/functions/v1/health"
+      - if: vars.ZELLA_SITE_URL != ''
+        run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null "${{ vars.ZELLA_SITE_URL }}/"

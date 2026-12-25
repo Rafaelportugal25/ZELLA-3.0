@@ -19,3 +19,6 @@ export const MIN_AGE = 18;
 
 /** Selling tickets. Off until the payments are open: until then every event is free. */
 export const PAYMENTS_ENABLED = process.env.EXPO_PUBLIC_PAYMENTS === 'on';
+
+/** Which version is open, for the list of what broke. Filled in by scripts/build-web.ts. */
+export const BUILD = process.env.EXPO_PUBLIC_BUILD ?? 'dev';

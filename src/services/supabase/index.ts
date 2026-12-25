@@ -18,6 +18,7 @@ import { plan } from './plan';
 import { pro } from './pro';
 import { safety } from './safety';
 import { search } from './search';
+import { team } from './team';
 import { user } from './user';
 
 /** Real accounts: the server decides, the app only asks and shows. */
@@ -40,5 +41,6 @@ export const supabaseServices: Services = {
   search,
   news,
   safety,
+  team,
   restoreDemo: () => Promise.reject(new ServiceError('not_allowed')),
 };

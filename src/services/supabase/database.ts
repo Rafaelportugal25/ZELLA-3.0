@@ -1198,6 +1198,9 @@ export type Database = {
         Row: {
           action: string;
           appeal: string | null;
+          appeal_accepted: boolean | null;
+          appeal_answer: string | null;
+          appeal_answered_at: string | null;
           appealed_at: string | null;
           created_at: string;
           id: string;
@@ -1206,11 +1209,15 @@ export type Database = {
           subject_id: string | null;
           target: Database['public']['Enums']['report_target'];
           target_id: string;
+          until: string | null;
         };
         ComputedFields: never;
         Insert: {
           action: string;
           appeal?: string | null;
+          appeal_accepted?: boolean | null;
+          appeal_answer?: string | null;
+          appeal_answered_at?: string | null;
           appealed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -1219,10 +1226,14 @@ export type Database = {
           subject_id?: string | null;
           target: Database['public']['Enums']['report_target'];
           target_id: string;
+          until?: string | null;
         };
         Update: {
           action?: string;
           appeal?: string | null;
+          appeal_accepted?: boolean | null;
+          appeal_answer?: string | null;
+          appeal_answered_at?: string | null;
           appealed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -1231,6 +1242,7 @@ export type Database = {
           subject_id?: string | null;
           target?: Database['public']['Enums']['report_target'];
           target_id?: string;
+          until?: string | null;
         };
         Relationships: [
           {
@@ -1693,15 +1705,21 @@ export type Database = {
       };
       profile_private: {
         Row: {
+          age_method: string | null;
+          age_verified_at: string | null;
           birth_date: string | null;
           id: string;
         };
         ComputedFields: never;
         Insert: {
+          age_method?: string | null;
+          age_verified_at?: string | null;
           birth_date?: string | null;
           id: string;
         };
         Update: {
+          age_method?: string | null;
+          age_verified_at?: string | null;
           birth_date?: string | null;
           id?: string;
         };
@@ -2395,12 +2413,19 @@ export type Database = {
         Returns: undefined;
       };
       add_story: { Args: { id: string; input: Json }; Returns: undefined };
+      answer_appeal: {
+        Args: { accept: boolean; answer?: string; decision: string };
+        Returns: undefined;
+      };
       answer_connection: { Args: { accept: boolean; person: string }; Returns: undefined };
       answer_member: {
         Args: { accept: boolean; community: string; person: string };
         Returns: undefined;
       };
       answer_message_request: { Args: { accept: boolean; thread: string }; Returns: undefined };
+      app_errors: { Args: Record<PropertyKey, never>; Returns: Json };
+      appeal: { Args: { body: string; decision: string }; Returns: undefined };
+      appeals: { Args: Record<PropertyKey, never>; Returns: Json };
       block: { Args: { person: string }; Returns: undefined };
       cancel_event: { Args: { event: string }; Returns: undefined };
       challenges: { Args: { community?: string }; Returns: Json };
@@ -2422,6 +2447,7 @@ export type Database = {
       };
       community_people: { Args: { community: string; wanted?: string }; Returns: Json };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
+      confirm_age: { Args: { birth: string; method: string; person: string }; Returns: undefined };
       create_challenge: { Args: { id: string; input: Json }; Returns: string };
       create_community: { Args: { id: string; input: Json }; Returns: string };
       create_event: { Args: { id: string; input: Json }; Returns: string };
@@ -2455,11 +2481,25 @@ export type Database = {
       get_post: { Args: { id: string }; Returns: Json };
       get_thread: { Args: { id: string }; Returns: Json };
       get_user: { Args: { person?: string }; Returns: Json };
+      health: { Args: Record<PropertyKey, never>; Returns: Json };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_story_seen: { Args: { person: string }; Returns: undefined };
       mark_thread_read: { Args: { thread: string }; Returns: undefined };
       messages: { Args: { before?: string; max_rows?: number; thread: string }; Returns: Json };
+      moderate: {
+        Args: {
+          action: string;
+          days?: number;
+          item: string;
+          note?: string;
+          target: Database['public']['Enums']['report_target'];
+        };
+        Returns: undefined;
+      };
+      moderation_log: { Args: Record<PropertyKey, never>; Returns: Json };
+      moderation_queue: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_decisions: { Args: Record<PropertyKey, never>; Returns: Json };
       my_followers: { Args: Record<PropertyKey, never>; Returns: Json };
       my_network: { Args: { wanted: string }; Returns: Json };
       my_streak: { Args: Record<PropertyKey, never>; Returns: number };
@@ -2481,6 +2521,7 @@ export type Database = {
       register_free: { Args: { event: string; lot: string }; Returns: undefined };
       remember_search: { Args: { query: string }; Returns: undefined };
       remove_connection: { Args: { person: string }; Returns: undefined };
+      remove_news: { Args: { id: string }; Returns: undefined };
       remove_story: { Args: { id: string }; Returns: undefined };
       report: {
         Args: {
@@ -2491,7 +2532,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      report_error: {
+        Args: { build: string; message: string; platform: string; screen: string };
+        Returns: undefined;
+      };
       request_connection: { Args: { person: string }; Returns: undefined };
+      save_news: { Args: { id: string; news: Json }; Returns: undefined };
       save_route: { Args: { activity: string; points: Json }; Returns: undefined };
       search: {
         Args: { query: string; sports?: Database['public']['Enums']['sport_id'][] };

@@ -1,7 +1,8 @@
 import type { SafetyService } from '@/services/types';
 
-import { run } from './client';
+import { load, run } from './client';
 import { network } from './connection';
+import { Decision, z } from './views';
 
 export const safety: SafetyService = {
   report: async (target, item, reason, details) => {
@@ -14,4 +15,8 @@ export const safety: SafetyService = {
     await run('unblock', { person });
   },
   blocked: () => network('blocked'),
+  decisions: () => load(z.array(Decision), 'my_decisions'),
+  appeal: async (decision, body) => {
+    await run('appeal', { decision, body });
+  },
 };

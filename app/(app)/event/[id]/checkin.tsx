@@ -26,7 +26,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
-import { goingText , isDoorOpen } from '@/lib/events';
+import { goingText, isDoorOpen } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { POINTS_PER_CHECKIN, XP } from '@/lib/scoring';
 import { isServiceError, type EventView } from '@/services';

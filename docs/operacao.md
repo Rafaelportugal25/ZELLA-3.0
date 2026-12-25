@@ -1,0 +1,81 @@
+# Operação: publicar, cuidar e consertar
+
+## Onde está cada coisa
+
+| Parte                | Onde                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Banco, contas, fotos | Supabase, projeto `onetmveqmnqacvgxzmxq`, São Paulo                                            |
+| Site                 | Cloudflare Workers, só arquivos (`wrangler.jsonc`)                                             |
+| Teste                | Supabase no computador (`npm run db:start`) e na CI, do zero a cada vez. Nunca usa dados reais |
+| Demonstração         | GitHub Pages: sem servidor, com pessoas fictícias                                              |
+
+## Preparar a publicação (uma vez)
+
+1. GitHub › Settings › Environments › **New environment** `producao`. Em _Required reviewers_, coloque você: cada publicação espera o seu "aprovar".
+2. No mesmo lugar, em **secrets** (ninguém consegue ler depois, nem o Claude):
+   - `CLOUDFLARE_API_TOKEN`: Cloudflare › My Profile › API Tokens › modelo _Edit Cloudflare Workers_.
+   - `SUPABASE_ACCESS_TOKEN`: Supabase › Account › Access Tokens.
+   - `SUPABASE_DB_PASSWORD`: Supabase › Project Settings › Database. Se não souber, _Reset database password_.
+3. GitHub › Settings › Secrets and variables › Actions › **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_PROJECT`, `SUPABASE_PUBLISHABLE_KEY` (a pública), `ZELLA_SITE_URL` (o endereço do site) e, se usar, `TURNSTILE_SITE_KEY`.
+
+**Primeira vez:** as migrações já aplicadas à mão no projeto têm os mesmos números dos arquivos. Confira com `npx supabase migration list` antes.
+
+**Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, funções, site, conferência.
+
+**Voltar atrás:** site em Cloudflare › Workers › zella › Deployments › _Rollback_. O banco não volta: uma migração errada se conserta com outra migração.
+
+## Depois de criar ou trocar o projeto do Supabase
+
+| O quê                  | Onde                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Endereços aceitos      | Authentication › URL Configuration: `Site URL` = o site; `Redirect URLs` = `<site>/auth/callback` e `zella://auth/callback` |
+| Senha                  | Authentication › Sign In: mínimo 8, _Require current password_ ligado                                                       |
+| E-mail                 | Authentication › SMTP, com o domínio do ZELLA. Textos em `supabase/templates/`                                              |
+| Funções                | Edge Functions › Secrets: `APP_ORIGINS` = endereço do site                                                                  |
+| Banco chama as funções | SQL: `insert into app.settings values ('functions_url', '"https://<projeto>.supabase.co/functions/v1"')`                    |
+
+## Equipe de moderação
+
+Não existe botão para entrar na equipe, de propósito. No SQL Editor do Supabase:
+
+```sql
+insert into app.staff (user_id, role)
+select id, 'admin' from auth.users where email = 'pessoa@exemplo.com'; -- ou 'moderator'
+```
+
+Depois a pessoa abre **Configurações › Moderação** e cria o segundo fator no celular. `moderator` não decide sobre a equipe. Para tirar: `delete from app.staff where user_id = ...`.
+
+**Rotina:** ver a fila todo dia. Denúncia parada há 12 horas avisa a equipe no app; há 24 horas, a verificação de saúde fica vermelha. O que recebe várias denúncias some até alguém decidir.
+
+### Sinal de abuso infantil ou ameaça grave
+
+Aparece primeiro na fila, como "Prioridade". **Minuta, falta o advogado aprovar.**
+
+1. **Não baixe, não copie, não encaminhe** a imagem, nem para a equipe. Guardar cópia pode ser crime.
+2. Tire do ar e suspenda a conta, com o motivo "Conteúdo proibido". O registro fica no histórico.
+3. Não apague a conta: a autoridade pode pedir os dados.
+4. Avise no mesmo dia: Polícia Federal (denuncia.pf.gov.br) e SaferNet (denuncie.org.br), com link, data e identificador, **sem anexar a imagem**. Risco imediato a alguém: 190. Criança em risco: Disque 100.
+5. Alguém falando em se machucar: CVV, 188. Não suspenda só por isso.
+6. Anote quem avisou, quando e o número do protocolo.
+
+## Está funcionando?
+
+- `https://<projeto>.supabase.co/functions/v1/health` responde `ok: true` ou diz qual parte parou (`database`, `jobs`, `files`, `functions`, `errors`, `waiting`).
+- A CI pergunta de hora em hora (`.github/workflows/health.yml`). Se falhar, o GitHub manda e-mail para o dono do repositório.
+- Falhas do app, sem dizer de quem: Moderação › Histórico. 50 no mesmo dia avisam quem é `admin`.
+
+## Cópia de segurança
+
+- **Plano gratuito: não tem cópia automática** e o projeto pausa depois de 7 dias sem uso. Antes de abrir para o público: plano Pro (cópia diária por 7 dias). É pago: decisão do Rafael.
+- Restaurar no Pro: Database › Backups › _Restore_. As fotos ficam no Storage e **não** entram nessa cópia.
+- Ensaio: `npm run db:start && scripts/restore-test.sh` copia o banco, abre a cópia em outro e compara linha a linha. Roda na CI a cada mudança. Falta repetir com a cópia do Supabase quando houver plano Pro.
+
+## Quando algo dá errado
+
+| Sinal                    | O que olhar                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Ninguém recebe e-mail    | SMTP ligado? Sem ele só a equipe do projeto recebe                                                             |
+| Site abre e nada carrega | `/health`; Supabase pausado; bloqueio na consola do navegador (CSP em `scripts/build-web.ts`)                  |
+| Fotos não abrem          | Bucket `posts` existe? Relógio do aparelho certo? O link vale 1 hora                                           |
+| Chave vazou              | Trocar no painel do serviço **primeiro**, depois procurar onde vazou                                           |
+| Suspeita de invasão      | Trocar chaves, _Sign out all users_, guardar os registros, chamar o advogado: a ANPD tem prazo de 3 dias úteis |

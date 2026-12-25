@@ -54,6 +54,7 @@ export const services: Services = {
   search: switching('search'),
   news: switching('news'),
   safety: switching('safety'),
+  team: switching('team'),
   restoreDemo: () => mockServices.restoreDemo(),
 };
 

@@ -269,12 +269,16 @@ function scheduleReply(threadId: string, message: Message) {
   ]);
 }
 
+/** What only exists with a server. */
+const closed = () => Promise.reject(new ServiceError('not_allowed'));
+
 export const mockServices: Services = {
   auth: createAuth({ onSignOut: dropReplies }),
 
   user: {
     // The demo keeps them in the phone.
     prefs: () => Promise.resolve(usePrefs.getState()),
+    reportError: () => Promise.resolve(),
     setPrefs: () => Promise.resolve(),
     me: () => read(() => world().viewUser(world().me)),
     byId: (id) => read(() => world().viewUser(world().user(id))),
@@ -1059,6 +1063,23 @@ export const mockServices: Services = {
       ),
     unblock: (id) => setFlag('muted', id, false),
     blocked: () => read(() => []),
+    decisions: () => read(() => []),
+    appeal: closed,
+  },
+
+  // There is no team in the demo.
+  team: {
+    factor: closed,
+    startFactor: closed,
+    confirmFactor: closed,
+    queue: closed,
+    decide: closed,
+    appeals: closed,
+    answerAppeal: closed,
+    log: closed,
+    errors: closed,
+    saveNews: closed,
+    removeNews: closed,
   },
 
   restoreDemo: () =>

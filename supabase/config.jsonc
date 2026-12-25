@@ -469,7 +469,8 @@
   // Each one checks by itself who is calling.
   "functions": {
     "delete-account": { "verify_jwt": false },
-    "clean-files": { "verify_jwt": false }
+    "clean-files": { "verify_jwt": false },
+    "health": { "verify_jwt": false }
   },
 
   "edge_runtime": {
