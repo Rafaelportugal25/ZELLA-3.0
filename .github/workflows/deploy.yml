@@ -21,28 +21,38 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       SUPABASE_PROJECT: ${{ vars.SUPABASE_PROJECT }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      ZELLA_SITE_URL: ${{ vars.ZELLA_SITE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - name: Everything it needs is there
         run: |
-          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_PROJECT; do
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_PROJECT SUPABASE_PUBLISHABLE_KEY ZELLA_SITE_URL; do
             test -n "${!name}" || { echo "::error::Falta $name. Veja docs/operacao.md"; exit 1; }
           done
       - run: npm ci
-      - name: Database
-        run: npx supabase link --project-ref "$SUPABASE_PROJECT" && npx supabase db push --include-all --yes
-      - name: Functions of the server
-        run: npx supabase functions deploy --project-ref "$SUPABASE_PROJECT" --use-api
-      - name: Site
-        run: npm run build:web:prod && npx -y wrangler@4.177.0 deploy
+      # The checks of the site come first: a wrong setting stops here, before anything is published.
+      - name: Site, only built
+        run: npm run build:web:prod
         env:
-          ZELLA_SITE_URL: ${{ vars.ZELLA_SITE_URL }}
+          ZELLA_REAL: '1'
           EXPO_PUBLIC_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT }}.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      - name: Database
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT" && npx supabase db push --include-all --yes
+      - name: Functions of the server
+        run: |
+          npx supabase secrets set --project-ref "$SUPABASE_PROJECT" APP_ORIGINS="$ZELLA_SITE_URL"
+          npx supabase functions deploy --project-ref "$SUPABASE_PROJECT" --use-api
+          npx supabase db query --linked "insert into app.settings values ('functions_url', to_jsonb('https://$SUPABASE_PROJECT.supabase.co/functions/v1'::text)) on conflict (key) do update set value = excluded.value"
+      - name: Site
+        run: npx -y wrangler@4.177.0 deploy
       - name: It is alive
         run: |
-          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://$SUPABASE_PROJECT.supabase.co/functions/v1/health"
-          curl -fsSI --retry 5 --retry-delay 5 --retry-all-errors "${{ vars.ZELLA_SITE_URL }}/" | grep -i content-security-policy
+          curl -sS --retry 5 --retry-delay 5 --retry-all-errors "https://$SUPABASE_PROJECT.supabase.co/functions/v1/health" | tee health.json
+          # What waits for a person does not stop a deploy: it may be the repair.
+          node -e 'const h = require("./health.json"); process.exit(h.database && h.files && h.functions ? 0 : 1)'
+          curl -fsSI --retry 5 --retry-delay 5 --retry-all-errors "$ZELLA_SITE_URL/" | grep -i content-security-policy

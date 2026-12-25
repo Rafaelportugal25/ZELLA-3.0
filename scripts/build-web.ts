@@ -21,7 +21,7 @@ execSync('npx expo export -p web', {
 });
 
 const host = env.VERCEL_PROJECT_PRODUCTION_URL;
-const site = env.ZELLA_SITE_URL ?? (host ? `https://${host}` : 'http://localhost:4173');
+const site = env.ZELLA_SITE_URL || (host ? `https://${host}` : 'http://localhost:4173');
 
 const html = readFileSync(FILE, 'utf8')
   .replaceAll('__SITE_URL__', site)
@@ -32,6 +32,13 @@ if (/__[A-Z_]+__/.test(html) || !html.includes(sha))
 writeFileSync(FILE, html);
 
 const server = env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+// The demo has no server, and says so. A real site must never turn into a demo by accident.
+if (
+  env.ZELLA_REAL === '1' &&
+  !(server && env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY && env.ZELLA_SITE_URL)
+) {
+  throw new Error('A real site needs the server, its public key and its own address');
+}
 const turnstile = env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? 'https://challenges.cloudflare.com' : '';
 const policy = {
   'default-src': ["'self'"],

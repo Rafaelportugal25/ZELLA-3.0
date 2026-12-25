@@ -18,6 +18,8 @@
    - `SUPABASE_DB_PASSWORD`: Supabase › Project Settings › Database. Se não souber, _Reset database password_.
 3. GitHub › Settings › Secrets and variables › Actions › **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_PROJECT`, `SUPABASE_PUBLISHABLE_KEY` (a pública), `ZELLA_SITE_URL` (o endereço do site) e, se usar, `TURNSTILE_SITE_KEY`.
 
+**Primeira vez:** as migrações já aplicadas à mão no projeto têm os mesmos números dos arquivos. Confira com `npx supabase migration list` antes.
+
 **Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, funções, site, conferência.
 
 **Voltar atrás:** site em Cloudflare › Workers › zella › Deployments › _Rollback_. O banco não volta: uma migração errada se conserta com outra migração.
