@@ -26,7 +26,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
-import { goingText } from '@/lib/events';
+import { goingText , isDoorOpen } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { POINTS_PER_CHECKIN, XP } from '@/lib/scoring';
 import { isServiceError, type EventView } from '@/services';
@@ -36,8 +36,8 @@ const t = copy.checkIn;
 /** Demo: time the simulated location takes. */
 const LOCATING_MS = 1200;
 
-/** The day of the event, and the hours after midnight of one that is still on. */
-const isOpen = ({ startsAt, endsAt }: EventView) =>
+/** Demo: the day of the event, and the hours after midnight of one that is still on. */
+const isDay = ({ startsAt, endsAt }: EventView) =>
   isSameDay(new Date(startsAt), new Date()) ||
   (endsAt !== undefined && new Date(startsAt) < new Date() && new Date() < new Date(endsAt));
 
@@ -47,7 +47,8 @@ export default function EventCheckinScreen() {
   const goBack = useGoBack(`/event/${id}`);
   const event = useEvent(id);
   const isReal = useIsReal();
-  if (event.data && isOpen(event.data)) {
+  const isOpen = isReal ? isDoorOpen : isDay;
+  if (event.data && isOpen(event.data, new Date())) {
     // Who runs the event keeps showing the code after entering too.
     if (isReal && event.data.canManage) return <Door event={event.data} />;
     if (event.data.checkedInAt) return <Success event={event.data} />;
@@ -63,7 +64,7 @@ export default function EventCheckinScreen() {
       {event.data ? (
         <EmptyState
           title={t.notToday.title}
-          text={t.notToday.text(formatDay(event.data.startsAt))}
+          text={isReal ? t.notOpen : t.notToday.text(formatDay(event.data.startsAt))}
           cta={{ label: t.notToday.cta, onPress: goBack }}
         />
       ) : missing ? (

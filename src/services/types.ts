@@ -177,6 +177,7 @@ export interface PeopleFilter {
   city?: CityId;
 }
 export interface EventFilter {
+  communityId?: string;
   city?: CityId;
   sport?: SportId;
   freeOnly?: boolean;
@@ -210,7 +211,7 @@ export interface AuthService {
   /** Never tells whether the e-mail has an account. */
   requestPasswordReset(email: string, captcha?: string): Promise<void>;
   /** `current` is not needed after a recovery link. */
-  changePassword(password: string, current?: string): Promise<void>;
+  changePassword(password: string, current?: string, captcha?: string): Promise<void>;
   /** Finishes what an e-mail or a provider started. */
   openLink(url: string): Promise<LinkResult>;
   signOut(everywhere?: boolean): Promise<void>;

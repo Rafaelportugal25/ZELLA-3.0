@@ -13,6 +13,7 @@ import { FEATURE_STRAVA_IMPORT } from '@/config/flags';
 import { useConnectDevice, useDevices, useDisconnectDevice } from '@/hooks/queries';
 import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import { radius, space, useTheme } from '@/theme';
 import type { DeviceId } from '@/types/models';
@@ -102,7 +103,9 @@ export function DeviceList() {
                   variant="secondary"
                   label={t.connect}
                   testID={`connect-${id}`}
-                  onPress={() => connect(id).catch(() => showToast(copy.common.error, 'error'))}
+                  onPress={() =>
+                    connect(id).catch((error: unknown) => showToast(errorText(error), 'error'))
+                  }
                 />
               )}
             </Row>

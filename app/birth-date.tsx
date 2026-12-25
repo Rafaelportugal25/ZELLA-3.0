@@ -20,7 +20,7 @@ export default function BirthDateScreen() {
   const enter = useEnter();
   const { showToast } = useToast();
   const needed = useSession((s) => s.userId !== null && s.needsBirthDate);
-  const { mutate: save, isPending } = useSetBirthDate();
+  const { mutateAsync: save, isPending } = useSetBirthDate();
   const { mutate: signOut } = useSignOut();
   const [birthDate, setBirthDate] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -33,14 +33,16 @@ export default function BirthDateScreen() {
     setSubmitted(true);
     const form = BirthForm.safeParse({ birthDate });
     if (!form.success || isPending) return;
-    save(form.data.birthDate, {
-      onSuccess: () => enter('/'),
-      onError: (error) => {
+    // Not in the options of the mutation: they are skipped if this screen goes away with the account.
+    save(form.data.birthDate).then(
+      () => enter('/'),
+      (error: unknown) => {
         if (!isServiceError(error, 'underage')) return showToast(errorText(error), 'error');
         closeAgeGate();
         setClosed(true);
+        enter('/birth-date');
       },
-    });
+    );
   };
   return (
     <Screen

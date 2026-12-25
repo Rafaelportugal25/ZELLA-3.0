@@ -35,6 +35,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { layout, radius, space, ThemeScope, useTheme } from '@/theme';
@@ -260,7 +261,7 @@ function Subscribe({ cycle, onSubscribed }: { cycle: Cycle; onSubscribed: () => 
         onSubscribed();
         closeSheet();
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   return (
     <View style={styles.sheet}>
@@ -319,7 +320,7 @@ function Active({ isNew }: { isNew: boolean }) {
       onConfirm: () => {
         setPro(false).then(
           () => showToast(t.cancelled),
-          () => showToast(copy.common.error, 'error'),
+          (error: unknown) => showToast(errorText(error), 'error'),
         );
       },
     });

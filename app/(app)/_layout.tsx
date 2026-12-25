@@ -7,6 +7,7 @@ import { useIsReal } from '@/hooks/use-auth';
 import { useEntryRoute } from '@/hooks/use-entry-route';
 import { useOfflineCopy } from '@/hooks/use-offline-copy';
 import { usePrefsSync } from '@/hooks/use-prefs-sync';
+import { useTracking } from '@/hooks/use-tracking';
 import { useTheme } from '@/theme';
 
 export { ErrorScreen as ErrorBoundary } from '@/components/feature/ErrorScreen';
@@ -18,6 +19,7 @@ export default function AppLayout() {
   useIncomingMessages();
   usePrefsSync();
   useOfflineCopy();
+  useTracking();
   const isReal = useIsReal();
   const me = useMe().data;
   if (entry !== '/home') return <Redirect href={entry} />;

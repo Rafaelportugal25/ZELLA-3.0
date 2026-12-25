@@ -1,7 +1,6 @@
 /** Who may call from a browser. The apps of the phone send no origin. */
 const allowed = (
-  Deno.env.get('APP_ORIGINS') ??
-  'http://localhost:4173,http://localhost:4174,http://localhost:8081'
+  Deno.env.get('APP_ORIGINS') ?? 'http://localhost:4173,http://localhost:4174,http://localhost:8081'
 )
   .split(',')
   .map((origin) => origin.trim());

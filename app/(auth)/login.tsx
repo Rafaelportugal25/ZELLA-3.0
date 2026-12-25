@@ -60,7 +60,10 @@ export default function LoginScreen() {
           if (isServiceError(error, 'not_found')) return setNotFound(true);
           if (isServiceError(error, 'invalid_credentials')) return setWrong(true);
           if (isServiceError(error, 'email_not_confirmed')) {
-            return router.push({ pathname: '/confirm', params: { email: form.data.email } });
+            return router.push({
+              pathname: '/confirm',
+              params: { email: form.data.email, from: 'login' },
+            });
           }
           showToast(errorText(error), 'error');
         },

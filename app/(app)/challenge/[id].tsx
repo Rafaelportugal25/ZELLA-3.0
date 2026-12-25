@@ -35,6 +35,7 @@ import {
 } from '@/lib/communities';
 import { useDuePaywall } from '@/hooks/use-paywall';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import { XP } from '@/lib/scoring';
 import { isServiceError, type ChallengeView } from '@/services';
@@ -115,7 +116,7 @@ function Challenge({
       onConfirm: () => {
         join({ id, on: false }).then(
           () => showToast(t.left),
-          () => showToast(copy.common.error, 'error'),
+          (error: unknown) => showToast(errorText(error), 'error'),
         );
       },
     });
@@ -238,7 +239,7 @@ function Footer({
         if (completed) onCelebrate();
         else showToast(t.joinedToast);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   return (
     <View style={styles.footer}>

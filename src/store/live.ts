@@ -47,6 +47,8 @@ export const live = {
       runningSince: s.runningSince ?? Date.now(),
       track: s.track && { ...s.track, broken: true },
     })),
+  /** The next point does not connect to the last one. */
+  interrupted: () => change((s) => ({ ...s, track: s.track && { ...s.track, broken: true } })),
   moved: (reading: Parameters<typeof addPoint>[1]) =>
     change((s) => ({ ...s, track: addPoint(s.track ?? emptyTrack, reading, s.sport) })),
   discard: () => useLive.setState({ session: null }),

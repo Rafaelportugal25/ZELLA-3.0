@@ -130,8 +130,8 @@ function Bubble({
 
   const choose = (emoji: (typeof REACTIONS)[number]) => {
     onReacting(false);
-    react({ threadId, id, reaction: emoji === reaction ? undefined : emoji }).catch(() =>
-      showToast(copy.common.error, 'error'),
+    react({ threadId, id, reaction: emoji === reaction ? undefined : emoji }).catch(
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
   const spoken = [

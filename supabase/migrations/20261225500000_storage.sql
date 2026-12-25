@@ -22,7 +22,8 @@ begin
   return case bucket
     when 'posts' then exists (select from public.posts p where p.images @> array[ref] and app.can_see_post(p.id))
       or exists (select from public.activities a where a.photos @> array[ref]
-        and app.can_see(a.user_id, a.visibility) and app.can_see_section(a.user_id, 'activity'))
+        and app.can_see(a.user_id, a.visibility) and app.can_see_section(a.user_id, 'activity')
+        and not app.is_held(a.id))
     when 'stories' then exists (select from public.story_frames f where f.photo = ref
       and f.expires_at > now() and f.state = 'visible' and app.can_see(f.user_id, 'public'))
     else false end;
@@ -40,9 +41,8 @@ create policy "zella: seen with what it is in" on storage.objects for select to 
   using (bucket_id in ('avatars', 'covers', 'posts', 'stories') and app.can_see_file(bucket_id, name));
 create policy "zella: sent to the own folder" on storage.objects for insert to authenticated
   with check (bucket_id in ('avatars', 'covers', 'posts', 'stories') and app.may_upload(name));
-create policy "zella: erased by the owner" on storage.objects for delete to authenticated
-  using (bucket_id in ('avatars', 'covers', 'posts', 'stories')
-    and split_part(name, '/', 1) = (select auth.uid())::text);
+-- Nobody erases by hand: the limit of files a day counts the ones that exist. What nothing points
+-- to is erased by the server, below.
 
 -- Files that nothing points to: a post that was erased, an upload that was given up. The file can
 -- only be erased through the Storage, so a function of the server asks for this list.

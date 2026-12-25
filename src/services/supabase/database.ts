@@ -2440,6 +2440,7 @@ export type Database = {
           free_only?: boolean;
           in_city?: Database['public']['Enums']['city_id'];
           max_rows?: number;
+          of_community?: string;
           with_sport?: Database['public']['Enums']['sport_id'];
         };
         Returns: Json;
@@ -2454,6 +2455,7 @@ export type Database = {
       get_post: { Args: { id: string }; Returns: Json };
       get_thread: { Args: { id: string }; Returns: Json };
       get_user: { Args: { person?: string }; Returns: Json };
+      is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_story_seen: { Args: { person: string }; Returns: undefined };
       mark_thread_read: { Args: { thread: string }; Returns: undefined };
@@ -2463,6 +2465,13 @@ export type Database = {
       my_streak: { Args: Record<PropertyKey, never>; Returns: number };
       my_xp: { Args: Record<PropertyKey, never>; Returns: Json };
       notifications: { Args: { before?: string; max_rows?: number }; Returns: Json };
+      orphan_files: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket: string;
+          path: string;
+        }[];
+      };
       posts_by: { Args: { community?: string; person?: string; saved?: boolean }; Returns: Json };
       publish_activity: { Args: { id: string; input: Json }; Returns: Json };
       publish_post: { Args: { id: string; input: Json }; Returns: string };
@@ -2534,6 +2543,7 @@ export type Database = {
       thread_with: { Args: { person: string }; Returns: string };
       threads: { Args: Record<PropertyKey, never>; Returns: Json };
       unblock: { Args: { person: string }; Returns: undefined };
+      unlink_batch: { Args: { person: string }; Returns: number };
       update_community: { Args: { id: string; input: Json }; Returns: undefined };
     };
     Enums: {

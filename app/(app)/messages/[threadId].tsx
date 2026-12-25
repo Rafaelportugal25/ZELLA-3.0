@@ -32,6 +32,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useFollowEnd } from '@/hooks/use-follow-end';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { isServiceError, type ThreadInfo } from '@/services';
 import { useTyping } from '@/store/typing';
 import { space } from '@/theme';
@@ -59,6 +60,8 @@ export default function ThreadScreen() {
   );
 
   const missing = isServiceError(thread.error, 'not_found');
+  /** Nobody is left when the other account was erased. */
+  const person = thread.data?.members[0];
 
   return (
     <Screen
@@ -68,13 +71,8 @@ export default function ThreadScreen() {
         center: thread.data ? <Who thread={thread.data} typing={typing} /> : undefined,
         onBack: goBack,
         actions:
-          thread.data && !thread.data.communityId ? (
-            <SafetyButton
-              target="profile"
-              id={thread.data.members[0].id}
-              person={thread.data.members[0]}
-              onBlocked={goBack}
-            />
+          thread.data && !thread.data.communityId && person ? (
+            <SafetyButton target="profile" id={person.id} person={person} onBlocked={goBack} />
           ) : undefined,
       }}
       scrollRef={scroller}
@@ -83,6 +81,10 @@ export default function ThreadScreen() {
       footer={
         !thread.data || !messages.data ? undefined : thread.data.isRequest ? (
           <RequestCard thread={thread.data} onRefused={goBack} />
+        ) : !person ? (
+          <Text color="muted" align="center">
+            {t.readOnly}
+          </Text>
         ) : (
           <Composer threadId={threadId} />
         )
@@ -132,6 +134,7 @@ export default function ThreadScreen() {
 function Who({ thread, typing }: { thread: ThreadInfo; typing: User | undefined }) {
   const router = useAppRouter();
   const { communityId, members, title } = thread;
+  const person = members[0] as User | undefined;
   const names = members.map(({ name }) => name.split(' ')[0]).join(', ');
   const line = typing
     ? communityId
@@ -139,19 +142,19 @@ function Who({ thread, typing }: { thread: ThreadInfo; typing: User | undefined 
       : t.typing
     : communityId
       ? t.members(names)
-      : members[0].headline;
+      : person?.headline;
+  const href = communityId
+    ? (`/community/${communityId}` as const)
+    : person && (`/profile/${person.id}` as const);
   return (
     <PressableScale
-      onPress={() =>
-        communityId
-          ? router.push(`/community/${communityId}`)
-          : router.push(`/profile/${members[0].id}`)
-      }
-      accessibilityLabel={`${title}. ${line}`}
+      disabled={!href}
+      onPress={() => href && router.push(href)}
+      accessibilityLabel={[title, line].filter(Boolean).join('. ')}
       testID="thread-who"
       style={styles.who}
     >
-      <Avatar id={communityId ?? members[0].id} name={title} />
+      <Avatar id={communityId ?? person?.id ?? thread.id} name={title} />
       <View style={styles.flex}>
         <Text variant="headline" numberOfLines={1}>
           {title}
@@ -172,14 +175,14 @@ function Composer({ threadId }: { threadId: string }) {
   const ready = text.trim().length > 0;
   const tellTyping = useTellTyping();
 
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
   const sendText = () => {
     if (!ready) return;
     setText('');
-    send({ threadId, text }).catch(() => {
+    send({ threadId, text }).catch((error: unknown) => {
       // Nothing typed is lost.
       setText((now) => now || text);
-      failed();
+      failed(error);
     });
   };
   const attach = (attachment: NonNullable<Message['attachment']>) => {

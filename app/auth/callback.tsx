@@ -1,13 +1,14 @@
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
-import { EmptyState, Screen, Skeleton, Text } from '@/components/ui';
+import { Button, EmptyState, Screen, Skeleton, Text } from '@/components/ui';
 import { useEnter, useOpenLink } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { isServiceError } from '@/services';
+import { useSession } from '@/store/session';
 import { space } from '@/theme';
 
 const t = copy.auth.link;
@@ -19,9 +20,12 @@ export default function CallbackScreen() {
   const { mutate: openLink, data, error } = useOpenLink();
   // A link works once: opening it twice would say that it expired.
   const opened = useRef(false);
+  // Somebody may have sent their own link, to make this person post in the wrong account.
+  const [asks, setAsks] = useState(() => useSession.getState().isReal);
+  const email = useSession((s) => s.accountEmail) ?? '';
 
   const open = useEffectEvent(() => {
-    if (opened.current) return;
+    if (asks || opened.current) return;
     opened.current = true;
     // In the browser an error comes after "#", where the router does not look.
     const url =
@@ -39,12 +43,30 @@ export default function CallbackScreen() {
       },
     });
   });
-  useEffect(() => open(), []);
+  useEffect(() => open(), [asks]);
 
   const login = { label: t.login, onPress: () => enter('/login'), testID: 'link-login' };
   return (
     <Screen name="callback" contentStyle={styles.page}>
-      {data === 'confirmed' ? (
+      {asks ? (
+        <>
+          <EmptyState title={t.switchTitle} text={t.switchText(email)} />
+          <Button
+            full
+            variant="primary"
+            label={t.switchCancel}
+            testID="link-stay"
+            onPress={() => enter('/')}
+          />
+          <Button
+            full
+            variant="ghost"
+            label={t.switchConfirm}
+            testID="link-switch"
+            onPress={() => setAsks(false)}
+          />
+        </>
+      ) : data === 'confirmed' ? (
         <EmptyState title={t.confirmedTitle} text={t.confirmed} cta={login} />
       ) : error ? (
         isServiceError(error, 'link_expired') ? (

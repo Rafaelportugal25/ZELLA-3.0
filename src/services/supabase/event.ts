@@ -11,6 +11,7 @@ const byId = (id: string) => load(EventView, 'get_event', { id });
 export const event: EventService = {
   list: (filter = {}, cursor) =>
     load(pageOf(EventView), 'events', {
+      of_community: filter.communityId,
       in_city: filter.city,
       with_sport: filter.sport,
       free_only: filter.freeOnly ?? false,

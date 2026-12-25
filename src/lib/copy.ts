@@ -73,6 +73,8 @@ export const copy = {
     birthDatePlaceholder: 'dd/mm/aaaa',
     birthDateNote: 'Só você vê. O ZELLA é para maiores de 18 anos.',
     captcha: 'Verificação de segurança',
+    captchaFailed: 'A verificação de segurança não abriu. Desligue o bloqueador de anúncios.',
+    captchaRetry: 'Tentar de novo',
     showPassword: 'Mostrar senha',
     hidePassword: 'Ocultar senha',
     login: 'Entrar',
@@ -136,6 +138,9 @@ export const copy = {
       title: 'Já existe uma conta aqui',
       text: (email: string) =>
         `Este aparelho guarda uma conta por vez. Se você continuar, a conta ${email} e tudo que foi feito nela serão apagados.`,
+      realText: (email: string) =>
+        `Você está na conta ${email}. Se continuar, ela sai deste aparelho. Nada dela é apagado.`,
+      realConfirm: 'Trocar de conta',
       confirm: 'Apagar e continuar',
       cancel: 'Manter minha conta',
     },
@@ -164,6 +169,8 @@ export const copy = {
       title: 'Confirme seu e-mail',
       text: (email: string) =>
         `Enviamos um link para ${email}. Toque nele para abrir sua conta. Pode ser em outro aparelho.`,
+      waiting: (email: string) =>
+        `Falta confirmar ${email}. Abra o link que enviamos quando você criou a conta, ou peça outro.`,
       spam: 'Não chegou? Veja no spam ou peça outro.',
       resend: 'Enviar de novo',
       sent: 'Enviamos outro link.',
@@ -195,6 +202,11 @@ export const copy = {
     },
     link: {
       opening: 'Abrindo sua conta…',
+      switchTitle: 'Este link abre outra conta?',
+      switchText: (email: string) =>
+        `Você está na conta ${email}. Só continue se foi você quem pediu este link.`,
+      switchConfirm: 'Abrir o link',
+      switchCancel: 'Ficar na minha conta',
       confirmedTitle: 'E-mail confirmado',
       confirmed: 'Sua conta está pronta. Entre com seu e-mail e sua senha.',
       expiredTitle: 'Este link não vale mais',
@@ -763,7 +775,8 @@ export const copy = {
       remove: 'Excluir',
       removeText: 'O post some para todo mundo.',
       removeTitle: 'Excluir este post?',
-      removeWarning: 'Kudos e comentários vão junto. O treino continua no seu histórico.',
+      removeWarning: 'Kudos e comentários vão junto.',
+      removeWorkoutWarning: 'Kudos e comentários vão junto. O treino continua no seu histórico.',
       removed: 'Post excluído',
       editTitle: 'Editar post',
       save: 'Salvar',
@@ -1012,6 +1025,7 @@ export const copy = {
         requires_payment: 'A inscrição ainda não foi paga.',
       },
     },
+    notOpen: 'A entrada abre 2 horas antes do evento e fecha 2 horas depois do fim.',
     notToday: {
       title: 'Ainda não é o dia',
       text: (day: string) => `O check-in abre no dia do evento: ${day}.`,
@@ -1719,6 +1733,7 @@ export const copy = {
     },
   },
   messages: {
+    readOnly: 'Essa conta foi excluída. A conversa fica só para leitura.',
     title: 'Mensagens',
     earlier: 'Ver mensagens anteriores',
     request: {

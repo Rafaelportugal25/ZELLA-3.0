@@ -37,6 +37,7 @@ import {
   type CommunityForm,
 } from '@/lib/community-form';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import { isServiceError, type CommunityView } from '@/services';
 import { layout, radius, space, useTheme } from '@/theme';
@@ -125,7 +126,7 @@ function Form({ initial, mine, current }: FormProps) {
       setTried(true);
       return;
     }
-    const failed = () => showToast(copy.common.error, 'error');
+    const failed = (error: unknown) => showToast(errorText(error), 'error');
     if (current) {
       update({ id: current.id, input }).then(() => {
         goBack();

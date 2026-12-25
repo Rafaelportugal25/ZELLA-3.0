@@ -533,6 +533,7 @@ export const mockServices: Services = {
         onePage(
           world()
             .events.filter((e) => differenceInCalendarDays(new Date(e.startsAt), new Date()) >= 0)
+            .filter((e) => !filter.communityId || e.communityId === filter.communityId)
             .filter((e) => !filter.city || e.city === filter.city)
             .filter((e) => !filter.sport || e.sport === filter.sport)
             .filter((e) => !filter.freeOnly || e.lots.some((lot) => lot.price === 0))

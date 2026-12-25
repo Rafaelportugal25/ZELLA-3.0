@@ -15,6 +15,7 @@ import {
 import { useNetwork, useThreadWith } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { matches } from '@/lib/people';
 import { space } from '@/theme';
 
@@ -54,7 +55,7 @@ export function NewMessage() {
   const open = (userId: string) =>
     threadWith(userId).then(
       (id) => closeSheet(() => router.push(`/messages/${id}`)),
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   const found = network.data.filter((user) => matches(user.name, search));
   return (

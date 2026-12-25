@@ -11,6 +11,9 @@ type Kind = Notification['kind'];
 /** The session keeps what the first screen needs to know before anything loads. */
 export async function loadMe() {
   const me = await load(PersonView, 'get_user', {});
+  // An answer that comes late must not bring back who already left.
+  const { isReal, userId } = useSession.getState();
+  if (!isReal || userId !== me.id) throw new ServiceError('signed_out');
   useSession.setState({
     userId: me.id,
     isReal: true,

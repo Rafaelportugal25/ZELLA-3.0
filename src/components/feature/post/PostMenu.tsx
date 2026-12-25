@@ -55,7 +55,7 @@ function MyPostMenu({ post, onRemoved }: { post: PostView; onRemoved?: () => voi
           closeSheet(() =>
             confirm({
               title: t.removeTitle,
-              text: t.removeWarning,
+              text: post.activity ? t.removeWorkoutWarning : t.removeWarning,
               action: t.remove,
               cancel: copy.blocked.keep,
               onConfirm: () =>

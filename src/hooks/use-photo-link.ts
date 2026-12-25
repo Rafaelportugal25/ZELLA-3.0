@@ -1,12 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { photoLinks as links } from '@/lib/photo-links';
 import { services, type PhotoLink } from '@/services';
 
 export const isUploaded = (seed: string) => seed.startsWith('storage:');
 
-const links = new Map<string, PhotoLink>();
 const listeners = new Set<() => void>();
 const waiting = new Set<string>();
+const RETRY_MS = 10_000;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** A list asks for all of its pictures at once. */
@@ -21,7 +22,8 @@ function want(ref: string) {
         for (const ref of refs) if (found[ref]) links.set(ref, found[ref]);
         listeners.forEach((listener) => listener());
       },
-      () => undefined, // Without network the picture stays empty until it is shown again.
+      // Without network the picture stays empty, and tries again.
+      () => setTimeout(() => refs.forEach((ref) => !links.has(ref) && want(ref)), RETRY_MS),
     );
   }, 16);
 }
@@ -29,7 +31,6 @@ const listen = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
-export const forgetPhotoLinks = () => links.clear();
 
 /** Where a picture that somebody sent can be read, for as long as this person may see it. */
 export function usePhotoLink(ref: string): PhotoLink | undefined {

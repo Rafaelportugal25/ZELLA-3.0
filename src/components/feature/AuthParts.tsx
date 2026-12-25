@@ -20,28 +20,41 @@ import { space, useTheme } from '@/theme';
 
 const t = copy.auth;
 
-/** The device keeps one account. Asks before an action that would erase it. */
+/** The device keeps one account. Asks before an action that would take its place. */
 export function useReplaceAccountGuard() {
   const { openSheet } = useSheet();
   return (proceed: () => void) => {
-    const { account, accountEmail } = useSession.getState();
-    if (!account) return proceed();
-    openSheet(<ReplaceAccount email={accountEmail ?? account.name} onConfirm={proceed} />, {
-      title: t.replace.title,
-    });
+    const { account, accountEmail, isReal } = useSession.getState();
+    if (!account && !isReal) return proceed();
+    openSheet(
+      <ReplaceAccount
+        email={accountEmail ?? account?.name ?? ''}
+        isReal={isReal}
+        onConfirm={proceed}
+      />,
+      { title: t.replace.title },
+    );
   };
 }
 
-function ReplaceAccount({ email, onConfirm }: { email: string; onConfirm: () => void }) {
+function ReplaceAccount({
+  email,
+  isReal,
+  onConfirm,
+}: {
+  email: string;
+  isReal: boolean;
+  onConfirm: () => void;
+}) {
   const { closeSheet } = useSheet();
   return (
     <View style={styles.sheet}>
-      <Text color="muted">{t.replace.text(email)}</Text>
+      <Text color="muted">{isReal ? t.replace.realText(email) : t.replace.text(email)}</Text>
       <Button full variant="secondary" label={t.replace.cancel} onPress={() => closeSheet()} />
       <Button
         full
         variant="danger"
-        label={t.replace.confirm}
+        label={isReal ? t.replace.realConfirm : t.replace.confirm}
         testID="replace-confirm"
         onPress={() => closeSheet(onConfirm)}
       />

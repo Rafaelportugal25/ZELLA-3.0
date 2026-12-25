@@ -16,3 +16,6 @@ export const TURNSTILE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 /** Version of the terms and the privacy policy that the person accepts. */
 export const TERMS_VERSION = '2026-12';
 export const MIN_AGE = 18;
+
+/** Selling tickets. Off until the payments are open: until then every event is free. */
+export const PAYMENTS_ENABLED = process.env.EXPO_PUBLIC_PAYMENTS === 'on';

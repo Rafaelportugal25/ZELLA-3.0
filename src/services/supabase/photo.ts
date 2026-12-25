@@ -56,8 +56,12 @@ export const photo: PhotoService = {
     const files = await preparePhoto(uri);
     const path = `${user.id}/${newId()}.jpg`;
     const to = (name: string) => `${SUPABASE_URL}/storage/v1/object/${bucket}/${name}`;
-    await sendWithTries(to(small(path)), access_token, files.small, () => undefined);
-    await sendWithTries(to(path), access_token, files.large, onProgress);
+    try {
+      await sendWithTries(to(small(path)), access_token, files.small, () => undefined);
+      await sendWithTries(to(path), access_token, files.large, onProgress);
+    } finally {
+      files.clear();
+    }
     return `storage:${bucket}/${path}`;
   },
   links: async (refs) => {

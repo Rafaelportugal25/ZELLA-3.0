@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { useCaptcha } from '@/components/feature/Captcha';
 import { Button, Screen, Text, TextField, useToast } from '@/components/ui';
 import { useChangePassword } from '@/hooks/use-auth';
 import { formErrors, NewPasswordForm } from '@/lib/auth-forms';
@@ -24,6 +25,7 @@ export function NewPassword({
 }) {
   const { showToast } = useToast();
   const { mutate: change, isPending } = useChangePassword();
+  const captcha = useCaptcha();
   const [values, setValues] = useState({ current: '', next: '', repeat: '' });
   const [submitted, setSubmitted] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
@@ -37,10 +39,16 @@ export function NewPassword({
   const submit = () => {
     setSubmitted(true);
     const form = NewPasswordForm.safeParse(values);
+    if (asksCurrent && !captcha.ready) return;
     if (!form.success || isPending || (asksCurrent && values.current === '')) return;
     change(
-      { next: values.next, current: asksCurrent ? values.current : undefined },
       {
+        next: values.next,
+        current: asksCurrent ? values.current : undefined,
+        captcha: captcha.token,
+      },
+      {
+        onSettled: captcha.renew,
         onSuccess: () => {
           showToast(t.saved);
           onDone();
@@ -99,6 +107,7 @@ export function NewPassword({
         onSubmitEditing={submit}
         testID="password-repeat"
       />
+      {asksCurrent ? captcha.widget : null}
       <Button
         full
         variant="primary"

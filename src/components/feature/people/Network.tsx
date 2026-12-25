@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card, EmptyState, IconButton, Text, TextField, useToast } from '@/components/ui';
 import { useDisconnect } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
 import { matches } from '@/lib/people';
 import type { UserView } from '@/services';
@@ -50,7 +51,7 @@ export function Network({ me, network, shown, onSuggestions, onClear }: NetworkP
       onConfirm: () => {
         disconnect(user.id).then(
           () => showToast(t.disconnected),
-          () => showToast(copy.common.error, 'error'),
+          (error: unknown) => showToast(errorText(error), 'error'),
         );
       },
     });

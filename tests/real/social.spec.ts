@@ -196,3 +196,15 @@ test('leaving clears the phone: the next person sees nothing', async () => {
   const left = await carla.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(left).not.toContain(id.carla);
 });
+
+test('an account that was erased leaves a conversation that still opens', async () => {
+  // Bruno talked to Ana; Ana leaves for good.
+  sql(`delete from auth.users where id = '${id.ana}'`);
+  await bruno.goto('/messages');
+  await bruno.getByText('Conta excluída').click();
+  await expect(
+    bruno.getByTestId('screen-thread').filter({ visible: true }).getByText('Fala, Ana'),
+  ).toBeVisible();
+  await expect(bruno.getByText('A conversa fica só para leitura')).toBeVisible();
+  await expect(bruno.getByTestId('message-input')).toHaveCount(0);
+});

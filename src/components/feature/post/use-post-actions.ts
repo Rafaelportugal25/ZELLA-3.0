@@ -1,6 +1,7 @@
 import { useToast } from '@/components/ui';
 import { useKudos, useSavePost } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import type { PostView } from '@/services';
 import type { Message, Reaction } from '@/types/models';
@@ -37,7 +38,7 @@ export function usePostActions(post: PostView) {
   const openShare = useShareSheet();
   const { mutateAsync: setKudos } = useKudos();
   const { mutateAsync: setSaved } = useSavePost();
-  const onError = () => showToast(copy.common.error, 'error');
+  const onError = (error: unknown) => showToast(errorText(error), 'error');
 
   // Promises, not `mutate` callbacks: those are lost when the card leaves the screen.
   return {

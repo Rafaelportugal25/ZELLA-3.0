@@ -8,6 +8,8 @@ interface SessionState {
   isReal: boolean;
   /** Came without a birth date (Apple or Google), which the app asks before anything else. */
   needsBirthDate: boolean;
+  /** Came by the link of "Esqueci minha senha": may choose another without the current one. */
+  isRecovering: boolean;
   onboarded: boolean;
   /** A person who signed up instead of using the demo account. */
   account: User | null;
@@ -20,6 +22,7 @@ export const useSession = createPersisted<SessionState>('session', {
   userId: null,
   isReal: false,
   needsBirthDate: false,
+  isRecovering: false,
   onboarded: false,
   account: null,
   accountEmail: null,

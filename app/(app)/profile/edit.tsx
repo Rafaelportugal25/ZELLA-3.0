@@ -20,6 +20,7 @@ import { sportList } from '@/data/sports';
 import { useUpdateProfile } from '@/hooks/queries';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { useIsReal } from '@/hooks/use-auth';
 import { isUploaded } from '@/hooks/use-photo-link';
 import { cameraRoll, coverSeed } from '@/lib/photos';
@@ -52,7 +53,8 @@ function Form({ me }: { me: UserView }) {
   const [form, setForm] = useState(start);
   /** Errors only show after the first try. */
   const [tried, setTried] = useState(false);
-  const [sending, setSending] = useState(false);
+  /** The photo and the cover may be on their way together. */
+  const [sending, setSending] = useState(0);
   const reject = useReject();
   // Sports of the person first, in an order that does not change with the choice.
   const [sportOptions] = useState(() =>
@@ -75,7 +77,7 @@ function Form({ me }: { me: UserView }) {
         goBack();
         showToast(t.saved);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
 
@@ -84,7 +86,7 @@ function Form({ me }: { me: UserView }) {
       name="profile-edit"
       title={t.title}
       dirty={form !== start}
-      canPublish={!sending}
+      canPublish={sending === 0}
       isValid={read.changes !== null}
       publishing={isPending}
       publishLabel={t.save}
@@ -95,7 +97,7 @@ function Form({ me }: { me: UserView }) {
         start={start}
         onPhoto={(photo) => change({ photo })}
         onCover={(cover) => change({ cover })}
-        onBusy={setSending}
+        onBusy={(busy) => setSending((now) => now + (busy ? 1 : -1))}
       />
       <TextField
         label={t.name}

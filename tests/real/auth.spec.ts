@@ -88,6 +88,71 @@ test('forgot, change, and leave everywhere', async ({ page, browser }) => {
   await Promise.all([page, other, visitor, last].slice(1).map((p) => p.close()));
 });
 
+test('an open phone is not enough to change the password', async ({ page }) => {
+  await newPerson(page, 'Gil Rocha');
+  // The screen of the e-mail link only opens by the link.
+  await page.goto('/new-password');
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+  await page.goto('/settings/password');
+  const second = 'outra-senha-forte-7';
+  await page.getByTestId('password-current').fill('senha-errada-1');
+  await page.getByTestId('password-next').fill(second);
+  await page.getByTestId('password-repeat').fill(second);
+  await page.getByTestId('password-submit').click();
+  await expect(page.getByText('A senha atual não é essa')).toBeVisible();
+  await page.getByTestId('password-current').fill(PASSWORD);
+  await page.getByTestId('password-submit').click();
+  await expect(page.getByText('Senha trocada')).toBeVisible();
+});
+
+test('a link of another account asks first, and the other tabs follow', async ({
+  page,
+  browser,
+}) => {
+  await newPerson(page, 'Ana Lima');
+  const visitor = await browser.newPage();
+  const email = newEmail('bia');
+  await fillSignUp(visitor, 'Bia Reis', email);
+  await expect(visitor.getByTestId('screen-confirm')).toBeVisible();
+  const link = await linkFor(page.request, email, 'signup');
+
+  const tab = await page.context().newPage();
+  await tab.goto(link);
+  await tab.getByTestId('link-stay').click();
+  await expect(tab.getByTestId('screen-home')).toBeVisible();
+  await tab.goto(link);
+  await tab.getByTestId('link-switch').click();
+  await finishOnboarding(tab);
+  // The first tab was in the account of Ana. It left when Bia had not finished yet.
+  await expect(page.getByTestId('step-1')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+  const whose = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('zella.session')!).state.accountEmail);
+  expect(await whose()).toBe(email);
+  await page.goto('/settings');
+  await expect(page.getByText(email)).toBeVisible();
+  await visitor.close();
+});
+
+test('opening without network keeps the person in', async ({ page }) => {
+  await newPerson(page, 'Lia Melo');
+  await page.evaluate(() => {
+    // The access token is over, and there is no network to renew it.
+    const key = Object.keys(localStorage).find((name) => name.startsWith('sb-'))!;
+    const session = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...session, expires_at: 1, expires_in: 0 }));
+  });
+  await page.route('**/127.0.0.1:54321/**', (route) => route.abort());
+  await page.reload();
+  await page.waitForTimeout(4000);
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+  await page.unroute('**/127.0.0.1:54321/**');
+  await page.reload();
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+  await expect(page.getByTestId('home-story-me').or(page.getByTestId('screen-home'))).toBeVisible();
+});
+
 test('erase the account: nothing of it stays', async ({ page }) => {
   const email = await newPerson(page, 'Caio Prado');
   await page.goto('/settings/delete');

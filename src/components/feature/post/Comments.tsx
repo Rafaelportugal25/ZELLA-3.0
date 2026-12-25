@@ -147,7 +147,7 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
         onPress={() =>
           like(
             { id: comment.id, on: !isLiked },
-            { onError: () => showToast(copy.common.error, 'error') },
+            { onError: (error: unknown) => showToast(errorText(error), 'error') },
           )
         }
         testID={`like-${comment.id}`}
@@ -194,7 +194,7 @@ export function CommentInput({ postId, replyTo, onReplyEnd, onSent, inputRef }: 
           onReplyEnd();
           onSent();
         },
-        onError: () => showToast(copy.common.error, 'error'),
+        onError: (error: unknown) => showToast(errorText(error), 'error'),
       },
     );
   };

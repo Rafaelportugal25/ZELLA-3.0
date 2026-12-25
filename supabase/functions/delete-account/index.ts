@@ -8,7 +8,6 @@ const BUCKETS = ['avatars', 'covers', 'posts', 'stories', 'chat'];
 const FRESH_MS = 10 * 60 * 1000;
 
 const url = Deno.env.get('SUPABASE_URL')!;
-const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -18,7 +17,10 @@ async function filesOf(bucket: string, folder: string): Promise<string[]> {
   const files: string[] = [];
   for (let offset = 0; ; offset += 100) {
     const { data, error } = await admin.storage.from(bucket).list(folder, { limit: 100, offset });
-    if (error) return files; // The bucket does not exist yet.
+    if (error) {
+      if (/not found/i.test(error.message)) return files; // The bucket does not exist yet.
+      throw error;
+    }
     for (const entry of data) {
       const path = `${folder}/${entry.name}`;
       // A folder has no id.
@@ -44,7 +46,8 @@ Deno.serve(async (request) => {
       return answer(request, 400, { error: 'invalid_credentials' });
     }
     // The limit of tries of the sign-in server counts here too.
-    const visitor = createClient(url, publicKey, {
+    // With the key of the server, it does not ask for the captcha that the app has nowhere to show.
+    const visitor = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { error } = await visitor.auth.signInWithPassword({ email: user.email!, password });
@@ -60,7 +63,8 @@ Deno.serve(async (request) => {
 
   // First the files: without the account nobody would know whose they were.
   for (const bucket of BUCKETS) {
-    const files = await filesOf(bucket, user.id);
+    const files = await filesOf(bucket, user.id).catch(() => null);
+    if (!files) return answer(request, 500, { error: 'unknown' });
     for (let i = 0; i < files.length; i += 100) {
       const { error } = await admin.storage.from(bucket).remove(files.slice(i, i + 100));
       if (error) return answer(request, 500, { error: 'unknown' });

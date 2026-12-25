@@ -113,7 +113,7 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
       testID={`thread-${thread.id}`}
       style={[styles.row, { borderBottomColor: colors.line }]}
     >
-      <Avatar id={thread.communityId ?? thread.members[0].id} name={title} />
+      <Avatar id={thread.communityId ?? thread.members[0]?.id ?? thread.id} name={title} />
       <View style={styles.text}>
         <View style={styles.line}>
           <Text variant="headline" numberOfLines={1} style={styles.flex}>

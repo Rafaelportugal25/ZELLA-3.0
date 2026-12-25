@@ -2,10 +2,12 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import type { ChatEvent, MessageService } from '@/services/types';
 
+import { ServiceError } from '../errors';
 import { load, myId, run, supabase } from './client';
 import { once } from './once';
 import { MessageView, pageOf, ThreadInfo, ThreadView, z } from './views';
 
+const RETRY_MS = 15_000;
 const TYPING_EVERY_MS = 2500;
 /** One private channel for each person. The database writes to it; only its owner may listen. */
 const channelOf = (userId: string) => `user:${userId}`;
@@ -43,7 +45,8 @@ export const message: MessageService = {
     let channel: RealtimeChannel | undefined;
     let stopped = false;
     let wasOn = false;
-    void (async () => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const start = async () => {
       const id = await myId();
       await supabase().realtime.setAuth();
       if (stopped) return;
@@ -65,9 +68,17 @@ export const message: MessageService = {
           if (wasOn) onEvent({ type: 'back' });
           wasOn = true;
         });
-    })().catch(() => undefined);
+    };
+    // Opened without network: tries until there is one.
+    const keepTrying = () =>
+      void start().catch((error: unknown) => {
+        if (stopped || (error instanceof ServiceError && error.code === 'signed_out')) return;
+        retry = setTimeout(keepTrying, RETRY_MS);
+      });
+    keepTrying();
     return () => {
       stopped = true;
+      clearTimeout(retry);
       if (channel) void supabase().removeChannel(channel);
     };
   },

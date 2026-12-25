@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { Button, Text } from '@/components/ui';
 import { TURNSTILE_KEY } from '@/config/backend';
 import { copy } from '@/lib/copy';
 import { useTheme } from '@/theme';
@@ -43,6 +44,8 @@ export function useCaptcha() {
   const box = useRef<HTMLDivElement>(null);
   const id = useRef<string>(undefined);
   const [token, setToken] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     if (TURNSTILE_KEY === '') return;
@@ -59,13 +62,12 @@ export function useCaptcha() {
           'expired-callback': () => setToken(undefined),
         });
       })
-      // The server says no without an answer: the form shows it.
-      .catch(() => undefined);
+      .catch(() => setFailed(true));
     return () => {
       gone = true;
       if (id.current) turnstile()?.remove(id.current);
     };
-  }, [isDark]);
+  }, [isDark, tries]);
 
   return {
     ready: TURNSTILE_KEY === '' || token !== undefined,
@@ -75,6 +77,19 @@ export function useCaptcha() {
       if (id.current) turnstile()?.reset(id.current);
     },
     widget:
-      TURNSTILE_KEY === '' ? null : <div ref={box} role="group" aria-label={copy.auth.captcha} />,
+      TURNSTILE_KEY === '' ? null : failed ? (
+        <>
+          <Text color="danger">{copy.auth.captchaFailed}</Text>
+          <Button
+            label={copy.auth.captchaRetry}
+            onPress={() => {
+              setFailed(false);
+              setTries((now) => now + 1);
+            }}
+          />
+        </>
+      ) : (
+        <div ref={box} role="group" aria-label={copy.auth.captcha} />
+      ),
   };
 }

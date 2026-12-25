@@ -17,7 +17,7 @@ export default function DeleteAccountScreen() {
   const goBack = useGoBack('/settings');
   const enter = useEnter();
   const { showToast } = useToast();
-  const { mutate: erase, isPending } = useDeleteAccount();
+  const { mutateAsync: erase, isPending } = useDeleteAccount();
   const [password, setPassword] = useState('');
   const [isWrong, setIsWrong] = useState(false);
   return (
@@ -56,16 +56,17 @@ export default function DeleteAccountScreen() {
         loading={isPending}
         testID="delete-confirm"
         onPress={() =>
-          erase(password, {
-            onSuccess: () => {
+          // Not in the options of the mutation: they are skipped, as this screen goes away first.
+          void erase(password).then(
+            () => {
               enter('/welcome');
               showToast(t.done);
             },
-            onError: (error) =>
+            (error: unknown) =>
               isServiceError(error, 'invalid_credentials')
                 ? setIsWrong(true)
                 : showToast(errorText(error), 'error'),
-          })
+          )
         }
       />
     </Screen>

@@ -322,7 +322,7 @@ test('without network: everything can be tried again, and a failed kudos is undo
   const before = (await count.textContent())!;
   await page.evaluate(() => Object.assign(window, { offline: true }));
   await page.getByTestId(`kudos-${FRESH}`).click();
-  await expect(page.getByTestId('toast')).toContainText('Algo deu errado');
+  await expect(page.getByTestId('toast')).toContainText('Sem internet agora');
   await expect(count).toHaveText(before);
 });
 

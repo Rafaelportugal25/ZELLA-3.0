@@ -226,16 +226,25 @@ export const useRecentSearches = () =>
 /* Writes. One action often touches several screens (a workout changes feed, profile, streak and
    ranking), so everything on screen is refreshed instead of listing keys by hand. */
 
+const NEWS_WAIT_MS = 2000;
 function useAction<Input, Output>(action: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: action, onSuccess: () => client.invalidateQueries() });
+  return useMutation({
+    mutationFn: action,
+    // Waits for the news, so the screen does not blink back, but not for a slow network.
+    onSuccess: () =>
+      Promise.race([
+        client.invalidateQueries(),
+        new Promise<void>((resolve) => setTimeout(resolve, NEWS_WAIT_MS)),
+      ]),
+  });
 }
 
 /** Changes a post in every list that shows it, before the refresh arrives. */
 function patchPost(client: QueryClient, id: string, patch: (post: PostView) => PostView) {
   const apply = (post: PostView) => (post.id === id ? patch(post) : post);
   patchPages(client, ['feed'], apply);
-  ['userPosts', 'communityPosts'].forEach((key) =>
+  ['userPosts', 'communityPosts', 'savedPosts'].forEach((key) =>
     client.setQueriesData<PostView[]>({ queryKey: [key] }, (posts) => posts?.map(apply)),
   );
   client.setQueriesData<ActivityView>(
@@ -609,7 +618,17 @@ export const useSetModerator = () =>
     services.community.setModerator(input.id, input.person, input.on),
   );
 
-export const useMarkThreadRead = () => useAction(services.message.markRead);
+export function useMarkThreadRead() {
+  const client = useQueryClient();
+  // It happens at each message that arrives: only the lists with the count change.
+  return useMutation({
+    mutationFn: services.message.markRead,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['threads'] });
+      void client.invalidateQueries({ queryKey: ['thread'] });
+    },
+  });
+}
 export const useMarkNotificationRead = () => useAction(services.notification.markRead);
 export const useMarkAllNotificationsRead = () => useAction(services.notification.markAllRead);
 export const useUpdateDay = () =>

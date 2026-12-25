@@ -1,14 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
 import { services, type AuthProvider, type SignUpInput } from '@/services';
-import { forgetFaces } from '@/store/faces';
 import { useSession } from '@/store/session';
-
-import { forgetOfflineCopy } from '@/lib/offline-copy';
-import { forgetPhotoLinks } from './use-photo-link';
 
 /** Opens a route with nothing behind it, so "back" does not return to the login screens. */
 export function useEnter() {
@@ -62,8 +57,8 @@ export const useRequestPasswordReset = () =>
   });
 export const useChangePassword = () =>
   useMutation({
-    mutationFn: (input: { next: string; current?: string }) =>
-      services.auth.changePassword(input.next, input.current),
+    mutationFn: (input: { next: string; current?: string; captcha?: string }) =>
+      services.auth.changePassword(input.next, input.current, input.captcha),
   });
 export const useExportData = () => useMutation({ mutationFn: () => services.auth.exportData() });
 
@@ -73,12 +68,6 @@ export function useSessionEnd() {
   const enter = useEnter();
   const onEnd = useEffectEvent(() => {
     client.removeQueries();
-    void forgetOfflineCopy();
-    forgetFaces();
-    forgetPhotoLinks();
-    // Private pictures must not stay for the next person who uses this phone.
-    void Image.clearDiskCache().catch(() => undefined);
-    void Image.clearMemoryCache().catch(() => undefined);
     enter('/welcome');
   });
   useEffect(() => services.auth.observe(() => onEnd()), []);

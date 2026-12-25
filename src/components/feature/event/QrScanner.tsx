@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
 import { copy } from '@/lib/copy';
@@ -18,9 +18,13 @@ export function QrScanner({ onRead }: { onRead: (data: string) => void }) {
         <Text align="center" color="muted">
           {t.cameraWhy}
         </Text>
-        {permission && !permission.canAskAgain ? null : (
-          <Button label={t.allowCamera} onPress={() => void ask()} />
-        )}
+        <Button
+          label={t.allowCamera}
+          // After a "never", only the settings of the phone can change it.
+          onPress={() =>
+            void (permission && !permission.canAskAgain ? Linking.openSettings() : ask())
+          }
+        />
       </View>
     );
   }

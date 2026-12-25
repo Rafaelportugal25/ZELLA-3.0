@@ -69,8 +69,15 @@ type Answer<T> = PromiseLike<{
   error: { code?: string; message: string } | null;
   status?: number;
 }>;
+let isClosed = false;
+/** Another tab changed the account: nothing else may leave this one with the name of another person. */
+export const closeClient = () => {
+  isClosed = true;
+};
+
 /** Waits for the database. A failure always becomes a `ServiceError`. */
 export async function ask<T>(request: Answer<T>): Promise<NonNullable<T>> {
+  if (isClosed) throw new ServiceError('signed_out');
   let answer;
   try {
     answer = await request;
@@ -112,7 +119,7 @@ export async function load<Name extends FunctionName, Schema extends z.ZodType>(
 
 /** The id of who is in the app, without going to the network. */
 export async function myId(): Promise<string> {
-  const { data } = await supabase().auth.getSession();
-  if (!data.session) throw new ServiceError('signed_out');
+  const { data, error } = await supabase().auth.getSession();
+  if (!data.session) throw error ? toServiceError(error) : new ServiceError('signed_out');
   return data.session.user.id;
 }

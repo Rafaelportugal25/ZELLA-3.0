@@ -1,4 +1,8 @@
-import type { Session, User as AuthUser } from '@supabase/supabase-js';
+import {
+  isAuthRetryableFetchError,
+  type Session,
+  type User as AuthUser,
+} from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
@@ -6,6 +10,8 @@ import { Platform } from 'react-native';
 import { MIN_AGE, SUPABASE_URL, TERMS_VERSION } from '@/config/backend';
 import { ageOn } from '@/lib/dates';
 import type { AuthService, LinkResult, SignInResult } from '@/services/types';
+import { appUrl } from '@/lib/app-url';
+import { forgetPerson } from '@/lib/forget-person';
 import { useLive } from '@/store/live';
 import { useOnboarding } from '@/store/onboarding';
 import { usePlanStore } from '@/store/plan';
@@ -13,7 +19,7 @@ import { useSession } from '@/store/session';
 
 import { ServiceError, type ServiceErrorCode } from '../errors';
 import { signInAsDemo } from '../mock/auth';
-import { run, supabase, toServiceError } from './client';
+import { run, closeClient, supabase, toServiceError } from './client';
 import { loadMe } from './user';
 
 const CODES: Record<string, ServiceErrorCode> = {
@@ -33,6 +39,9 @@ const CODES: Record<string, ServiceErrorCode> = {
   email_address_invalid: 'invalid',
   reauthentication_needed: 'invalid_credentials',
   captcha_failed: 'not_allowed',
+  current_password_invalid: 'invalid_credentials',
+  current_password_required: 'invalid_credentials',
+  current_password_mismatch: 'invalid_credentials',
 };
 /** The words of the sign-in server, which are not the ones of the database. */
 function check(error: { code?: string; message: string; status?: number } | null) {
@@ -51,18 +60,37 @@ async function wait<T extends { error: Parameters<typeof check>[0] }>(answer: Pr
   return result;
 }
 
+/**
+ * E-mails point to the site when there is one: another app of the phone could claim "zella://" and
+ * read the link, which is enough to open the account.
+ */
+const SITE = process.env.EXPO_PUBLIC_APP_URL;
 /** The only addresses an e-mail or a provider may come back to. Also listed on the server. */
 const callback = (what: 'signup' | 'recovery' | 'provider') =>
   Platform.OS === 'web'
     ? `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/auth/callback?flow=${what}`
-    : Linking.createURL('/auth/callback', { queryParams: { flow: what }, scheme: 'zella' });
+    : SITE && what !== 'provider'
+      ? `${SITE}/auth/callback?flow=${what}`
+      : Linking.createURL('/auth/callback', { queryParams: { flow: what }, scheme: 'zella' });
 
 /** Nothing of an account stays in the phone after it leaves. */
 function forgetAccount() {
+  void forgetPerson();
   useSession.reset();
   useOnboarding.reset();
   usePlanStore.reset();
   useLive.reset();
+}
+
+/** Above zero while this screen itself changes the account. */
+let changing = 0;
+async function change<T>(action: () => Promise<T>): Promise<T> {
+  changing++;
+  try {
+    return await action();
+  } finally {
+    changing--;
+  }
 }
 
 async function enter(user: AuthUser): Promise<SignInResult> {
@@ -76,6 +104,20 @@ async function enter(user: AuthUser): Promise<SignInResult> {
     await leave('local');
     throw error;
   }
+}
+
+/** Another tab of the browser opened the account of another person: this one starts again with it. */
+function follow(id: string, end: () => void) {
+  if (Platform.OS !== 'web') return void setTimeout(end, 0);
+  closeClient();
+  let tries = 0;
+  // The other tab may still be writing down who entered.
+  const timer = setInterval(() => {
+    const saved = window.localStorage.getItem('zella.session') ?? '';
+    if (!saved.includes(id) && ++tries < 100) return;
+    clearInterval(timer);
+    window.location.assign(appUrl('/'));
+  }, 100);
 }
 
 async function leave(scope: 'local' | 'global') {
@@ -96,12 +138,13 @@ export const auth: AuthService = {
     if (useSession.getState().isReal) await leave('local');
     signInAsDemo();
   },
-  signIn: async (email, password, captchaToken) => {
-    const { data } = await wait(
-      supabase().auth.signInWithPassword({ email, password, options: { captchaToken } }),
-    );
-    return enter(data.user!);
-  },
+  signIn: (email, password, captchaToken) =>
+    change(async () => {
+      const { data } = await wait(
+        supabase().auth.signInWithPassword({ email, password, options: { captchaToken } }),
+      );
+      return enter(data.user!);
+    }),
   signInWithProvider: async (provider) => {
     const { data } = await wait(
       supabase().auth.signInWithOAuth({
@@ -134,7 +177,8 @@ export const auth: AuthService = {
       }),
     );
     if (!data.session || !data.user) return { next: 'confirm' };
-    await enter(data.user);
+    const { user } = data;
+    await change(() => enter(user));
     return { next: 'onboarding' };
   },
   resendConfirmation: async (email, captchaToken) => {
@@ -154,50 +198,60 @@ export const auth: AuthService = {
       }),
     );
   },
-  changePassword: async (password, current) => {
+  changePassword: async (password, current, captchaToken) => {
     if (current !== undefined) {
+      // The server only asks for it in sessions opened with a password: one that a link of an
+      // e-mail opened, like the first one of every account, would change it with any answer.
       const { data } = await wait(supabase().auth.getUser());
       await wait(
-        supabase().auth.signInWithPassword({ email: data.user!.email!, password: current }),
+        supabase().auth.signInWithPassword({
+          email: data.user!.email!,
+          password: current,
+          options: { captchaToken },
+        }),
       );
     }
-    await wait(supabase().auth.updateUser({ password }));
+    await wait(supabase().auth.updateUser({ password, current_password: current }));
+    useSession.setState({ isRecovering: false });
     // Whoever had the old password leaves.
     await supabase().auth.signOut({ scope: 'others' });
   },
-  openLink: async (url): Promise<LinkResult> => {
-    const params = paramsOf(url);
-    const flow = params.get('flow');
-    if (params.get('error') || params.get('error_code')) {
-      const code = params.get('error_code') ?? '';
-      if (/underage/.test(params.get('error_description') ?? '')) {
-        throw new ServiceError('underage');
+  openLink: (url) =>
+    change(async (): Promise<LinkResult> => {
+      const params = paramsOf(url);
+      const flow = params.get('flow');
+      if (params.get('error') || params.get('error_code')) {
+        const code = params.get('error_code') ?? '';
+        if (/underage/.test(params.get('error_description') ?? '')) {
+          throw new ServiceError('underage');
+        }
+        throw new ServiceError(CODES[code] ?? 'link_expired');
       }
-      throw new ServiceError(CODES[code] ?? 'link_expired');
-    }
-    const token_hash = params.get('token_hash');
-    const code = params.get('code');
-    let session: Session | null;
-    if (token_hash) {
-      // Works on any device: the link has all it needs.
-      const type = params.get('type') === 'recovery' ? 'recovery' : 'signup';
-      ({
-        data: { session },
-      } = await wait(supabase().auth.verifyOtp({ token_hash, type })));
-    } else if (code) {
-      const answer = await supabase().auth.exchangeCodeForSession(code);
-      // The link was opened on another device. The e-mail is already confirmed: only the session
-      // cannot start here, because the proof stayed on the first one.
-      if (answer.error && flow === 'signup') return 'confirmed';
-      check(answer.error);
-      ({ session } = answer.data);
-    } else {
-      throw new ServiceError('link_expired');
-    }
-    if (!session) return 'confirmed';
-    await enter(session.user);
-    return flow === 'recovery' || params.get('type') === 'recovery' ? 'recovery' : 'signed_in';
-  },
+      const token_hash = params.get('token_hash');
+      const code = params.get('code');
+      let session: Session | null;
+      if (token_hash) {
+        // Works on any device: the link has all it needs.
+        const type = params.get('type') === 'recovery' ? 'recovery' : 'signup';
+        ({
+          data: { session },
+        } = await wait(supabase().auth.verifyOtp({ token_hash, type })));
+      } else if (code) {
+        const answer = await supabase().auth.exchangeCodeForSession(code);
+        // The link was opened on another device. The e-mail is already confirmed: only the session
+        // cannot start here, because the proof stayed on the first one.
+        if (answer.error && flow === 'signup') return 'confirmed';
+        check(answer.error);
+        ({ session } = answer.data);
+      } else {
+        throw new ServiceError('link_expired');
+      }
+      if (!session) return 'confirmed';
+      await enter(session.user);
+      const isRecovery = flow === 'recovery' || params.get('type') === 'recovery';
+      useSession.setState({ isRecovering: isRecovery });
+      return isRecovery ? 'recovery' : 'signed_in';
+    }),
   signOut: (everywhere) => leave(everywhere ? 'global' : 'local'),
   setBirthDate: async (birthDate) => {
     await run('set_birth_date', { birth_date: birthDate });
@@ -230,19 +284,27 @@ export const auth: AuthService = {
   },
   observe: (onEnd) => {
     if (SUPABASE_URL === '') return () => undefined;
-    const { data } = supabase().auth.onAuthStateChange((event) => {
-      if (event !== 'SIGNED_OUT' || !useSession.getState().isReal) return;
+    const end = () => {
       forgetAccount();
+      onEnd();
+    };
+    const { data } = supabase().auth.onAuthStateChange((event, session) => {
+      const { isReal, userId } = useSession.getState();
+      if (!isReal) return;
       // Outside the callback: the client is still busy inside it.
-      setTimeout(onEnd, 0);
+      if (event === 'SIGNED_OUT') setTimeout(end, 0);
+      else if (session && session.user.id !== userId && changing === 0)
+        follow(session.user.id, end);
     });
-    // A session that ended while the app was closed.
+    // A session that ended, or that another tab changed, while the app was closed.
     void supabase()
       .auth.getSession()
-      .then(({ data: { session } }) => {
-        if (session || !useSession.getState().isReal) return;
-        forgetAccount();
-        onEnd();
+      .then(({ data: { session }, error }) => {
+        const { isReal, userId } = useSession.getState();
+        // Without network the session could not be renewed, which does not mean that it ended.
+        if (!isReal || changing > 0 || isAuthRetryableFetchError(error)) return;
+        if (!session) return end();
+        if (session.user.id !== userId) void leave('local').finally(onEnd);
       });
     return () => data.subscription.unsubscribe();
   },

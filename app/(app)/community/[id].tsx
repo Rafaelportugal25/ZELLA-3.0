@@ -1,3 +1,4 @@
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -321,10 +322,10 @@ const Rows = () => (
 
 function Events({ community: { id, role } }: { community: CommunityView }) {
   const router = useAppRouter();
-  const events = useEvents();
+  const events = useEvents({ communityId: id });
   if (events.isError) return <LoadError onRetry={() => events.refetch()} />;
   if (!events.data) return <Rows />;
-  const mine = events.data.filter((event) => event.communityId === id);
+  const mine = events.data;
   if (mine.length === 0) {
     return (
       <EmptyState
@@ -342,6 +343,7 @@ function Events({ community: { id, role } }: { community: CommunityView }) {
       {mine.map((event) => (
         <EventRow key={event.id} event={event} />
       ))}
+      <LoadMore list={events} />
     </View>
   );
 }

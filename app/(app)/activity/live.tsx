@@ -30,7 +30,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { ZONE_STARTS } from '@/lib/activity';
 import { useIsReal } from '@/hooks/use-auth';
-import { useTracking } from '@/hooks/use-tracking';
+import { useTrackingState } from '@/hooks/use-tracking';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { formatDuration, formatNumber, paceIn, toUnits } from '@/lib/format';
@@ -82,7 +82,7 @@ function Live() {
   const sport = session?.sport ?? picked ?? me?.sports[0] ?? 'run';
   const sec = session ? Math.floor(elapsedMs(session, now) / 1000) : 0;
   const isReal = useIsReal();
-  const tracking = useTracking();
+  const tracking = useTrackingState();
   const track = session?.track;
   const stats: LiveStats | null = !session
     ? null

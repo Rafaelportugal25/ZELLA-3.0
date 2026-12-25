@@ -27,6 +27,7 @@ import { Avatar, Button, IconButton, PressableScale, Text, useToast } from '@/co
 import { useMarkStorySeen, useRemoveStory, useReplyToStory } from '@/hooks/queries';
 import { useScreenReader } from '@/hooks/use-screen-reader';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import type { StoryView } from '@/services';
 import { layout, motion, radius, space, typography, useTheme } from '@/theme';
@@ -89,7 +90,7 @@ export function StoryViewer({ stories, firstUserId, onClose }: StoryViewerProps)
             onClose();
             showToast(t.removed);
           },
-          () => showToast(copy.common.error, 'error'),
+          (error: unknown) => showToast(errorText(error), 'error'),
         );
       },
     });

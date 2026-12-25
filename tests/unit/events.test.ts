@@ -6,6 +6,7 @@ import {
   buildElevation,
   eventSections,
   eventStep,
+  isDoorOpen,
   filterEvents,
   goingText,
   kmOf,
@@ -168,4 +169,13 @@ it('helpers: names, calendar and time', () => {
   expect(maskTime('0630')).toBe('06:30');
   expect(withTime(new Date(), '25:00')).toBeNull();
   expect(withTime(new Date(), '06:30')?.getHours()).toBe(6);
+});
+
+test('the door follows the clock of the server, also around midnight', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2027, 0, day, hour, minute);
+  const event = { startsAt: at(10, 0, 30).toISOString(), endsAt: at(10, 3).toISOString() };
+  expect(isDoorOpen(event, at(9, 22))).toBe(false);
+  expect(isDoorOpen(event, at(9, 23))).toBe(true);
+  expect(isDoorOpen(event, at(10, 4, 59))).toBe(true);
+  expect(isDoorOpen(event, at(10, 5, 1))).toBe(false);
 });

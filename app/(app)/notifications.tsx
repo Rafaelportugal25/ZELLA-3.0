@@ -38,6 +38,7 @@ import {
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import type { NotificationView } from '@/services';
@@ -85,7 +86,7 @@ export default function NotificationsScreen() {
                 onPress={() =>
                   markAllRead(undefined, {
                     onSuccess: () => showToast(t.allRead),
-                    onError: () => showToast(copy.common.error, 'error'),
+                    onError: (error: unknown) => showToast(errorText(error), 'error'),
                   })
                 }
               />
@@ -219,7 +220,7 @@ function Answer({
         markRead(id);
         showToast(accept ? copy.people.accepted : copy.people.declined);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
   return (

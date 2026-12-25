@@ -298,7 +298,7 @@ function Demo({ isPro }: { isPro: boolean }) {
   const email = useAccountEmail();
   const { mutate: setPro, isPending, variables } = useSetPro();
   const { mutate: restore } = useRestoreDemo();
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
   return (
     <Group title={t.groups.demo}>
       <SwitchRow

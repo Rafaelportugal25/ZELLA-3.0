@@ -20,6 +20,7 @@ import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
 import { coverSeed } from '@/lib/photos';
 import type { UserView } from '@/services';
@@ -102,8 +103,8 @@ function Links({ links }: { links: string[] }) {
         <PressableScale
           key={link}
           onPress={() =>
-            void Linking.openURL(`https://${link}`).catch(() =>
-              showToast(copy.common.error, 'error'),
+            void Linking.openURL(`https://${link}`).catch((error: unknown) =>
+              showToast(errorText(error), 'error'),
             )
           }
           hitSlop={8}

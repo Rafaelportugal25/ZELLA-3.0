@@ -63,4 +63,3 @@ As quatro fases saíram num PR só. As telas dependem umas das outras (a foto do
 
 - GPS, câmera do QR e salvar na galeria em celular de verdade: precisam do app instalado (Marco C).
 - Eventos criados no app não têm coordenada, então o check-in deles confere só o código.
-

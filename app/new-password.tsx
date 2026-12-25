@@ -7,7 +7,7 @@ import { useSession } from '@/store/session';
 /** Opened by the link of "Esqueci minha senha", which already let the person in. */
 export default function NewPasswordScreen() {
   const enter = useEnter();
-  const isReal = useSession((s) => s.isReal);
-  if (!isReal) return <Redirect href="/welcome" />;
+  const isRecovering = useSession((s) => s.isReal && s.isRecovering);
+  if (!isRecovering) return <Redirect href="/" />;
   return <NewPassword asksCurrent={false} onBack={() => enter('/')} onDone={() => enter('/')} />;
 }

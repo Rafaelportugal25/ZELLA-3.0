@@ -26,6 +26,18 @@ select public.add_story(t.x(13), jsonb_build_object('sport', 'run', 'text', '', 
 select t.login('caio');
 select is(t.sees(1), 2, 'published: big and small'); select is(t.sees(2), 0, 'only for connections'); select is(t.sees(3), 1, 'a story of today');
 select t.login('bia'); select is(t.sees(2), 1, 'a connection sees it');
+-- Its post is under review: the workout is not a way around it.
+select t.root(); update public.posts set state = 'under_review' where activity_id = t.x(11);
+select t.login('bia'); select is(t.sees(2), 0, 'nor the photo of a workout under review');
+select throws_ok($$select public.get_activity(t.x(11))$$, 'P0001', 'not_found', 'nor the workout');
+select is(jsonb_array_length(public.activities(t.id('ana'))), 0, 'nor in the history');
+select is((select count(*)::int from public.activities where id = t.x(11)), 0, 'nor in the table');
+select t.login('ana'); select is(jsonb_array_length(public.activities()), 1, 'its owner still sees it'); select is(t.sees(2), 1, 'with the photo');
+select t.root(); update public.posts set state = 'visible' where activity_id = t.x(11);
+select t.login('ana');
+set local storage.allow_delete_query = 'true';
+delete from storage.objects where name like '%' || t.x(2) || '%';
+select is(t.sees(2), 1, 'nobody erases a file by hand, to send without a limit');
 select t.login('davi'); select is(t.sees(1) + t.sees(2) + t.sees(3), 0, 'a blocked person sees nothing');
 select t.login('visitor'); select is(t.sees(1) + t.sees(3), 0, 'nor a visitor');
 select t.root(); update public.story_frames set expires_at = now() - interval '1 minute';

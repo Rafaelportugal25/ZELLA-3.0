@@ -1,12 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlus, RotateCcw } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressableScale, Text, useToast } from '@/components/ui';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
-import { services, type PhotoBucket } from '@/services';
+import { isServiceError, services, type PhotoBucket } from '@/services';
 import { useTheme } from '@/theme';
 
 const t = copy.editor;
@@ -41,7 +41,8 @@ export function AddPhoto({ bucket, room = 1, shape, onDone, onBusy, small, style
       try {
         onDone(await services.photo.upload(bucket, uri, setProgress));
       } catch (error) {
-        setFailed(uris.slice(i));
+        // Only what the connection stopped is worth sending again.
+        if (isServiceError(error, 'network')) setFailed(uris.slice(i));
         showToast(errorText(error), 'error');
         break;
       }
@@ -55,7 +56,8 @@ export function AddPhoto({ bucket, room = 1, shape, onDone, onBusy, small, style
       mediaTypes: ['images'],
       allowsMultipleSelection: room > 1,
       selectionLimit: room,
-      allowsEditing: shape !== undefined,
+      // The cut of the iPhone is always square: other shapes are cut by the frame of the app.
+      allowsEditing: shape !== undefined && (Platform.OS === 'android' || shape[0] === shape[1]),
       aspect: shape,
       quality: 1,
       exif: false,
@@ -68,7 +70,11 @@ export function AddPhoto({ bucket, room = 1, shape, onDone, onBusy, small, style
   const label = busy ? t.sending : failed.length > 0 ? t.sendAgain : t.addPhoto;
   return (
     <PressableScale
-      onPress={() => void (failed.length > 0 ? send(failed) : pick()).catch(() => undefined)}
+      onPress={() =>
+        void (failed.length > 0 ? send(failed) : pick()).catch((error: unknown) =>
+          showToast(errorText(error), 'error'),
+        )
+      }
       disabled={busy}
       accessibilityLabel={label}
       accessibilityState={{ busy, disabled: busy }}

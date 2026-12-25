@@ -18,11 +18,13 @@ const WAIT = 60;
 export default function ConfirmScreen() {
   const router = useAppRouter();
   const goBack = useGoBack('/login');
-  const { email = '' } = useLocalSearchParams<{ email: string }>();
+  const { email = '', from } = useLocalSearchParams<{ email: string; from?: string }>();
+  // Trying to log in sends nothing.
+  const wasSent = from !== 'login';
   const { showToast } = useToast();
   const { mutate: resend, isPending } = useResendConfirmation();
   const captcha = useCaptcha();
-  const [wait, setWait] = useState(WAIT);
+  const [wait, setWait] = useState(wasSent ? WAIT : 0);
 
   const isWaiting = wait > 0;
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function ConfirmScreen() {
 
   return (
     <Screen name="confirm" header={{ title: t.title, onBack: goBack }} contentStyle={styles.page}>
-      <Text>{t.text(email)}</Text>
+      <Text>{wasSent ? t.text(email) : t.waiting(email)}</Text>
       <Text color="muted">{t.spam}</Text>
       {captcha.widget}
       <Button

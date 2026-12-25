@@ -85,17 +85,28 @@ export function eventSections(
     .filter((section) => section.events.length > 0);
 }
 
+const HOUR = 3_600_000;
+/** The door: from two hours before to two hours after, as in the server. */
+export function isDoorOpen(
+  { startsAt, endsAt }: Pick<SportEvent, 'startsAt' | 'endsAt'>,
+  now: Date,
+) {
+  const start = new Date(startsAt).getTime();
+  const end = endsAt ? new Date(endsAt).getTime() : start;
+  return now.getTime() >= start - 2 * HOUR && now.getTime() <= end + 2 * HOUR;
+}
+
 /** What the main button of the event does now. */
 export type EventStep = 'going' | 'register' | 'checkin' | 'confirmed' | 'done' | 'over';
 
-export function eventStep(event: EventView, now: Date): EventStep {
+export function eventStep(event: EventView, now: Date, isReal = false): EventStep {
   const startsAt = new Date(event.startsAt);
   if (event.checkedInAt) return 'done';
-  if (differenceInCalendarDays(startsAt, now) < 0) return 'over';
+  const isOpen = isReal ? isDoorOpen(event, now) : isSameDay(startsAt, now);
+  const isPast = isReal ? startsAt < now : differenceInCalendarDays(startsAt, now) < 0;
+  if (isPast && !isOpen) return 'over';
   if (!event.isGoing) return 'going';
-  // The door opens two hours before, which may still be the day before.
-  const minutes = (startsAt.getTime() - now.getTime()) / 60_000;
-  if (isSameDay(startsAt, now) || minutes <= 120) return 'checkin';
+  if (isOpen) return 'checkin';
   // Free events have no registration: saying "Eu vou" is enough.
   return openLot(event).price === 0 || event.registeredLotId ? 'confirmed' : 'register';
 }

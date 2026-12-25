@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Skeleton, Text, useSheet, useToast } from '@/components/ui';
 import { useNetwork, useSendMessage, useThreads, useThreadWith } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { share } from '@/lib/share';
 import { space } from '@/theme';
 import type { Message } from '@/types/models';
@@ -37,7 +38,7 @@ function ShareSheet({ attachment, text, path }: Shareable) {
   const { mutateAsync: threadWith } = useThreadWith();
   const { mutateAsync: send } = useSendMessage();
   const [status, setStatus] = useState<Record<string, 'sending' | 'sent' | undefined>>({});
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
 
   const shareLink = () =>
     share(text, path).then(({ copied }) => {
@@ -47,9 +48,11 @@ function ShareSheet({ attachment, text, path }: Shareable) {
   // Conversations first, then the rest of the network. Sending does not change the order.
   const [order, setOrder] = useState<Target[] | null>(null);
   if (!order && threads && network) {
-    const talking = new Set(threads.filter((c) => !c.communityId).map((c) => c.members[0].id));
+    // An account that was erased leaves the conversation with nobody to send to.
+    const open = threads.filter((c) => c.communityId || c.members.length > 0);
+    const talking = new Set(open.filter((c) => !c.communityId).map((c) => c.members[0].id));
     setOrder([
-      ...threads.map(({ id, title, communityId, members }) => ({
+      ...open.map(({ id, title, communityId, members }) => ({
         id: communityId ?? members[0].id,
         name: title,
         threadId: id,
@@ -63,9 +66,9 @@ function ShareSheet({ attachment, text, path }: Shareable) {
     try {
       await send({ threadId: threadId ?? (await threadWith(id)), text: '', attachment });
       setStatus((now) => ({ ...now, [id]: 'sent' }));
-    } catch {
+    } catch (error) {
       setStatus((now) => ({ ...now, [id]: undefined }));
-      failed();
+      failed(error);
     }
   };
 
