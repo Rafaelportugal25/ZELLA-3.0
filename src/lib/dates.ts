@@ -3,6 +3,7 @@ import {
   differenceInCalendarDays,
   differenceInHours,
   differenceInMinutes,
+  differenceInYears,
   format,
   isValid,
   parse,
@@ -89,3 +90,15 @@ export const formatMonthDay = (date: Date | string) => inPtBr(date, 'd MMM yyyy'
 
 /** "mar 2027" */
 export const formatMonth = (date: Date | string) => inPtBr(date, 'MMM yyyy').replace('.', '');
+
+/** Reads dd/mm/yyyy as a day of the past, as yyyy-mm-dd. Null when it does not exist. */
+export function parseBirthDate(text: string, now = new Date()): string | null {
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(text)) return null;
+  const date = parse(text, 'dd/MM/yyyy', at(now, 0));
+  if (!isValid(date) || date > now || date.getFullYear() <= 1900) return null;
+  return format(date, 'yyyy-MM-dd');
+}
+
+/** Whole years since yyyy-mm-dd. */
+export const ageOn = (birthDate: string, now = new Date()) =>
+  differenceInYears(now, parse(birthDate, 'yyyy-MM-dd', now));

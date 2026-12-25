@@ -10,7 +10,8 @@ async function signUp(page: Page, name = 'Nina Prado', email = 'nina@example.com
   await page.goto('/signup');
   await page.getByTestId('signup-name').fill(name);
   await page.getByTestId('signup-email').fill(email);
-  await page.getByTestId('signup-password').fill('segredo');
+  await page.getByTestId('birth-date').fill('10041996');
+  await page.getByTestId('signup-password').fill('segredo-8');
   await page.getByTestId('signup-terms').click();
   await page.getByTestId('signup-submit').click();
 }
@@ -127,7 +128,7 @@ test('forms explain what is wrong, in line', async ({ page }) => {
   for (const text of [
     'Escreva seu nome.',
     'Confira o e-mail.',
-    'pelo menos 6',
+    'pelo menos 8',
     'Aceite os termos',
   ]) {
     await expect(page.getByText(text)).toBeVisible();
@@ -140,9 +141,9 @@ test('forms explain what is wrong, in line', async ({ page }) => {
 
   await page.goto('/login');
   const password = page.getByTestId('login-password');
-  await password.fill('123');
   await page.getByTestId('login-submit').click();
-  await expect(page.getByText('pelo menos 6')).toBeVisible();
+  await expect(page.getByText('Escreva sua senha.')).toBeVisible();
+  await password.fill('123');
   await expect(password).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Mostrar senha' }).click();
   await expect(password).not.toHaveAttribute('type', 'password');

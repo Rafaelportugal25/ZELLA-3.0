@@ -6,6 +6,7 @@ import {
   buildElevation,
   eventSections,
   eventStep,
+  isDoorOpen,
   filterEvents,
   goingText,
   kmOf,
@@ -22,7 +23,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-const list = () => services.event.list({ city: 'rj' });
+const list = async () => (await services.event.list({ city: 'rj' })).items;
 
 beforeEach(async () => {
   Object.assign(network, { minMs: 0, maxMs: 0, failing: false });
@@ -89,8 +90,10 @@ it('the check-in gives points, and reaches the feed only when shared, once', asy
     (await services.feed.byAuthor('me')).filter((p) => p.type === 'checkin' && p.event?.id === id);
   expect(await step()).toBe('checkin');
   await expect(services.event.shareCheckIn(id)).rejects.toThrow('not_allowed');
-  const { communities } = await services.event.checkIn(id);
-  expect(communities).toBe((await services.community.list({ mine: true })).length);
+  expect(await services.event.checkIn(id)).toEqual({
+    status: 'done',
+    communities: (await services.community.list({ mine: true })).length,
+  });
   expect(await step()).toBe('done');
   expect(await mine()).toHaveLength(0);
   await services.event.shareCheckIn(id);
@@ -166,4 +169,13 @@ it('helpers: names, calendar and time', () => {
   expect(maskTime('0630')).toBe('06:30');
   expect(withTime(new Date(), '25:00')).toBeNull();
   expect(withTime(new Date(), '06:30')?.getHours()).toBe(6);
+});
+
+test('the door follows the clock of the server, also around midnight', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2027, 0, day, hour, minute);
+  const event = { startsAt: at(10, 0, 30).toISOString(), endsAt: at(10, 3).toISOString() };
+  expect(isDoorOpen(event, at(9, 22))).toBe(false);
+  expect(isDoorOpen(event, at(9, 23))).toBe(true);
+  expect(isDoorOpen(event, at(10, 4, 59))).toBe(true);
+  expect(isDoorOpen(event, at(10, 5, 1))).toBe(false);
 });

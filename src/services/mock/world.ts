@@ -170,6 +170,7 @@ export function world() {
     ),
     connectionsGoing: e.goingIds.filter((id) => connectionIds.includes(id)).map(user),
     organizer: community(e.communityId),
+    canManage: community(e.communityId).founderId === me.id,
   });
   const viewCommunity = (c: Community): CommunityView => {
     const { position, change, points, pointsPerMember } = found(
@@ -192,6 +193,7 @@ export function world() {
       points,
       pointsPerMember,
       people: c.memberIds.map(user),
+      pendingCount: 0,
     };
   };
   const challenges = [...social.newChallenges, ...seed.challenges];

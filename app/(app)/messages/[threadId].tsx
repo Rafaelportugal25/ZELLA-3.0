@@ -3,6 +3,9 @@ import { Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LoadMore } from '@/components/feature/LoadMore';
+import { RequestCard } from '@/components/feature/messages/RequestCard';
+import { SafetyButton } from '@/components/feature/safety/SafetyButton';
 import { LoadError } from '@/components/feature/LoadError';
 import { AttachSheet } from '@/components/feature/messages/AttachSheet';
 import { Messages } from '@/components/feature/messages/Bubbles';
@@ -18,11 +21,18 @@ import {
   useSheet,
   useToast,
 } from '@/components/ui';
-import { useMarkThreadRead, useMessages, useSendMessage, useThread } from '@/hooks/queries';
+import {
+  useMarkThreadRead,
+  useMessages,
+  useSendMessage,
+  useTellTyping,
+  useThread,
+} from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useFollowEnd } from '@/hooks/use-follow-end';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { isServiceError, type ThreadInfo } from '@/services';
 import { useTyping } from '@/store/typing';
 import { space } from '@/theme';
@@ -50,6 +60,8 @@ export default function ThreadScreen() {
   );
 
   const missing = isServiceError(thread.error, 'not_found');
+  /** Nobody is left when the other account was erased. */
+  const person = thread.data?.members[0];
 
   return (
     <Screen
@@ -58,11 +70,25 @@ export default function ThreadScreen() {
         title: thread.data ? undefined : t.title,
         center: thread.data ? <Who thread={thread.data} typing={typing} /> : undefined,
         onBack: goBack,
+        actions:
+          thread.data && !thread.data.communityId && person ? (
+            <SafetyButton target="profile" id={person.id} person={person} onBlocked={goBack} />
+          ) : undefined,
       }}
       scrollRef={scroller}
       onContentSizeChange={messages.data ? follow : undefined}
       contentStyle={messages.data ? styles.page : styles.loading}
-      footer={thread.data && messages.data ? <Composer threadId={threadId} /> : undefined}
+      footer={
+        !thread.data || !messages.data ? undefined : thread.data.isRequest ? (
+          <RequestCard thread={thread.data} onRefused={goBack} />
+        ) : !person ? (
+          <Text color="muted" align="center">
+            {t.readOnly}
+          </Text>
+        ) : (
+          <Composer threadId={threadId} />
+        )
+      }
     >
       {thread.data && messages.data ? (
         messages.data.length === 0 ? (
@@ -70,11 +96,14 @@ export default function ThreadScreen() {
             {t.start(thread.data.title.split(' ')[0])}
           </Text>
         ) : (
-          <Messages
-            messages={messages.data}
-            isGroup={thread.data.communityId !== undefined}
-            typing={typing}
-          />
+          <>
+            <LoadMore list={messages} label={t.earlier} />
+            <Messages
+              messages={messages.data}
+              isGroup={thread.data.communityId !== undefined}
+              typing={typing}
+            />
+          </>
         )
       ) : missing ? (
         <EmptyState
@@ -105,6 +134,7 @@ export default function ThreadScreen() {
 function Who({ thread, typing }: { thread: ThreadInfo; typing: User | undefined }) {
   const router = useAppRouter();
   const { communityId, members, title } = thread;
+  const person = members[0] as User | undefined;
   const names = members.map(({ name }) => name.split(' ')[0]).join(', ');
   const line = typing
     ? communityId
@@ -112,19 +142,19 @@ function Who({ thread, typing }: { thread: ThreadInfo; typing: User | undefined 
       : t.typing
     : communityId
       ? t.members(names)
-      : members[0].headline;
+      : person?.headline;
+  const href = communityId
+    ? (`/community/${communityId}` as const)
+    : person && (`/profile/${person.id}` as const);
   return (
     <PressableScale
-      onPress={() =>
-        communityId
-          ? router.push(`/community/${communityId}`)
-          : router.push(`/profile/${members[0].id}`)
-      }
-      accessibilityLabel={`${title}. ${line}`}
+      disabled={!href}
+      onPress={() => href && router.push(href)}
+      accessibilityLabel={[title, line].filter(Boolean).join('. ')}
       testID="thread-who"
       style={styles.who}
     >
-      <Avatar id={communityId ?? members[0].id} name={title} />
+      <Avatar id={communityId ?? person?.id ?? thread.id} name={title} />
       <View style={styles.flex}>
         <Text variant="headline" numberOfLines={1}>
           {title}
@@ -143,15 +173,16 @@ function Composer({ threadId }: { threadId: string }) {
   const { mutateAsync: send } = useSendMessage();
   const [text, setText] = useState('');
   const ready = text.trim().length > 0;
+  const tellTyping = useTellTyping();
 
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
   const sendText = () => {
     if (!ready) return;
     setText('');
-    send({ threadId, text }).catch(() => {
+    send({ threadId, text }).catch((error: unknown) => {
       // Nothing typed is lost.
       setText((now) => now || text);
-      failed();
+      failed(error);
     });
   };
   const attach = (attachment: NonNullable<Message['attachment']>) => {
@@ -167,7 +198,10 @@ function Composer({ threadId }: { threadId: string }) {
       />
       <SendField
         value={text}
-        onChangeText={setText}
+        onChangeText={(next) => {
+          setText(next);
+          if (next) tellTyping(threadId);
+        }}
         onSend={sendText}
         ready={ready}
         placeholder={t.placeholder}

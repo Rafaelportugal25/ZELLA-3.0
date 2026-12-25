@@ -1,6 +1,6 @@
 import { useToast } from '@/components/ui';
 import { useAppRouter } from '@/hooks/use-app-router';
-import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 
 /** Saves, goes back to the start and says what happened. A failure keeps the form as it is. */
 export function usePublish() {
@@ -10,8 +10,8 @@ export function usePublish() {
     let result: T;
     try {
       result = await save();
-    } catch {
-      showToast(copy.common.error, 'error');
+    } catch (error) {
+      showToast(errorText(error), 'error');
       return false;
     }
     router.dismissTo('/home');

@@ -29,12 +29,15 @@ import { useMe } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { ZONE_STARTS } from '@/lib/activity';
+import { useIsReal } from '@/hooks/use-auth';
+import { useTrackingState } from '@/hooks/use-tracking';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { formatDuration, formatNumber, paceIn, toUnits } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { heroSeed } from '@/lib/photos';
 import { liveStats, type LiveStats } from '@/lib/live';
+import { paceNow } from '@/lib/track';
 import { elapsedMs, live, useLive } from '@/store/live';
 import { fonts, gradients, space, ThemeScope, useTheme } from '@/theme';
 import { SportId } from '@/types/models';
@@ -78,7 +81,16 @@ function Live() {
   const now = useNow(running);
   const sport = session?.sport ?? picked ?? me?.sports[0] ?? 'run';
   const sec = session ? Math.floor(elapsedMs(session, now) / 1000) : 0;
-  const stats = session ? liveStats(sport, session.seed, sec) : null;
+  const isReal = useIsReal();
+  const tracking = useTrackingState();
+  const track = session?.track;
+  const stats: LiveStats | null = !session
+    ? null
+    : !isReal
+      ? liveStats(sport, session.seed, sec)
+      : track
+        ? { distanceKm: track.distanceKm, paceSec: paceNow(track, sec) }
+        : null;
 
   const leave = () => {
     goBack();
@@ -186,7 +198,7 @@ function Live() {
           )}
         </View>
         <Text variant="callout" color="muted" align="center">
-          {t.simulated}
+          {!isReal ? t.simulated : sports[sport].hasRoute ? t.gps[tracking] : t.timeOnly}
         </Text>
       </View>
     </Screen>
@@ -245,13 +257,16 @@ function Readings({
   const units = useUnits();
   const { metrics } = sports[sport];
   const isSwim = sport === 'swim';
-  const zone = Math.max(
-    0,
-    ZONE_STARTS.findLastIndex((start) => hr >= start * (220 - age)),
-  );
+  const zone =
+    hr === undefined
+      ? 0
+      : Math.max(
+          0,
+          ZONE_STARTS.findLastIndex((start) => hr >= start * (220 - age)),
+        );
   return (
     <View style={styles.readings}>
-      {distanceKm === undefined || !paceSec ? null : (
+      {distanceKm === undefined ? null : (
         <View style={styles.pair}>
           <MetricTile
             label={copy.metrics.distance}
@@ -264,33 +279,39 @@ function Readings({
           {metrics.includes('speed') ? (
             <MetricTile
               label={t.speed}
-              value={running ? formatNumber(3600 / paceIn(paceSec, units), 1) : '–'}
+              value={running && paceSec ? formatNumber(3600 / paceIn(paceSec, units), 1) : '–'}
               unit={`${units}/h`}
             />
           ) : (
             <MetricTile
               label={t.pace}
-              value={running ? formatDuration(isSwim ? paceSec / 10 : paceIn(paceSec, units)) : '–'}
+              value={
+                running && paceSec
+                  ? formatDuration(isSwim ? paceSec / 10 : paceIn(paceSec, units))
+                  : '–'
+              }
               unit={isSwim ? '/100 m' : `/${units}`}
             />
           )}
         </View>
       )}
-      <Card style={styles.heart}>
-        <Pulse hr={hr} running={running} />
-        <View style={styles.flex}>
-          <Text variant="callout" color="muted">
-            {t.hr}
+      {hr === undefined ? null : (
+        <Card style={styles.heart}>
+          <Pulse hr={hr} running={running} />
+          <View style={styles.flex}>
+            <Text variant="callout" color="muted">
+              {t.hr}
+            </Text>
+            <Text variant="callout">{t.zone(zone + 1, copy.activity.zoneNames[zone])}</Text>
+          </View>
+          <Text variant="metric" testID="live-hr">
+            {hr}{' '}
+            <Text variant="callout" color="muted">
+              bpm
+            </Text>
           </Text>
-          <Text variant="callout">{t.zone(zone + 1, copy.activity.zoneNames[zone])}</Text>
-        </View>
-        <Text variant="metric" testID="live-hr">
-          {hr}{' '}
-          <Text variant="callout" color="muted">
-            bpm
-          </Text>
-        </Text>
-      </Card>
+        </Card>
+      )}
     </View>
   );
 }

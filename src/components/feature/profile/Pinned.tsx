@@ -7,6 +7,7 @@ import { medals } from '@/data/medals';
 import { useUpdateProfile, useUserPosts } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { MAX_PINNED } from '@/lib/profile';
 import type { PostView, UserView } from '@/services';
 import { radius, space, ThemeScope, useTheme } from '@/theme';
@@ -149,7 +150,7 @@ function Choose({ user, posts, current }: ChooseProps) {
         onPress={() =>
           void update({ pinned: chosen }).then(
             () => closeSheet(() => showToast(t.pinnedSaved)),
-            () => showToast(copy.common.error, 'error'),
+            (error: unknown) => showToast(errorText(error), 'error'),
           )
         }
       />

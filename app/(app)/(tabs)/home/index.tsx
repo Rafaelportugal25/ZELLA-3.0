@@ -33,6 +33,7 @@ import {
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useDuePaywall } from '@/hooks/use-paywall';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { space } from '@/theme';
 
 const t = copy.home;
@@ -72,8 +73,8 @@ export default function Home() {
     try {
       await refresh();
       showToast(t.refreshed);
-    } catch {
-      showToast(copy.common.error, 'error');
+    } catch (error) {
+      showToast(errorText(error), 'error');
     }
     setRefreshing(false);
   };

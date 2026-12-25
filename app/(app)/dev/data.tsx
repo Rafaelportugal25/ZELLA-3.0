@@ -70,7 +70,7 @@ function DemoDataScreen() {
           variant="secondary"
           label={t.checkin}
           testID="data-checkin"
-          onPress={() => checkIn(DEMO_IDS.todayEvent)}
+          onPress={() => checkIn({ id: DEMO_IDS.todayEvent })}
         />
         <Button
           size="sm"
@@ -86,14 +86,16 @@ function DemoDataScreen() {
           testID="data-workout"
           onPress={() =>
             createActivity({
-              sport: 'run',
-              title: 'Corrida',
-              startedAt: new Date().toISOString(),
-              durationSec: 3600,
-              distanceKm: 11,
-              neighborhood: 'Barra da Tijuca',
-              source: 'manual',
-              visibility: 'public',
+              input: {
+                sport: 'run',
+                title: 'Corrida',
+                startedAt: new Date().toISOString(),
+                durationSec: 3600,
+                distanceKm: 11,
+                neighborhood: 'Barra da Tijuca',
+                source: 'manual',
+                visibility: 'public',
+              },
             })
           }
         />

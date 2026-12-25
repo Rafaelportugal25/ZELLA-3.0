@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { EventRow, FeaturedEvent } from '@/components/feature/event/EventCards';
 import { FilterSheet } from '@/components/feature/event/FilterSheet';
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LoadError } from '@/components/feature/LoadError';
 import {
   Button,
@@ -109,7 +110,10 @@ export default function EventsScreen() {
         />
       </View>
       {all ? (
-        <Explore key={city} events={all} filters={filters} onChange={setFilters} />
+        <>
+          <Explore key={city} events={all} filters={filters} onChange={setFilters} />
+          <LoadMore list={events} />
+        </>
       ) : events.isError || me.isError ? (
         <LoadError
           onRetry={() => {
@@ -138,6 +142,7 @@ function Explore({
   filters: EventFilters;
   onChange: (filters: EventFilters) => void;
 }) {
+  const router = useAppRouter();
   const { width } = useFrameSize();
   const now = new Date();
   const today = startOfDay(now);
@@ -194,7 +199,13 @@ function Explore({
           contentStyle={styles.chips}
         />
       </View>
-      {shown.length === 0 ? (
+      {events.length === 0 ? (
+        <EmptyState
+          title={t.empty.title}
+          text={t.empty.text}
+          cta={{ label: t.empty.cta, onPress: () => router.push('/communities') }}
+        />
+      ) : shown.length === 0 ? (
         <EmptyState {...t.none} cta={{ label: t.clear, onPress: () => onChange(NO_FILTERS) }} />
       ) : (
         sections.map((section) => (

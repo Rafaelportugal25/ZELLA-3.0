@@ -1,4 +1,4 @@
-import { Heart, X } from 'lucide-react-native';
+import { Ellipsis, Heart, Trash2, X } from 'lucide-react-native';
 import { useState, type Ref } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
@@ -11,15 +11,18 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { useAddComment, useComments, useLikeComment } from '@/hooks/queries';
+import { useAddComment, useComments, useDeleteComment, useLikeComment } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import { formatNumber } from '@/lib/format';
 import type { CommentView } from '@/services';
 import { layout, radius, space, useTheme } from '@/theme';
 
 import { LoadError } from '../LoadError';
+import { LoadMore } from '../LoadMore';
+import { useSafetyMenu } from '../safety/use-safety';
 
 const t = copy.comments;
 
@@ -64,6 +67,7 @@ export function Comments({
             ))}
         </View>
       ))}
+      <LoadMore list={comments} />
     </View>
   );
 }
@@ -73,7 +77,31 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
   const { colors } = useTheme();
   const { showToast } = useToast();
   const { mutate: like } = useLikeComment();
-  const { author, isLiked, likes } = comment;
+  const { author, isLiked, isMine, likes } = comment;
+  const openMenu = useSafetyMenu();
+  const { mutateAsync: remove } = useDeleteComment();
+  const openOptions = () =>
+    openMenu({
+      target: 'comment',
+      id: comment.id,
+      person: author,
+      isOthers: !isMine,
+      rows: isMine
+        ? [
+            {
+              id: 'remove',
+              icon: Trash2,
+              title: t.remove,
+              text: t.removeText,
+              onPress: () =>
+                void remove(comment.id).then(
+                  () => showToast(t.removed),
+                  (error) => showToast(errorText(error), 'error'),
+                ),
+            },
+          ]
+        : [],
+    });
   return (
     <View style={styles.comment} testID={`comment-row-${comment.id}`}>
       <PressableScale
@@ -93,22 +121,33 @@ function Comment({ comment, onReply }: { comment: CommentView; onReply: () => vo
           </Text>
         </View>
         <Text>{comment.text}</Text>
-        <PressableScale
-          onPress={onReply}
-          testID={`reply-${comment.id}`}
-          hitSlop={{ top: 5, bottom: 5, right: 12 }}
-          style={styles.replyButton}
-        >
-          <Text variant="callout" color="muted">
-            {t.reply}
-          </Text>
-        </PressableScale>
+        <View style={styles.under}>
+          <PressableScale
+            onPress={onReply}
+            testID={`reply-${comment.id}`}
+            hitSlop={{ top: 5, bottom: 5, right: 12 }}
+            style={styles.replyButton}
+          >
+            <Text variant="callout" color="muted">
+              {t.reply}
+            </Text>
+          </PressableScale>
+          <PressableScale
+            onPress={openOptions}
+            accessibilityLabel={t.options(author.name)}
+            testID={`options-${comment.id}`}
+            hitSlop={{ top: 5, bottom: 5, left: 8, right: 8 }}
+            style={styles.replyButton}
+          >
+            <Ellipsis size={18} color={colors.muted} strokeWidth={1.75} />
+          </PressableScale>
+        </View>
       </View>
       <PressableScale
         onPress={() =>
           like(
             { id: comment.id, on: !isLiked },
-            { onError: () => showToast(copy.common.error, 'error') },
+            { onError: (error: unknown) => showToast(errorText(error), 'error') },
           )
         }
         testID={`like-${comment.id}`}
@@ -155,7 +194,7 @@ export function CommentInput({ postId, replyTo, onReplyEnd, onSent, inputRef }: 
           onReplyEnd();
           onSent();
         },
-        onError: () => showToast(copy.common.error, 'error'),
+        onError: (error: unknown) => showToast(errorText(error), 'error'),
       },
     );
   };
@@ -193,6 +232,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 2 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
   name: { fontSize: 14, lineHeight: 20 },
+  under: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   replyButton: { alignSelf: 'flex-start', paddingVertical: space.sm },
   like: {
     width: layout.minTouch,

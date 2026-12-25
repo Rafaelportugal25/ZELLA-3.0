@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
@@ -110,13 +112,17 @@ test('a part kept for connections opens after connecting', async ({ page }) => {
   await expect(page.getByTestId('profile-records')).toBeVisible();
 });
 
-test('the card is saved and shared, as a simulation', async ({ page }) => {
+test('the card becomes a real picture', async ({ page }) => {
   await page.goto('/profile/card');
   await expect(page.getByTestId('athlete-card')).toContainText('Prata');
+  const saving = page.waitForEvent('download');
   await page.getByTestId('card-save').click();
-  await expect(page.getByText('Imagem salva (simulação)')).toBeVisible();
-  await page.getByTestId('card-share').click();
-  await expect(page.getByText('Cartão pronto para compartilhar')).toBeVisible();
+  const file = await saving;
+  expect(file.suggestedFilename()).toBe('zella-cartao.png');
+  const bytes = readFileSync(await file.path());
+  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+  expect(bytes.length).toBeGreaterThan(50_000);
+  await expect(page.getByText('Imagem salva')).toBeVisible();
 });
 
 test('insights change with the period and open from the Pulse', async ({ page }) => {
@@ -131,8 +137,9 @@ test('insights change with the period and open from the Pulse', async ({ page })
   await expect(page.getByTestId('insight-chart').getByTestId(/^bar-/)).toHaveCount(12);
   await page.getByTestId('bar-3').click();
   await expect(page.getByTestId('bar-3')).toHaveAttribute('aria-pressed', 'true');
+  const saving = page.waitForEvent('download');
   await page.getByTestId('year-share').click();
-  await expect(page.getByText('Retrospectiva pronta')).toBeVisible();
+  expect((await saving).suggestedFilename()).toBe('zella-meu-ano.png');
 });
 
 test('XP is grouped by month', async ({ page }) => {

@@ -8,28 +8,35 @@ import { useSession } from '@/store/session';
 import { useSocial } from '@/store/social';
 import type { User } from '@/types/models';
 
+import { ageOn } from '@/lib/dates';
+
 import { newId, now } from './ids';
 import { read, ServiceError, write } from './network';
 import { world } from './world';
 
 export const signInAsDemo = () => {
   // What a person did in their own account must not show up in the demo.
-  if (useSession.getState().account) {
-    useSocial.reset();
-    usePlanStore.reset();
-    useOnboarding.reset();
-    useLive.reset();
-    useSession.reset();
+  if (useSession.getState().account || useSession.getState().isReal) {
+    eraseAccount();
   }
   useSession.setState({ userId: DEMO_IDS.gabriel, onboarded: true });
   return { isDemo: true, onboarded: true };
 };
 
+const noServer = () => Promise.reject(new ServiceError('not_allowed'));
+
+function eraseAccount() {
+  useSocial.reset();
+  usePlanStore.reset();
+  useOnboarding.reset();
+  useLive.reset();
+  useSession.reset();
+}
+
 /**
  * Accounts that live on the device. `onSignOut` stops what is still under way.
  * The person in the app comes from `user.me()`, which reads the same session.
  */
-// PENDENTE(backend): Autenticação: trocar por Supabase Auth (src/services/supabase/README.md).
 export const createAuth = ({ onSignOut }: { onSignOut: () => void }): AuthService => ({
   signInAsDemo: () => write(() => void signInAsDemo()),
   // There is no backend to check the password, and it is never stored.
@@ -42,13 +49,13 @@ export const createAuth = ({ onSignOut }: { onSignOut: () => void }): AuthServic
       return { isDemo: false, onboarded };
     }),
   signInWithProvider: () => read(signInAsDemo),
-  signUp: ({ name, email }) =>
+  signUp: ({ name, email, birthDate }) =>
     read(() => {
       const id = newId('u');
       const account: User = {
         id,
         name,
-        age: 30,
+        age: ageOn(birthDate),
         headline: '',
         bio: '',
         city: 'rj',
@@ -80,6 +87,25 @@ export const createAuth = ({ onSignOut }: { onSignOut: () => void }): AuthServic
         accountEmail: email,
         profile: {},
       });
+      return { next: 'onboarding' as const };
+    }),
+  // Without a server there is no e-mail to send and no password to change.
+  resendConfirmation: noServer,
+  requestPasswordReset: noServer,
+  changePassword: noServer,
+  openLink: noServer,
+  setBirthDate: noServer,
+  observe: () => () => undefined,
+  exportData: () =>
+    read(() => {
+      const { account, accountEmail, profile } = useSession.getState();
+      const { recentSearches: _searches, ...social } = useSocial.getState();
+      return JSON.stringify({ email: accountEmail, account, profile, social }, null, 2);
+    }),
+  deleteAccount: () =>
+    write(() => {
+      onSignOut();
+      eraseAccount();
     }),
   signOut: () =>
     write(() => {

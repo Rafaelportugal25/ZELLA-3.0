@@ -37,3 +37,29 @@ FEITO. Evidência: `npm run db:test` (719 testes), assessores do Supabase sem av
 - Quem não é conexão manda até 3 mensagens, que ficam como pedido até a resposta.
 - Quem criou uma comunidade e excluiu a conta: ela passa para um moderador ou para o membro mais antigo. Vazia, é apagada.
 - O recorde digitado e o do treino ficam em linhas separadas, e aparece o melhor.
+
+### No projeto remoto
+
+As 8 migrações da fase 1 foram aplicadas no projeto novo, a partir dos arquivos do commit e com conferência do conteúdo. São 54 tabelas em `public` e 2 rotinas agendadas. Assessor de segurança: só avisos de informação, "RLS ligada sem política", em 7 tabelas internas de `app` e `health`. É de propósito: esses schemas não são expostos e ninguém lê essas tabelas direto.
+
+## Fases 2 a 5. Contas, fotos, social e tempo real
+
+FEITO, contra o Supabase local. Evidência: `npm run e2e:real`, que abre o app com contas reais e roda na CI.
+
+As quatro fases saíram num PR só. As telas dependem umas das outras (a foto do post precisa da conta, o aviso precisa do tempo real) e separar deixaria botões mortos no meio do caminho.
+
+- **Conta:** cadastro com confirmação por e-mail (o link abre em outro aparelho e vale uma vez), recuperar e trocar senha, sair de todos os aparelhos, 18 anos com bloqueio de nova tentativa, exportar os dados e excluir a conta.
+- **Demonstração e conta real:** as mesmas telas; a sessão escolhe o serviço. Trocar de conta limpa o cache, as fotos e a cópia do aparelho.
+- **Fotos:** redimensionadas, sem localização nem dados da câmera, com progresso e nova tentativa. Posts e stories ficam em área privada, abertos por link de 1 hora; o teste confirma que sem o link o arquivo não abre.
+- **Imagem de verdade** para o cartão do atleta e "Seu ano no ZELLA".
+- **Social:** conexão, feed por páginas, kudos, comentários, stories, comunidades com pedidos de entrada e moderadores, eventos, desafios, posts salvos, preferências que acompanham a conta.
+- **Tempo real:** mensagem, "digitando", lida, reações e pedidos, num canal privado por pessoa. Quem escreve sem ser conexão cai em pedido, que se aceita ou recusa.
+- **Check-in:** QR e código que mudam sozinhos na tela de quem organiza. Código errado não entra.
+- **Denunciar e bloquear** no perfil, post, treino, comentário, story, mensagem, comunidade e evento.
+- **Sem internet:** abre com o último conteúdo e avisa. Mensagens, saúde e códigos nunca ficam nessa cópia. O que foi apagado ou fechado some assim que o servidor responde.
+- **Textos:** `tests/unit/copy-real.test.ts` lista, um por um, os textos que só a demonstração pode dizer.
+
+### Ainda não testado aqui
+
+- GPS, câmera do QR e salvar na galeria em celular de verdade: precisam do app instalado (Marco C).
+- Eventos criados no app não têm coordenada, então o check-in deles confere só o código.

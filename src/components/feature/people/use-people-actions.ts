@@ -2,6 +2,7 @@ import { useToast } from '@/components/ui';
 import { useAnswerRequest, useConnect, useFollow, useThreadWith } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import type { UserView } from '@/services';
 
@@ -15,7 +16,7 @@ export function usePeopleActions() {
   const { mutateAsync: answer } = useAnswerRequest();
   const { mutateAsync: follow } = useFollow();
   const { mutateAsync: threadWith } = useThreadWith();
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
   return {
     toggleConnect: ({ id, connection }: UserView) => {
       const on = connection !== 'sent';

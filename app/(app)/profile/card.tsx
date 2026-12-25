@@ -13,15 +13,15 @@ import {
   QrCode,
   Screen,
   Text,
-  useToast,
   Wordmark,
 } from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useGoBack } from '@/hooks/use-go-back';
+import { usePicture } from '@/hooks/use-picture';
+import { appUrl } from '@/lib/app-url';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
 import { coverSeed } from '@/lib/photos';
-import { haptic } from '@/lib/haptics';
 import { bestRecord, recordValue } from '@/lib/profile';
 import type { UserView } from '@/services';
 import { fonts, radius, space, ThemeScope, useTheme } from '@/theme';
@@ -38,12 +38,7 @@ export default function AthleteCardScreen() {
 
 function CardScreen({ me }: { me: UserView }) {
   const goBack = useGoBack('/profile/me');
-  const { showToast } = useToast();
-  // There is no file yet: the picture comes with the real sharing (APP.md, 8.13).
-  const finish = (message: string) => {
-    haptic.success();
-    showToast(message);
-  };
+  const { ref, busy, share, save } = usePicture('zella-cartao');
   return (
     <Screen
       name="profile-card"
@@ -58,7 +53,8 @@ function CardScreen({ me }: { me: UserView }) {
             icon={Share2}
             label={t.share}
             testID="card-share"
-            onPress={() => finish(t.shared)}
+            disabled={busy}
+            onPress={share}
           />
           <Button
             full
@@ -66,13 +62,16 @@ function CardScreen({ me }: { me: UserView }) {
             icon={Download}
             label={t.save}
             testID="card-save"
-            onPress={() => finish(t.saved)}
+            disabled={busy}
+            onPress={save}
           />
         </View>
       }
     >
       <ThemeScope scheme="dark">
-        <AthleteCard me={me} />
+        <View ref={ref} collapsable={false}>
+          <AthleteCard me={me} />
+        </View>
       </ThemeScope>
     </Screen>
   );
@@ -131,7 +130,7 @@ function AthleteCard({ me }: { me: UserView }) {
           ) : null}
           <Text variant="callout">{t.scan}</Text>
         </View>
-        <QrCode seed={me.id} size={92} accessibilityLabel={t.qr} />
+        <QrCode data={appUrl(`/profile/${me.id}`)} size={92} accessibilityLabel={t.qr} />
       </View>
     </View>
   );

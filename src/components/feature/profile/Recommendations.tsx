@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { useMe, useRecommend, useUser } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import type { UserView } from '@/services';
 import { radius, space } from '@/theme';
@@ -90,7 +91,7 @@ function Write({ userId, current }: { userId: string; current: string }) {
   const send = (value: string, message: string) =>
     recommend({ userId, text: value }).then(
       () => closeSheet(() => showToast(message)),
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   return (
     <View style={styles.sheet}>

@@ -6,6 +6,7 @@ import {
   ClipboardList,
   MessageCircle,
   Settings,
+  ShieldAlert,
   Trophy,
   UserRoundPlus,
   UsersRound,
@@ -15,6 +16,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LoadError } from '@/components/feature/LoadError';
 import {
   Avatar,
@@ -36,6 +38,7 @@ import {
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { timeAgo } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import type { NotificationView } from '@/services';
@@ -50,6 +53,7 @@ const icons: Record<NotificationView['kind'], LucideIcon> = {
   event: CalendarDays,
   community: UsersRound,
   plan: ClipboardList,
+  moderation: ShieldAlert,
   record: Trophy,
 };
 
@@ -82,7 +86,7 @@ export default function NotificationsScreen() {
                 onPress={() =>
                   markAllRead(undefined, {
                     onSuccess: () => showToast(t.allRead),
-                    onError: () => showToast(copy.common.error, 'error'),
+                    onError: (error: unknown) => showToast(errorText(error), 'error'),
                   })
                 }
               />
@@ -118,7 +122,7 @@ export default function NotificationsScreen() {
                 ))}
               </View>
             );
-          })
+          }).concat(<LoadMore key="more" list={notifications} />)
         )
       ) : notifications.isError ? (
         <LoadError onRetry={() => notifications.refetch()} />
@@ -216,7 +220,7 @@ function Answer({
         markRead(id);
         showToast(accept ? copy.people.accepted : copy.people.declined);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
   return (

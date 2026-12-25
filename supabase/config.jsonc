@@ -191,7 +191,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:4173/auth/callback?flow=*", "http://localhost:8081/auth/callback?flow=*", "zella://auth/callback?flow=*"],
+    "additional_redirect_urls": ["http://localhost:4173/auth/callback?flow=*", "http://localhost:4174/auth/callback?flow=*", "http://localhost:8081/auth/callback?flow=*", "zella://auth/callback?flow=*"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -264,7 +264,7 @@
       "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
@@ -464,6 +464,12 @@
       // Allow dynamic client registration
       "allow_dynamic_registration": false
     }
+  },
+
+  // Each one checks by itself who is calling.
+  "functions": {
+    "delete-account": { "verify_jwt": false },
+    "clean-files": { "verify_jwt": false }
   },
 
   "edge_runtime": {

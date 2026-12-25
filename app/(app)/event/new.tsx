@@ -11,7 +11,10 @@ import { cities } from '@/data/places';
 import { useCommunities, useCreateEvent } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
+import { PAYMENTS_ENABLED } from '@/config/backend';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { maskDate } from '@/lib/dates';
 import { emptyEvent, readEvent, type EventForm } from '@/lib/event-form';
 import { maskTime } from '@/lib/events';
@@ -73,6 +76,7 @@ function Form({ me, founded }: { me: UserView; founded: Community[] }) {
   const { errors: found, event } = readEvent(form);
   const errors = tried ? found : {};
   const { community } = form;
+  const isReal = useIsReal();
 
   const submit = () => {
     if (!event) {
@@ -86,7 +90,7 @@ function Form({ me, founded }: { me: UserView; founded: Community[] }) {
         router.replace(`/event/${id}`);
         showToast(t.published);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
 
@@ -210,18 +214,20 @@ function Form({ me, founded }: { me: UserView; founded: Community[] }) {
           />
         </View>
       </View>
-      <Field label={t.price} note={t.priceNote}>
-        <TextField
-          hideLabel
-          label={t.price}
-          placeholder="0"
-          suffix="R$"
-          value={form.price}
-          inputMode="numeric"
-          testID="event-price-input"
-          onChangeText={(text) => change({ price: text.replace(/\D/g, '').slice(0, 4) })}
-        />
-      </Field>
+      {isReal && !PAYMENTS_ENABLED ? null : (
+        <Field label={t.price} note={t.priceNote}>
+          <TextField
+            hideLabel
+            label={t.price}
+            placeholder="0"
+            suffix="R$"
+            value={form.price}
+            inputMode="numeric"
+            testID="event-price-input"
+            onChangeText={(text) => change({ price: text.replace(/\D/g, '').slice(0, 4) })}
+          />
+        </Field>
+      )}
       <Field label={t.level}>
         <ChipGroup
           options={levels}

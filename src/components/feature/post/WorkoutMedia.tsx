@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
-import { ActivityMap, Photo, Text } from '@/components/ui';
+import { ActivityMap, Photo, RouteMap, Text } from '@/components/ui';
 import { sports } from '@/data/sports';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { createRandom } from '@/lib/random';
 import { gradients, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
@@ -18,10 +19,21 @@ function partsOf({ stations, sets, matches }: Activity): { count: number; label:
   return null;
 }
 
-/** Map for sports with a route; for the others, one bar per station or set. Fills its parent. */
-export function WorkoutMedia({ activity, tall = false }: { activity: Activity; tall?: boolean }) {
+/** The route, or one bar per station or set over a photo. Fills its parent. */
+export function WorkoutMedia({
+  activity,
+  tall = false,
+}: {
+  activity: Activity & { route?: number[][] };
+  tall?: boolean;
+}) {
   const sport = sports[activity.sport];
-  if (sport.hasRoute) {
+  const isReal = useIsReal();
+  if (activity.route && activity.route.length > 1) {
+    return <RouteMap route={activity.route} accessibilityLabel={t.map} />;
+  }
+  // Without a route of its own, a real workout shows a photo of the sport and not a made up map.
+  if (sport.hasRoute && !isReal) {
     return (
       <ActivityMap
         activityId={activity.id}

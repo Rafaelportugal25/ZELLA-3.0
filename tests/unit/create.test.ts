@@ -147,13 +147,13 @@ describe('posts and stories', () => {
       images: ['photo:run-02'],
       text: 'Bora',
     });
-    expect((await services.feed.list('forYou', 0)).items[0]).toMatchObject({
+    expect((await services.feed.list('forYou')).items[0]).toMatchObject({
       id: photo.id,
       isMine: true,
       images: ['photo:run-02'],
     });
     await services.feed.publish({ type: 'achievement', sport: 'hyrox', title: 'Primeira prova' });
-    expect((await services.feed.list('following', 0)).items[0]).toMatchObject({
+    expect((await services.feed.list('following')).items[0]).toMatchObject({
       type: 'achievement',
       title: 'Primeira prova',
       kudosCount: 0,

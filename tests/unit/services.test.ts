@@ -44,7 +44,7 @@ it('starts with the demo contract', async () => {
 
 it('pages the whole feed without repeating posts', async () => {
   const ids: string[] = [];
-  let cursor: number | null = 0;
+  let cursor: string | null | undefined;
   while (cursor !== null) {
     const page = await services.feed.list('forYou', cursor);
     ids.push(...page.items.map((p) => p.id));
@@ -65,7 +65,7 @@ it('kudos and comments change the post and can be undone', async () => {
     kudosCount: before.kudosCount + 1,
     commentCount: before.commentCount + 1,
   });
-  expect((await services.feed.comments(before.id)).at(-1)!.text).toBe('Valeu!');
+  expect((await services.feed.comments(before.id)).items.at(-1)!.text).toBe('Valeu!');
   await services.feed.setKudos(before.id, false);
   expect((await services.feed.byId(before.id)).kudosCount).toBe(before.kudosCount);
 });
@@ -73,7 +73,7 @@ it('kudos and comments change the post and can be undone', async () => {
 it('a published workout reaches feed, profile, streak, XP, ranking and challenge', async () => {
   const [me, before] = [await services.user.me(), await club()];
   const { post } = await services.activity.create(run());
-  expect((await services.feed.list('forYou', 0)).items[0].id).toBe(post!.id);
+  expect((await services.feed.list('forYou')).items[0].id).toBe(post!.id);
   const after = await services.user.me();
   expect(after.stats.workouts).toBe(me.stats.workouts + 1);
   expect(after.stats.km).toBe(me.stats.km + 11);
@@ -120,7 +120,7 @@ it('accepting and declining requests', async () => {
     isFollowing: true,
   });
   expect(await services.connection.requests()).toEqual([]);
-  const [someone] = await services.connection.suggestions();
+  const [someone] = (await services.connection.suggestions()).items;
   await services.connection.request(someone.id);
   expect((await services.user.byId(someone.id)).connection).toBe('sent');
 });
@@ -274,6 +274,7 @@ it('plan: a new account trains its own sports and has no missed days', async () 
     name: 'Ana Lima',
     email: 'ana@exemplo.com',
     password: 'segredo123',
+    birthDate: '1996-04-10',
   });
   await services.user.update({ sports: ['swim'], level: 'beginner', times: ['early'] });
   const week = await services.plan.week();
@@ -301,7 +302,12 @@ it('search ignores accents and case', async () => {
 
 it('a new account starts empty and inherits nothing from the demo', async () => {
   await services.feed.setKudos(DEMO_IDS.post, true);
-  await services.auth.signUp({ name: 'Nina Prado', email: 'nina@example.com', password: '123456' });
+  await services.auth.signUp({
+    name: 'Nina Prado',
+    email: 'nina@example.com',
+    password: '12345678',
+    birthDate: '1996-04-10',
+  });
   expect(await services.user.me()).toMatchObject({
     name: 'Nina Prado',
     connectionsCount: 0,
@@ -330,14 +336,19 @@ it('actions are written to disk and a reset clears everything', async () => {
 
 it('reports a network failure instead of returning nothing', async () => {
   network.failing = true;
-  await expect(services.feed.list('forYou', 0)).rejects.toThrow('network');
+  await expect(services.feed.list('forYou')).rejects.toThrow('network');
   await expect(services.user.byId('nobody')).rejects.toThrow('network');
   network.failing = false;
   await expect(services.user.byId('nobody')).rejects.toThrow('not_found');
 });
 
 it('signing out keeps the account, and only its e-mail opens it again', async () => {
-  await services.auth.signUp({ name: 'Nina Prado', email: 'nina@example.com', password: '123456' });
+  await services.auth.signUp({
+    name: 'Nina Prado',
+    email: 'nina@example.com',
+    password: '12345678',
+    birthDate: '1996-04-10',
+  });
   await services.user.update({ sports: ['swim'], neighborhood: 'Ipanema' });
   await services.auth.completeOnboarding();
   await services.auth.signOut();
@@ -378,13 +389,13 @@ it('search finds by sport, leaves muted people out and keeps a short history', a
 });
 
 it('notifications: reading one, a request that was answered, then all of them', async () => {
-  const unread = async () => (await services.notification.list()).filter((n) => !n.read);
+  const unread = async () => (await services.notification.list()).items.filter((n) => !n.read);
   const [first] = await unread();
   expect(first.actor?.connection).toBe('received');
   await services.connection.answer(first.actor!.id, true);
   await services.notification.markRead(first.id);
   expect(await unread()).toHaveLength(4);
-  expect((await services.notification.list())[0].actor?.connection).toBe('connected');
+  expect((await services.notification.list()).items[0].actor?.connection).toBe('connected');
   await services.notification.markAllRead();
   expect(await unread()).toEqual([]);
 });

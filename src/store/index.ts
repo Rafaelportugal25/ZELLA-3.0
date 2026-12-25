@@ -1,3 +1,4 @@
+import { useAgeGate } from './age-gate';
 import { useLive } from './live';
 import { useOnboarding } from './onboarding';
 import { usePlanStore } from './plan';
@@ -13,4 +14,5 @@ export const persistedStores = [
   usePlanStore,
   useOnboarding,
   useLive,
+  useAgeGate,
 ];

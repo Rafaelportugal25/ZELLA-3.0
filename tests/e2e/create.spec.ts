@@ -44,9 +44,10 @@ test('a workout reaches the feed, the profile, the streak and the community poin
   await page.getByTestId('photo-2').click();
   await page.getByTestId('publish').click();
 
-  await expect(page.getByTestId('toast')).toHaveText(
-    'Treino publicado · +1,5 h para suas comunidades · +40 XP',
-  );
+  // The notice about the empty field may still be leaving.
+  await expect(
+    page.getByTestId('toast').getByText('Treino publicado · +1,5 h para suas comunidades · +40 XP'),
+  ).toBeVisible();
   await expect(page.getByTestId('screen-home')).toBeVisible();
   await expect(firstPost(page)).toContainText('Longão da fase 5');
   await expect(firstPost(page)).toContainText('15');

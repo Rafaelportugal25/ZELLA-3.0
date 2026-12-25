@@ -14,7 +14,14 @@ import {
 } from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useAppRouter } from '@/hooks/use-app-router';
-import { buildHeartRate, buildSplits, heartRateZones, type Split } from '@/lib/activity';
+import { useIsReal } from '@/hooks/use-auth';
+import {
+  buildHeartRate,
+  buildSplits,
+  heartRateZones,
+  measuredSplits,
+  type Split,
+} from '@/lib/activity';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { timeAgo } from '@/lib/dates';
@@ -68,10 +75,14 @@ export function Metrics({ activity }: { activity: Activity }) {
 }
 
 /** Splits only make sense where the pace per kilometre does. */
-export function Pace({ activity }: { activity: Activity }) {
+export function Pace({ activity }: { activity: ActivityView }) {
   const units = useUnits();
+  const isReal = useIsReal();
   if (!sports[activity.sport].metrics.includes('pace')) return null;
-  const splits = buildSplits(activity, units);
+  // A real workout only has the splits that were measured.
+  const splits = isReal
+    ? measuredSplits(activity, activity.route ?? [], units)
+    : buildSplits(activity, units);
   if (splits.length < 2) return null;
   // The last stretch may be too short to compare on the chart.
   const paces = splits.filter((s) => s.length >= 0.5).map((s) => s.durationSec / s.length);
@@ -134,9 +145,11 @@ function Splits({ splits }: { splits: Split[] }) {
 
 export function HeartRate({ activity }: { activity: ActivityView }) {
   const { colors } = useTheme();
-  const series = buildHeartRate(activity);
+  // The curve is of the demo: the server only knows the average and the peak.
+  const isReal = useIsReal();
+  const series = isReal ? [] : buildHeartRate(activity);
   if (series.length === 0) return null;
-  const zones = heartRateZones(series, activity.durationSec, activity.author.age);
+  const zones = heartRateZones(series, activity.durationSec, activity.author.age ?? 30);
   const longest = Math.max(...zones);
   const [low, high] = [Math.min(...series), Math.max(...series)].map((v) => formatNumber(v));
   return (

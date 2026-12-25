@@ -1,6 +1,17 @@
+import { LoadMore } from '@/components/feature/LoadMore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
-import { CalendarPlus, Lock, MessageCircle, Pencil, Share2, Trophy } from 'lucide-react-native';
+import {
+  CalendarPlus,
+  Ellipsis,
+  Lock,
+  MessageCircle,
+  Pencil,
+  Share2,
+  ShieldMinus,
+  ShieldPlus,
+  Trophy,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +22,9 @@ import { HowButton } from '@/components/feature/community/Ranking';
 import { EventRow, PhotoTag } from '@/components/feature/event/EventCards';
 import { Bullets, Section } from '@/components/feature/event/EventDetails';
 import { EventPhoto } from '@/components/feature/event/EventPhoto';
+import { PendingMembers } from '@/components/feature/community/Pending';
+import { SafetyButton } from '@/components/feature/safety/SafetyButton';
+import { useSafetyMenu } from '@/components/feature/safety/use-safety';
 import { LoadError } from '@/components/feature/LoadError';
 import { useShareSheet } from '@/components/feature/messages/ShareSheet';
 import { PersonLine } from '@/components/feature/people/PersonCard';
@@ -27,6 +41,7 @@ import {
   Screen,
   Skeleton,
   Text,
+  useToast,
 } from '@/components/ui';
 import { cities } from '@/data/places';
 import { sports } from '@/data/sports';
@@ -37,14 +52,18 @@ import {
   useEvents,
   useLeaderboard,
   useMe,
+  useSetModerator,
   useThreads,
 } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { coverOf, sortChallenges } from '@/lib/communities';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
 import { isServiceError, type CommunityView } from '@/services';
+import type { User } from '@/types/models';
 import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
 const t = copy.community;
@@ -125,6 +144,7 @@ function Community({ community }: { community: CommunityView }) {
               testID="community-share"
               onPress={invite}
             />
+            {role === 'founder' ? null : <SafetyButton onPhoto target="community" id={id} />}
           </>
         ),
       }}
@@ -137,6 +157,7 @@ function Community({ community }: { community: CommunityView }) {
           <Hero community={community} top={insets.top + layout.headerHeight} />
           <Stats community={community} />
           {role === 'founder' ? <FounderActions id={id} onInvite={invite} /> : null}
+          <PendingMembers community={community} />
           {isLocked ? (
             <Locked />
           ) : (
@@ -301,10 +322,10 @@ const Rows = () => (
 
 function Events({ community: { id, role } }: { community: CommunityView }) {
   const router = useAppRouter();
-  const events = useEvents();
+  const events = useEvents({ communityId: id });
   if (events.isError) return <LoadError onRetry={() => events.refetch()} />;
   if (!events.data) return <Rows />;
-  const mine = events.data.filter((event) => event.communityId === id);
+  const mine = events.data;
   if (mine.length === 0) {
     return (
       <EmptyState
@@ -322,6 +343,7 @@ function Events({ community: { id, role } }: { community: CommunityView }) {
       {mine.map((event) => (
         <EventRow key={event.id} event={event} />
       ))}
+      <LoadMore list={events} />
     </View>
   );
 }
@@ -380,7 +402,49 @@ function InternalRanking({ id }: { id: string }) {
   );
 }
 
+function ModeratorButton({
+  community,
+  user,
+  isModerator,
+}: {
+  community: CommunityView;
+  user: User;
+  isModerator: boolean;
+}) {
+  const { showToast } = useToast();
+  const openMenu = useSafetyMenu();
+  const { mutateAsync: setModerator } = useSetModerator();
+  const m = t.moderator;
+  return (
+    <IconButton
+      icon={Ellipsis}
+      label={m.menu(user.name)}
+      testID={`member-menu-${user.id}`}
+      onPress={() =>
+        openMenu({
+          target: 'profile',
+          id: user.id,
+          rows: [
+            {
+              id: 'moderator',
+              icon: isModerator ? ShieldMinus : ShieldPlus,
+              title: isModerator ? m.remove : m.add,
+              text: isModerator ? m.removeText : m.addText,
+              onPress: () =>
+                void setModerator({ id: community.id, person: user.id, on: !isModerator }).then(
+                  () => showToast(m.done),
+                  (error) => showToast(errorText(error), 'error'),
+                ),
+            },
+          ],
+        })
+      }
+    />
+  );
+}
+
 function Members({ community }: { community: CommunityView }) {
+  const isReal = useIsReal();
   const { people, founderId, moderatorIds, memberCount } = community;
   const roleOf = (id: string) =>
     id === founderId ? 'founder' : moderatorIds.includes(id) ? 'moderator' : 'member';
@@ -395,6 +459,13 @@ function Members({ community }: { community: CommunityView }) {
           return (
             <Card key={user.id} style={styles.member}>
               <PersonLine user={user} text={user.headline} />
+              {isReal && community.role === 'founder' && role !== 'founder' ? (
+                <ModeratorButton
+                  community={community}
+                  user={user}
+                  isModerator={role === 'moderator'}
+                />
+              ) : null}
               {role === 'member' ? null : (
                 <Text variant="callout" color="blueText">
                   {t.roles[role]}

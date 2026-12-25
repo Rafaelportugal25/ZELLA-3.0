@@ -7,6 +7,7 @@ import { useHealth } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { useDuePaywall } from '@/hooks/use-paywall';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { recoveryBand } from '@/lib/day';
 import { space, useTheme } from '@/theme';
@@ -18,6 +19,7 @@ export default function DevicesScreen() {
   const router = useAppRouter();
   const goBack = useGoBack('/plan');
   const { colors } = useTheme();
+  const isReal = useIsReal();
   const today = useHealth(1).data?.at(-1);
   // The recovery below is what the trigger is about.
   useDuePaywall(TRIGGERS, today !== undefined);
@@ -51,7 +53,7 @@ export default function DevicesScreen() {
       <View style={styles.note}>
         <Lock size={14} color={colors.muted} strokeWidth={2} />
         <Text variant="callout" color="muted" style={styles.flex}>
-          {t.privacy} {t.demo}
+          {t.privacy} {isReal ? t.soon : t.demo}
         </Text>
       </View>
     </Screen>

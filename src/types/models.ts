@@ -62,7 +62,14 @@ export const ResumeItem = z.object({
 });
 export type ResumeItem = z.infer<typeof ResumeItem>;
 
-export const Recommendation = z.object({ id, authorId: id, text: z.string(), createdAt: isoDate });
+export const Recommendation = z.object({
+  id,
+  authorId: id,
+  text: z.string(),
+  createdAt: isoDate,
+  /** Who wrote it, enough to show the name and the picture. */
+  author: z.object({ id, name: z.string(), headline: z.string() }).optional(),
+});
 export type Recommendation = z.infer<typeof Recommendation>;
 
 export const GoalKind = z.enum([
@@ -100,20 +107,23 @@ export type Visibility = z.infer<typeof Visibility>;
 export const User = z.object({
   id,
   name: z.string().min(2),
-  age: z.number().int().min(15).max(90),
+  /** Known only to the person: it comes from the birth date, which never leaves the server. */
+  age: z.number().int().min(0).max(130).optional(),
   headline: z.string(),
   bio: z.string(),
   city: CityId,
   neighborhood: z.string(),
-  sports: z.array(SportId).min(1),
+  /** Empty until the person answers the first questions. The first one is the main sport. */
+  sports: z.array(SportId),
   level: Level,
-  times: z.array(TrainingTime).min(1),
+  times: z.array(TrainingTime),
   goal: Goal.optional(),
   xp: count,
   isPro: z.boolean(),
   /** Connections that exist in the demo data. `connectionsCount` is the full number shown. */
   connectionIds: z.array(id),
   connectionsCount: count,
+  followersCount: count.optional(),
   followingIds: z.array(id),
   /** Totals for the last 12 months. */
   stats: z.object({ workouts: count, km: count, hours: count, races: count }),
@@ -273,6 +283,7 @@ const postBase = {
   id,
   authorId: id,
   createdAt: isoDate,
+  editedAt: isoDate.optional(),
   text: z.string().optional(),
   kudosCount: count,
 };
@@ -330,6 +341,7 @@ export const Comment = z.object({
   createdAt: isoDate,
   likes: count,
   replyToId: id.optional(),
+  editedAt: isoDate.optional(),
 });
 export type Comment = z.infer<typeof Comment>;
 
@@ -362,8 +374,10 @@ export const News = z.object({
   minutes: z.number().int().positive(),
   publishedAt: isoDate,
   sport: SportId,
-  /** Every article is demo content and must be labelled as such. */
-  isDemo: z.literal(true),
+  /** Demo content must be labelled as such. */
+  isDemo: z.boolean(),
+  /** The original article. */
+  url: z.string().optional(),
 });
 export type News = z.infer<typeof News>;
 
@@ -401,6 +415,10 @@ export const SportEvent = z.object({
   elevationM: z.number().nonnegative().optional(),
   /** The course only goes up. */
   uphill: z.boolean().optional(),
+  endsAt: isoDate.optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+  isCancelled: z.boolean().optional(),
 });
 export type SportEvent = z.infer<typeof SportEvent>;
 export type NewEvent = Pick<
@@ -415,7 +433,14 @@ export type NewEvent = Pick<
   | 'description'
   | 'communityId'
   | 'capacity'
-> & { price: number };
+> & {
+  price: number;
+  endsAt?: string;
+  /** Where the check-in is accepted. Without a point, only the code of the organizer counts. */
+  lat?: number;
+  lng?: number;
+  radiusM?: number;
+};
 
 export const Community = z.object({
   id,
@@ -500,7 +525,16 @@ export type Thread = z.infer<typeof Thread>;
 
 export const Notification = z.object({
   id,
-  kind: z.enum(['kudos', 'comment', 'connection', 'event', 'community', 'plan', 'record']),
+  kind: z.enum([
+    'kudos',
+    'comment',
+    'connection',
+    'event',
+    'community',
+    'plan',
+    'record',
+    'moderation',
+  ]),
   actorId: id.optional(),
   text: z.string(),
   href: z.string().startsWith('/'),

@@ -17,6 +17,7 @@ import {
   useFrameSize,
 } from '@/components/ui';
 import { sports } from '@/data/sports';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
@@ -62,6 +63,7 @@ export function PostBody({ post, ...taps }: PostBodyProps) {
 }
 
 function Workout({ post, onKudos, onHold }: PostBodyProps) {
+  const isReal = useIsReal();
   const router = useAppRouter();
   const units = useUnits();
   const { activity } = post;
@@ -95,7 +97,7 @@ function Workout({ post, onKudos, onHold }: PostBodyProps) {
                 />
               ),
             },
-            ...(sports[activity.sport].hasRoute
+            ...(sports[activity.sport].hasRoute && !isReal
               ? [
                   {
                     key: 'map',

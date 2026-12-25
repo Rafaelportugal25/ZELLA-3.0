@@ -12,6 +12,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { deadlines, readChallenge, unitsFor, type ChallengeForm } from '@/lib/community-form';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import type { CommunityView } from '@/services';
 import { radius } from '@/theme';
@@ -82,7 +83,7 @@ function Form({ founded }: { founded: CommunityView[] }) {
         router.replace(`/challenge/${id}`);
         showToast(t.created);
       },
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
 

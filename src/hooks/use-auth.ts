@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
+import { useEffect, useEffectEvent } from 'react';
 
-import { services } from '@/services';
+import { services, type AuthProvider, type SignUpInput } from '@/services';
 import { useSession } from '@/store/session';
 
 /** Opens a route with nothing behind it, so "back" does not return to the login screens. */
@@ -22,12 +23,52 @@ function useSessionAction<Input, Output>(action: (input: Input) => Promise<Outpu
 /** Null in the demo account. */
 export const useAccountEmail = () => useSession((s) => s.accountEmail);
 
-export const useSignInAsDemo = () => useSessionAction(services.auth.signInAsDemo);
+export const useIsReal = () => useSession((s) => s.isReal);
+
+/** A way in: each one of these changes the account. */
+export const useSignInAsDemo = () => useSessionAction(() => services.auth.signInAsDemo());
 export const useSignIn = () =>
-  useSessionAction((input: { email: string; password: string }) =>
-    services.auth.signIn(input.email, input.password),
+  useSessionAction((input: { email: string; password: string; captcha?: string }) =>
+    services.auth.signIn(input.email, input.password, input.captcha),
   );
-export const useSignInWithProvider = () => useSessionAction(services.auth.signInWithProvider);
-export const useSignUp = () => useSessionAction(services.auth.signUp);
-export const useSignOut = () => useSessionAction(services.auth.signOut);
-export const useCompleteOnboarding = () => useSessionAction(services.auth.completeOnboarding);
+export const useSignInWithProvider = () =>
+  useSessionAction((provider: AuthProvider) => services.auth.signInWithProvider(provider));
+export const useSignUp = () =>
+  useSessionAction((input: SignUpInput) => services.auth.signUp(input));
+export const useOpenLink = () => useSessionAction((url: string) => services.auth.openLink(url));
+export const useSetBirthDate = () =>
+  useSessionAction((date: string) => services.auth.setBirthDate(date));
+export const useCompleteOnboarding = () =>
+  useSessionAction(() => services.auth.completeOnboarding());
+export const useSignOut = () =>
+  useSessionAction((everywhere: boolean) => services.auth.signOut(everywhere));
+export const useDeleteAccount = () =>
+  useSessionAction((password: string) => services.auth.deleteAccount(password));
+
+export const useResendConfirmation = () =>
+  useMutation({
+    mutationFn: (input: { email: string; captcha?: string }) =>
+      services.auth.resendConfirmation(input.email, input.captcha),
+  });
+export const useRequestPasswordReset = () =>
+  useMutation({
+    mutationFn: (input: { email: string; captcha?: string }) =>
+      services.auth.requestPasswordReset(input.email, input.captcha),
+  });
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: (input: { next: string; current?: string; captcha?: string }) =>
+      services.auth.changePassword(input.next, input.current, input.captcha),
+  });
+export const useExportData = () => useMutation({ mutationFn: () => services.auth.exportData() });
+
+/** A session that ended elsewhere (another device, an account that was erased) closes here too. */
+export function useSessionEnd() {
+  const client = useQueryClient();
+  const enter = useEnter();
+  const onEnd = useEffectEvent(() => {
+    client.removeQueries();
+    enter('/welcome');
+  });
+  useEffect(() => services.auth.observe(() => onEnd()), []);
+}

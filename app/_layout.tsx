@@ -8,7 +8,7 @@ import { InterTight_700Bold } from '@expo-google-fonts/inter-tight/700Bold';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,16 +25,27 @@ import {
   TabBarVisibilityProvider,
   ToastProvider,
 } from '@/components/ui';
+import { useSessionEnd } from '@/hooks/use-auth';
 import { useHydrated } from '@/hooks/use-hydrated';
+import { isServiceError } from '@/services';
 import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Data is local: one retry is enough before showing the error state.
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      // Erased, or closed to me: what was here before must not stay on screen.
+      if (isServiceError(error, 'not_found') || isServiceError(error, 'not_allowed')) {
+        query.setState({ data: undefined });
+      }
+    },
+  }),
   defaultOptions: {
     // The demo data lives in the phone: being offline must not hold anything back.
-    queries: { retry: 1, staleTime: 30_000, networkMode: 'always' },
+    // A day in memory, so the copy kept for when there is no internet has more than the last screen.
+    queries: { retry: 1, staleTime: 30_000, gcTime: 86_400_000, networkMode: 'always' },
     mutations: { networkMode: 'always' },
   },
 });
@@ -85,6 +96,7 @@ export default function RootLayout() {
 
 function Navigator() {
   const { colors, isDark } = useTheme();
+  useSessionEnd();
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);

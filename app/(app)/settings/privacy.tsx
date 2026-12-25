@@ -7,6 +7,7 @@ import { Avatar, Button, OptionChips, Screen, Skeleton, Text, useToast } from '@
 import { useMe, useMuted, useMuteUser, useUpdateProfile } from '@/hooks/queries';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { PROFILE_SECTIONS, visibilityOf } from '@/lib/profile';
 import type { UserView } from '@/services';
 import { radius, space } from '@/theme';
@@ -110,7 +111,7 @@ function Muted() {
               onPress={() =>
                 mute({ userId: id, on: false }).then(
                   () => showToast(t.unmuted(name.split(' ')[0])),
-                  () => showToast(copy.common.error, 'error'),
+                  (error: unknown) => showToast(errorText(error), 'error'),
                 )
               }
             />

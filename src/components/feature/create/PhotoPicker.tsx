@@ -1,11 +1,15 @@
+import { X } from 'lucide-react-native';
+import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PressableScale, Text, Photo } from '@/components/ui';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { cameraRoll, MAX_PHOTOS } from '@/lib/photos';
 import { fonts, layout, radius, space, useTheme } from '@/theme';
 import type { SportId } from '@/types/models';
 
+import { AddPhoto } from './AddPhoto';
 import { Field } from './Editor';
 
 const t = copy.editor;
@@ -14,10 +18,63 @@ interface PhotoPickerProps {
   sport: SportId;
   value: string[];
   onChange: (photos: string[]) => void;
+  /** A picture is on its way: publishing now would leave it out. */
+  onBusy?: (busy: boolean) => void;
 }
 
-/** Simulated camera roll. The number is the order in the post. */
-export function PhotoPicker({ sport, value, onChange }: PhotoPickerProps) {
+/** The number is the order in the post. */
+export function PhotoPicker(props: PhotoPickerProps) {
+  return useIsReal() ? <Uploads {...props} /> : <CameraRoll {...props} />;
+}
+
+function Uploads({ value, onChange, onBusy }: PhotoPickerProps) {
+  const { colors } = useTheme();
+  // The pictures arrive one by one, each after the last drawing of this component.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
+  return (
+    <Field label={t.photos} note={t.photosLimit(MAX_PHOTOS)}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.row}
+        contentContainerStyle={styles.content}
+      >
+        {value.map((ref, i) => (
+          <PressableScale
+            key={ref}
+            onPress={() => onChange(value.filter((v) => v !== ref))}
+            accessibilityLabel={t.removePhoto(i + 1)}
+            testID={`photo-${i}`}
+            style={[styles.photo, { borderColor: colors.line }]}
+          >
+            <Photo seed={ref} thumb />
+            <View style={[styles.order, { backgroundColor: colors.blue }]}>
+              <X size={14} color={colors.onBlue} strokeWidth={2.5} />
+            </View>
+          </PressableScale>
+        ))}
+        {value.length < MAX_PHOTOS ? (
+          <AddPhoto
+            bucket="posts"
+            room={MAX_PHOTOS - value.length}
+            onDone={(ref) => {
+              latest.current = [...latest.current, ref];
+              onChange(latest.current);
+            }}
+            onBusy={onBusy}
+            style={styles.photo}
+          />
+        ) : null}
+      </ScrollView>
+    </Field>
+  );
+}
+
+/** Demo: simulated camera roll. */
+function CameraRoll({ sport, value, onChange }: PhotoPickerProps) {
   const { colors } = useTheme();
   const isFull = value.length >= MAX_PHOTOS;
   return (

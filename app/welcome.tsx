@@ -19,6 +19,7 @@ import { photoSeed } from '@/data/photos';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useEnter, useSignInAsDemo } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { fonts, layout, radius, space, ThemeScope, useTheme } from '@/theme';
 
 const t = copy.welcome;
@@ -47,7 +48,7 @@ function Welcome() {
     guard(() =>
       signInAsDemo(undefined, {
         onSuccess: () => enter('/home'),
-        onError: () => showToast(copy.common.error, 'error'),
+        onError: (error: unknown) => showToast(errorText(error), 'error'),
       }),
     );
 

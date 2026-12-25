@@ -29,6 +29,7 @@ import {
 import { useFollowEnd } from '@/hooks/use-follow-end';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { layout, radius, space } from '@/theme';
 
 const t = copy.coach;
@@ -78,7 +79,8 @@ export default function CoachScreen() {
                   text: t.clearText,
                   action: t.clear,
                   cancel: t.keep,
-                  onConfirm: () => void clear().catch(() => showToast(copy.common.error, 'error')),
+                  onConfirm: () =>
+                    void clear().catch((error: unknown) => showToast(errorText(error), 'error')),
                 })
               }
             />
@@ -106,7 +108,9 @@ export default function CoachScreen() {
           <CoachBubble text={t.hello} />
           {messages.data.length === 0 && !steps ? (
             <Missions
-              onAsk={(text) => void ask(text).catch(() => showToast(copy.common.error, 'error'))}
+              onAsk={(text) =>
+                void ask(text).catch((error: unknown) => showToast(errorText(error), 'error'))
+              }
               onDraft={(text) => setStarted((now) => ({ text, count: now.count + 1 }))}
             />
           ) : null}

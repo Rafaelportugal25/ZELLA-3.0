@@ -17,6 +17,7 @@ import { sports } from '@/data/sports';
 import { useCommunities, useFollow, useMe, useSetMember, useSuggestions } from '@/hooks/queries';
 import { useCompleteOnboarding, useEnter } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { radius, space } from '@/theme';
@@ -46,7 +47,7 @@ export function StepPeople() {
       onNext={() =>
         complete.mutate(undefined, {
           onSuccess: () => setDone(me?.name.split(' ')[0] ?? ''),
-          onError: () => showToast(copy.common.error, 'error'),
+          onError: (error: unknown) => showToast(errorText(error), 'error'),
         })
       }
     >

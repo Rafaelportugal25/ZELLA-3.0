@@ -2,6 +2,7 @@ import { useToast } from '@/components/ui';
 import { useSetMember } from '@/hooks/queries';
 import { useOnce } from '@/hooks/use-once';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import type { CommunityView } from '@/services';
 
@@ -17,7 +18,7 @@ export function useMembership() {
   const save = (id: string, on: boolean, message: string) =>
     setMember({ id, on }).then(
       () => showToast(message),
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   const once = useOnce(700);
   const toggle = ({ id, name, role, isPrivate, isPending }: CommunityView) => {

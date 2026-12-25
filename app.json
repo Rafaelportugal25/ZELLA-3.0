@@ -13,10 +13,12 @@
         "backgroundColor": "#1F4BFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      }
+      },
+      "package": "app.zella.mobile"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "app.zella.mobile"
     },
     "web": {
       "output": "single",
@@ -31,6 +33,35 @@
           "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Para salvar o seu cartão do atleta nas fotos.",
+          "photosPermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Para ler o QR code do check-in dos eventos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Para você escolher fotos para o perfil, os posts e os stories.",
+          "cameraPermission": "Para ler o QR code do check-in dos eventos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Para medir a distância e desenhar a rota do treino ao vivo."
         }
       ]
     ],

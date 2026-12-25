@@ -7,6 +7,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { usePublish } from '@/components/feature/create/use-publish';
 import { whenText } from '@/components/feature/event/EventCards';
+import { Door, EnterEvent } from '@/components/feature/event/RealCheckIn';
 import { LoadError } from '@/components/feature/LoadError';
 import {
   Button,
@@ -20,28 +21,38 @@ import {
   useToast,
 } from '@/components/ui';
 import { useCheckIn, useCommunities, useEvent, useShareCheckIn } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
-import { goingText } from '@/lib/events';
+import { goingText , isDoorOpen } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { POINTS_PER_CHECKIN, XP } from '@/lib/scoring';
 import { isServiceError, type EventView } from '@/services';
 import { radius, space, useTheme } from '@/theme';
 
 const t = copy.checkIn;
-/** Time the simulated location takes. */
-// PENDENTE(backend): Check-in: conferir a localização e o QR no servidor.
+/** Demo: time the simulated location takes. */
 const LOCATING_MS = 1200;
+
+/** Demo: the day of the event, and the hours after midnight of one that is still on. */
+const isDay = ({ startsAt, endsAt }: EventView) =>
+  isSameDay(new Date(startsAt), new Date()) ||
+  (endsAt !== undefined && new Date(startsAt) < new Date() && new Date() < new Date(endsAt));
 
 export default function EventCheckinScreen() {
   const router = useAppRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack(`/event/${id}`);
   const event = useEvent(id);
-  if (event.data && isSameDay(new Date(event.data.startsAt), new Date())) {
-    return event.data.checkedInAt ? <Success event={event.data} /> : <Confirm event={event.data} />;
+  const isReal = useIsReal();
+  const isOpen = isReal ? isDoorOpen : isDay;
+  if (event.data && isOpen(event.data, new Date())) {
+    // Who runs the event keeps showing the code after entering too.
+    if (isReal && event.data.canManage) return <Door event={event.data} />;
+    if (event.data.checkedInAt) return <Success event={event.data} />;
+    return isReal ? <EnterEvent event={event.data} /> : <Confirm event={event.data} />;
   }
   const missing = isServiceError(event.error, 'not_found');
   return (
@@ -53,7 +64,7 @@ export default function EventCheckinScreen() {
       {event.data ? (
         <EmptyState
           title={t.notToday.title}
-          text={t.notToday.text(formatDay(event.data.startsAt))}
+          text={isReal ? t.notOpen : t.notToday.text(formatDay(event.data.startsAt))}
           cta={{ label: t.notToday.cta, onPress: goBack }}
         />
       ) : missing ? (
@@ -70,6 +81,7 @@ export default function EventCheckinScreen() {
   );
 }
 
+/** Demo only: nothing here leaves the phone. */
 function Confirm({ event }: { event: EventView }) {
   const goBack = useGoBack(`/event/${event.id}`);
   const { colors } = useTheme();
@@ -82,7 +94,7 @@ function Confirm({ event }: { event: EventView }) {
   const confirm = () => {
     setLocating(true);
     timer.current = setTimeout(() => {
-      checkIn(event.id).then(
+      checkIn({ id: event.id }).then(
         () => haptic.success(),
         () => {
           setLocating(false);
@@ -117,7 +129,7 @@ function Confirm({ event }: { event: EventView }) {
         </Text>
       </View>
       <View style={[styles.ring, { borderColor: colors.blue }]}>
-        <QrCode seed={event.id} accessibilityLabel={t.code} />
+        <QrCode data={`zella:${event.id}`} accessibilityLabel={t.code} />
       </View>
       <Text align="center" color="muted">
         {t.show}

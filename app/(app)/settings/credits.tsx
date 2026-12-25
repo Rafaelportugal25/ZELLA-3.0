@@ -4,6 +4,7 @@ import { ListGroup, Photo, PressableScale, Screen, Text, useToast } from '@/comp
 import { allPhotos, photoSeed } from '@/data/photos';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { radius, space } from '@/theme';
 
 const t = copy.photos;
@@ -28,8 +29,8 @@ export default function CreditsScreen() {
               accessibilityLabel={`${by}. ${SOURCE}`}
               testID={`credit-${slot}`}
               onPress={() =>
-                void Linking.openURL(page ?? HOME).catch(() =>
-                  showToast(copy.common.error, 'error'),
+                void Linking.openURL(page ?? HOME).catch((error: unknown) =>
+                  showToast(errorText(error), 'error'),
                 )
               }
               style={styles.row}

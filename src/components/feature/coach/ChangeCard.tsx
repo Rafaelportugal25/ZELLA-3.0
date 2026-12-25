@@ -5,6 +5,7 @@ import { Button, Card, Text, useToast } from '@/components/ui';
 import { useApplyChange, useUndoChange } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatDay } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { hoursText, shortLine } from '@/lib/plan';
@@ -27,7 +28,7 @@ export function ChangeCard({ change, status, messageId }: ChangeCardProps) {
   const { showToast } = useToast();
   const { mutateAsync: apply, isPending: applying } = useApplyChange();
   const { mutateAsync: undo, isPending: undoing } = useUndoChange();
-  const failed = () => showToast(copy.common.error, 'error');
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
   return (
     <Card style={styles.card} testID="coach-change">
       <View>

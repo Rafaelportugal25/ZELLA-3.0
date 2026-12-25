@@ -102,7 +102,7 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
   const isTyping = useTyping((s) => s[thread.id] !== undefined);
   const { unread, lastMessage, title } = thread;
   const isNew = unread > 0;
-  const preview = isTyping ? t.typing : previewOf(thread, me);
+  const preview = isTyping ? t.typing : thread.isRequest ? t.request.label : previewOf(thread, me);
   const when = shortWhen(lastMessage.createdAt);
   return (
     <PressableScale
@@ -113,7 +113,7 @@ function Row({ thread, me }: { thread: ThreadView; me: User }) {
       testID={`thread-${thread.id}`}
       style={[styles.row, { borderBottomColor: colors.line }]}
     >
-      <Avatar id={thread.communityId ?? thread.members[0].id} name={title} />
+      <Avatar id={thread.communityId ?? thread.members[0]?.id ?? thread.id} name={title} />
       <View style={styles.text}>
         <View style={styles.line}>
           <Text variant="headline" numberOfLines={1} style={styles.flex}>

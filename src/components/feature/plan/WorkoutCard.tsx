@@ -7,6 +7,7 @@ import { sports } from '@/data/sports';
 import { useUpdateDay } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
 import { formatDay } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { hoursText, workoutLine } from '@/lib/plan';
@@ -33,7 +34,7 @@ export function WorkoutCard({ day }: { day: PlanDay }) {
     if (change.isDone) haptic.success();
     update({ date: day.date, ...change }).then(
       () => showToast(message),
-      () => showToast(copy.common.error, 'error'),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   };
   const dayName =

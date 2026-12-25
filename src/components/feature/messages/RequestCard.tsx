@@ -1,0 +1,55 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Button, Text, useToast } from '@/components/ui';
+import { useAnswerMessageRequest } from '@/hooks/queries';
+import { copy } from '@/lib/copy';
+import { errorText } from '@/lib/errors';
+import type { ThreadInfo } from '@/services';
+import { space } from '@/theme';
+
+const t = copy.messages.request;
+
+/** In place of the field: somebody without a connection wrote, and I decide if we talk. */
+export function RequestCard({ thread, onRefused }: { thread: ThreadInfo; onRefused: () => void }) {
+  const { showToast } = useToast();
+  const { mutate, isPending } = useAnswerMessageRequest();
+  const answer = (accept: boolean) =>
+    mutate(
+      { threadId: thread.id, accept },
+      {
+        onSuccess: () => (accept ? undefined : onRefused()),
+        onError: (error) => showToast(errorText(error), 'error'),
+      },
+    );
+  return (
+    <View style={styles.card} testID="message-request">
+      <Text variant="callout" color="muted" align="center">
+        {t.text(thread.title.split(' ')[0])}
+      </Text>
+      <View style={styles.actions}>
+        <Button
+          style={styles.flex}
+          variant="secondary"
+          label={t.refuse}
+          disabled={isPending}
+          testID="request-refuse"
+          onPress={() => answer(false)}
+        />
+        <Button
+          style={styles.flex}
+          variant="primary"
+          label={t.accept}
+          disabled={isPending}
+          testID="request-accept"
+          onPress={() => answer(true)}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  card: { gap: space.md },
+  actions: { flexDirection: 'row', gap: space.md },
+});

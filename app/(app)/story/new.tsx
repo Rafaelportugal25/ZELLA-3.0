@@ -11,12 +11,14 @@ import {
   type TextInputInstance,
 } from 'react-native';
 
+import { AddPhoto } from '@/components/feature/create/AddPhoto';
 import { useLeaveGuard } from '@/components/feature/create/use-leave-guard';
 import { usePublish } from '@/components/feature/create/use-publish';
 import { StoryBackdrop } from '@/components/feature/story/StoryBackdrop';
 import { storyText } from '@/components/feature/story/story-text';
 import { Button, IconButton, PressableScale, Screen, Text, Photo } from '@/components/ui';
 import { useAddStory, useMe } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { cameraRoll } from '@/lib/photos';
 import { layout, radius, space, storyGradients, ThemeScope, useTheme } from '@/theme';
@@ -48,11 +50,16 @@ function StoryEditor() {
   const message = text.trim();
   const leave = useLeaveGuard(message.length > 0 || Boolean(frame.photo));
   // A few pictures of each sport of the person.
-  const photos = mine.slice(0, 4).flatMap((sport) =>
+  const demoPhotos = mine.slice(0, 4).flatMap((sport) =>
     cameraRoll(sport)
       .slice(0, 3)
       .map((photo) => ({ sport, photo })),
   );
+
+  const isReal = useIsReal();
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<string[]>([]);
+  const photos = isReal ? sent.map((photo) => ({ sport: mine[0], photo })) : demoPhotos;
 
   return (
     <Screen
@@ -70,6 +77,19 @@ function StoryEditor() {
             style={styles.row}
             contentContainerStyle={styles.rowContent}
           >
+            {isReal ? (
+              <AddPhoto
+                bucket="stories"
+                shape={[9, 16]}
+                small
+                onBusy={setSending}
+                onDone={(photo) => {
+                  setSent((all) => [...all, photo]);
+                  setBackdrop({ sport: mine[0], photo });
+                }}
+                style={styles.swatch}
+              />
+            ) : null}
             {gradientIds.map((id) => (
               <Swatch
                 key={id}
@@ -98,7 +118,7 @@ function StoryEditor() {
             full
             size="lg"
             label={t.publish}
-            disabled={!message && !frame.photo}
+            disabled={sending || (!message && !frame.photo)}
             loading={isPending}
             testID="publish"
             onPress={() => void publish(() => save({ ...frame, text: message }), t.published)}
