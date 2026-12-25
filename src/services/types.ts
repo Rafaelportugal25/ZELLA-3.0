@@ -43,6 +43,8 @@ export type UserView = User & {
   isFollowing: boolean;
   mutualCount: number;
   tier: TierProgress;
+  /** Works in the moderation of ZELLA. Only about the person who is in. */
+  isStaff?: boolean;
 };
 export type PostView = Post & {
   author: User;
@@ -503,10 +505,87 @@ export interface SafetyService {
   block(userId: string): Promise<void>;
   unblock(userId: string): Promise<void>;
   blocked(): Promise<User[]>;
+  /** What the moderation decided about me. */
+  decisions(): Promise<Decision[]>;
+  /** Asks for another look, once for each decision. */
+  appeal(decisionId: string, text: string): Promise<void>;
+}
+
+/* The panel of the team. The server asks for the role and the second factor at every call. */
+
+export type ModerationAction = 'remove' | 'restore' | 'warn' | 'suspend' | 'reinstate' | 'dismiss';
+export interface Decision {
+  id: string;
+  target: ReportTarget;
+  action: ModerationAction;
+  note?: string;
+  until?: string;
+  createdAt: string;
+  appeal?: string;
+  answer?: string;
+  /** Undefined while nobody answered the appeal. */
+  accepted?: boolean;
+}
+/** Everything reported about one thing, together. */
+export interface Reported {
+  target: ReportTarget;
+  id: string;
+  total: number;
+  since: string;
+  reasons: ReportReason[];
+  details: string[];
+  urgent: boolean;
+  /** Undefined when its author already erased it. */
+  state?: string;
+  text: string;
+  images: string[];
+  subject?: { id: string; name: string; status: string; decisions: number };
+}
+export interface Appeal {
+  id: string;
+  target: ReportTarget;
+  action: ModerationAction;
+  note?: string;
+  appeal: string;
+  appealedAt: string;
+  isMine: boolean;
+  subject: { id: string; name: string };
+}
+export interface LogLine {
+  id: string;
+  action: string;
+  target?: string;
+  createdAt: string;
+  actor?: string;
+  subject?: string;
+}
+export type NewsInput = Pick<News, 'section' | 'title' | 'summary' | 'source' | 'sport'> & {
+  url: string;
+};
+export interface TeamService {
+  /** `setup`: no second factor yet. `code`: has one, and this session did not use it. */
+  factor(): Promise<'ready' | 'code' | 'setup'>;
+  /** What the authenticator app needs. */
+  startFactor(): Promise<{ id: string; uri: string; secret: string }>;
+  confirmFactor(code: string, id?: string): Promise<void>;
+  queue(): Promise<Reported[]>;
+  decide(input: {
+    target: ReportTarget;
+    id: string;
+    action: ModerationAction;
+    note?: string;
+    days?: number;
+  }): Promise<void>;
+  appeals(): Promise<Appeal[]>;
+  answerAppeal(id: string, accept: boolean, answer?: string): Promise<void>;
+  log(): Promise<LogLine[]>;
+  saveNews(input: NewsInput): Promise<void>;
+  removeNews(id: string): Promise<void>;
 }
 
 export interface Services {
   photo: PhotoService;
+  team: TeamService;
   auth: AuthService;
   user: UserService;
   insights: InsightsService;

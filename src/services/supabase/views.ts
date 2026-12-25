@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REPORT_REASONS } from '@/services/types';
+
 import { tierFor } from '@/lib/scoring';
 import {
   Activity,
@@ -162,4 +164,55 @@ export const Prefs = z.object({
   theme: z.enum(['dark', 'light', 'system']),
   units: z.enum(['km', 'mi']),
   silenced: z.partialRecord(Notification.shape.kind, z.boolean()),
+});
+
+const Target = z.enum(['profile', 'post', 'comment', 'story', 'message', 'community', 'event']);
+const Action = z.enum(['remove', 'restore', 'warn', 'suspend', 'reinstate', 'dismiss']);
+const some = <T extends z.ZodType>(type: T) => type.nullish().transform((v) => v ?? undefined);
+export const Decision = z.object({
+  id: z.string(),
+  target: Target,
+  action: Action,
+  note: some(z.string()),
+  until: some(z.string()),
+  createdAt: z.string(),
+  appeal: some(z.string()),
+  answer: some(z.string()),
+  accepted: some(z.boolean()),
+});
+export const Reported = z.object({
+  target: Target,
+  id: z.string(),
+  total: z.number(),
+  since: z.string(),
+  reasons: z.array(z.enum(REPORT_REASONS)),
+  details: z.array(z.string()),
+  urgent: z.boolean(),
+  state: some(z.string()),
+  text: z.string(),
+  images: z.array(z.string()),
+  subject: some(
+    z.object({ id: z.string(), name: z.string(), status: z.string(), decisions: z.number() }),
+  ),
+});
+export const Appeal = z.object({
+  id: z.string(),
+  target: Target,
+  action: Action,
+  note: some(z.string()),
+  appeal: z.string(),
+  appealedAt: z.string(),
+  isMine: z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? false),
+  subject: z.object({ id: z.string(), name: z.string() }),
+});
+export const LogLine = z.object({
+  id: z.string(),
+  action: z.string(),
+  target: some(z.string()),
+  createdAt: z.string(),
+  actor: some(z.string()),
+  subject: some(z.string()),
 });

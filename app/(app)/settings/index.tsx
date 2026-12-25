@@ -11,6 +11,7 @@ import {
   LogOut,
   MonitorSmartphone,
   RotateCcw,
+  Scale,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -226,6 +227,7 @@ function Account() {
 
 /** What the owner of a real account may do with it and with what is in it. */
 function Security() {
+  const isStaff = useMe().data?.isStaff;
   const router = useAppRouter();
   const enter = useEnter();
   const confirm = useConfirm();
@@ -247,6 +249,20 @@ function Security() {
         testID="settings-blocked"
         onPress={() => router.push('/settings/blocked')}
       />
+      <SettingRow
+        icon={Scale}
+        label={copy.decisions.title}
+        testID="settings-decisions"
+        onPress={() => router.push('/decisions')}
+      />
+      {isStaff ? (
+        <SettingRow
+          icon={ShieldCheck}
+          label={copy.admin.title}
+          testID="settings-admin"
+          onPress={() => router.push('/admin')}
+        />
+      ) : null}
       <SettingRow
         isAction
         icon={Download}

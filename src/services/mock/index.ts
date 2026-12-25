@@ -269,6 +269,9 @@ function scheduleReply(threadId: string, message: Message) {
   ]);
 }
 
+/** What only exists with a server. */
+const closed = () => Promise.reject(new ServiceError('not_allowed'));
+
 export const mockServices: Services = {
   auth: createAuth({ onSignOut: dropReplies }),
 
@@ -1059,6 +1062,22 @@ export const mockServices: Services = {
       ),
     unblock: (id) => setFlag('muted', id, false),
     blocked: () => read(() => []),
+    decisions: () => read(() => []),
+    appeal: closed,
+  },
+
+  // There is no team in the demo.
+  team: {
+    factor: closed,
+    startFactor: closed,
+    confirmFactor: closed,
+    queue: closed,
+    decide: closed,
+    appeals: closed,
+    answerAppeal: closed,
+    log: closed,
+    saveNews: closed,
+    removeNews: closed,
   },
 
   restoreDemo: () =>

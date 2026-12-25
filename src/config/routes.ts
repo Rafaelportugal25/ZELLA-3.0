@@ -60,6 +60,8 @@ export const routes: { path: string; screen: string }[] = [
   { path: '/settings', screen: 'settings' },
   { path: '/settings/credits', screen: 'credits' },
   { path: '/saved', screen: 'saved' },
+  { path: '/decisions', screen: 'decisions' },
+  { path: '/admin', screen: 'admin' },
   { path: '/settings/privacy', screen: 'settings-privacy' },
   { path: '/settings/blocked', screen: 'blocked' },
   { path: '/settings/delete', screen: 'delete-account' },

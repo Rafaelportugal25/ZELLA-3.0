@@ -12,14 +12,12 @@ const t = copy.messages.request;
 /** In place of the field: somebody without a connection wrote, and I decide if we talk. */
 export function RequestCard({ thread, onRefused }: { thread: ThreadInfo; onRefused: () => void }) {
   const { showToast } = useToast();
-  const { mutate, isPending } = useAnswerMessageRequest();
+  const { mutateAsync, isPending } = useAnswerMessageRequest();
   const answer = (accept: boolean) =>
-    mutate(
-      { threadId: thread.id, accept },
-      {
-        onSuccess: () => (accept ? undefined : onRefused()),
-        onError: (error) => showToast(errorText(error), 'error'),
-      },
+    // Not in the options of the mutation: they are skipped, as this card goes away first.
+    void mutateAsync({ threadId: thread.id, accept }).then(
+      () => (accept ? undefined : onRefused()),
+      (error: unknown) => showToast(errorText(error), 'error'),
     );
   return (
     <View style={styles.card} testID="message-request">

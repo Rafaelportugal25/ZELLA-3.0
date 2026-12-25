@@ -585,6 +585,29 @@ export const useUnblock = () => useAction(services.safety.unblock);
 export const useBlocked = () =>
   useQuery({ queryKey: ['blocked'], queryFn: services.safety.blocked });
 
+export const useDecisions = () =>
+  useQuery({ queryKey: ['decisions'], queryFn: services.safety.decisions });
+export const useAppeal = () =>
+  useAction(({ id, text }: { id: string; text: string }) => services.safety.appeal(id, text));
+
+export const useTeamFactor = (isStaff: boolean) =>
+  useQuery({ queryKey: ['team', 'factor'], queryFn: services.team.factor, enabled: isStaff });
+export const useStartFactor = () => useMutation({ mutationFn: services.team.startFactor });
+export const useConfirmFactor = () =>
+  useAction(({ code, id }: { code: string; id?: string }) => services.team.confirmFactor(code, id));
+export const useReported = () =>
+  useQuery({ queryKey: ['team', 'queue'], queryFn: services.team.queue });
+export const useDecide = () => useAction(services.team.decide);
+export const useAppeals = () =>
+  useQuery({ queryKey: ['team', 'appeals'], queryFn: services.team.appeals });
+export const useAnswerAppeal = () =>
+  useAction((a: { id: string; accept: boolean; answer?: string }) =>
+    services.team.answerAppeal(a.id, a.accept, a.answer),
+  );
+export const useTeamLog = () => useQuery({ queryKey: ['team', 'log'], queryFn: services.team.log });
+export const useSaveNews = () => useAction(services.team.saveNews);
+export const useRemoveNews = () => useAction(services.team.removeNews);
+
 export const useSavedPosts = () =>
   useQuery({ queryKey: ['savedPosts'], queryFn: services.feed.saved });
 export const useEditPost = () =>
