@@ -30,8 +30,15 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# env files: only the example, with names and no values, is versioned
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.env.*
+supabase/functions/.env*
+supabase/.temp/
+supabase/.branches/
 
 # typescript
 *.tsbuildinfo

@@ -1,0 +1,13 @@
+# Bloqueios
+
+O que depende de uma pessoa, de um contrato ou de uma conta externa. Cada item diz o que já está pronto e o próximo passo.
+
+| Item                                                 | O que falta                                                                                | Quem              | Próximo passo                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| E-mails do ZELLA                                     | Domínio próprio e servidor de envio (SMTP). O envio padrão do Supabase só serve para teste | Rafael            | Registrar o domínio e cadastrar o SMTP em Authentication > Emails                                         |
+| Entrar com Google                                    | Credencial OAuth no Google Cloud                                                           | Rafael            | Criar o cliente OAuth e cadastrar em Authentication > Providers. Até lá o botão não aparece em conta real |
+| Entrar com a Apple                                   | Conta Apple Developer                                                                      | Rafael            | Idem                                                                                                      |
+| Verificação de idade                                 | Data digitada é autodeclaração, e o ECA Digital (Lei 15.211/2025) pede mais que isso       | Advogado          | Definir o método. A checagem fica atrás de uma interface                                                  |
+| Conteúdo com sinal de abuso infantil ou ameaça grave | Procedimento e responsável pelo aviso às autoridades                                       | Advogado e Rafael | Aprovar o procedimento antes de abrir cadastros                                                           |
+| Orientações de treino e do Coach                     | Revisão por educador físico e médico                                                       | Rafael            | Contratar a revisão                                                                                       |
+| Termos e Política de Privacidade                     | Revisão de advogado                                                                        | Advogado          | Revisar a minuta, quando estiver no app                                                                   |
