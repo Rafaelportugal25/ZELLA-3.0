@@ -235,6 +235,8 @@ export interface Prefs {
 export interface UserService {
   /** Choices that follow the account. */
   prefs(): Promise<Prefs>;
+  /** Tells that a screen broke. The server drops names, numbers and addresses from it. */
+  reportError(screen: string, message: string): Promise<void>;
   setPrefs(prefs: Prefs): Promise<void>;
   me(): Promise<UserView>;
   byId(id: string): Promise<UserView>;
@@ -559,6 +561,16 @@ export interface LogLine {
   actor?: string;
   subject?: string;
 }
+/** Never says who saw it. */
+export interface AppError {
+  id: string;
+  build: string;
+  platform: string;
+  screen: string;
+  message: string;
+  total: number;
+  lastAt: string;
+}
 export type NewsInput = Pick<News, 'section' | 'title' | 'summary' | 'source' | 'sport'> & {
   url: string;
 };
@@ -579,6 +591,8 @@ export interface TeamService {
   appeals(): Promise<Appeal[]>;
   answerAppeal(id: string, accept: boolean, answer?: string): Promise<void>;
   log(): Promise<LogLine[]>;
+  /** What broke in the app in the last 7 days. */
+  errors(): Promise<AppError[]>;
   saveNews(input: NewsInput): Promise<void>;
   removeNews(id: string): Promise<void>;
 }

@@ -3,7 +3,7 @@ import type { TeamService } from '@/services/types';
 import { ServiceError } from '../errors';
 import { newId } from './crypto';
 import { load, run, supabase, toServiceError } from './client';
-import { Appeal, LogLine, Reported, z } from './views';
+import { AppError, Appeal, LogLine, Reported, z } from './views';
 
 /** The second factor of the session in the app. */
 async function factors() {
@@ -48,6 +48,7 @@ export const team: TeamService = {
     await run('answer_appeal', { decision, accept, answer });
   },
   log: () => load(z.array(LogLine), 'moderation_log'),
+  errors: () => load(z.array(AppError), 'app_errors'),
   saveNews: async (news) => {
     await run('save_news', { id: newId(), news });
   },

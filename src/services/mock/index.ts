@@ -278,6 +278,7 @@ export const mockServices: Services = {
   user: {
     // The demo keeps them in the phone.
     prefs: () => Promise.resolve(usePrefs.getState()),
+    reportError: () => Promise.resolve(),
     setPrefs: () => Promise.resolve(),
     me: () => read(() => world().viewUser(world().me)),
     byId: (id) => read(() => world().viewUser(world().user(id))),
@@ -1076,6 +1077,7 @@ export const mockServices: Services = {
     appeals: closed,
     answerAppeal: closed,
     log: closed,
+    errors: closed,
     saveNews: closed,
     removeNews: closed,
   },

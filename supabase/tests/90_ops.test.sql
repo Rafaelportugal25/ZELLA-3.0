@@ -1,0 +1,30 @@
+-- Errors without a person in them, and the health of the server.
+begin;
+\ir helpers/world.psql
+select no_plan();
+insert into app.staff values (t.id('edu'), 'admin');
+select t.login('ana');
+select lives_ok($$select public.report_error('abc1234', 'web', '/profile/0b1c2d3e-0000-4000-8000-000000000001', 'Falhou para ana@test.local em "Rua X, 12" https://a.b/c 991234567')$$, 'the app tells what broke');
+select public.report_error('abc1234', 'web', '/profile/0b1c2d3e-0000-4000-8000-000000000002', 'Falhou para bia@test.local em "Rua Y, 9" https://a.b/d 88');
+select throws_ok('select * from app.client_errors', '42501', null, 'nobody reads it');
+select throws_ok('select public.app_errors()', 'P0001', 'not_allowed', 'but the team');
+select throws_ok('select public.health()', '42501', null, 'nor the health of the server');
+select t.login('visitor');
+select throws_ok($$select public.report_error('a', 'web', '/', 'x')$$, '42501', null, 'a visitor does not write');
+select t.root();
+select is((select count(*)::int from app.client_errors), 1, 'the same failure is one line');
+select is((select message from app.client_errors), 'Falhou para * em * * #', 'without e-mail, text, address or number');
+select is((select screen from app.client_errors), '/profile/#', 'nor whose profile it was');
+select is((select total from app.client_errors), 2, 'counted twice');
+select t.login('edu', 'aal2'); select is(public.app_errors() -> 0 ->> 'total', '2', 'the team sees it');
+select t.root();
+insert into app.settings values ('functions_url', '"http://x"') on conflict do nothing;
+select ok((app.health() ->> 'database')::boolean and (app.health() ->> 'files')::boolean and (app.health() ->> 'waiting')::boolean, 'healthy');
+select t.login('bia'); select public.publish_post(t.x(1), '{"type":"photo","sport":"run","text":"x"}');
+select t.login('caio'); select public.report('post', t.x(1), 'spam');
+select t.root(); update public.reports set created_at = now() - interval '25 hours';
+select is((app.health() ->> 'waiting')::boolean, false, 'a report nobody looked at shows');
+select app.warn_team(); select app.warn_team();
+select is((select count(*)::int from public.notifications where user_id = t.id('edu') and group_key like 'queue:%'), 1, 'and the team hears once');
+select * from finish();
+rollback;

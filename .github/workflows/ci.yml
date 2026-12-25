@@ -58,6 +58,8 @@ jobs:
       - run: npm ci
       - run: npm run db:start
       - run: npm run db:test
+      - name: A copy of the database opens
+        run: scripts/restore-test.sh
   real:
     runs-on: ubuntu-latest
     timeout-minutes: 30

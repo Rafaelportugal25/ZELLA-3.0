@@ -605,6 +605,8 @@ export const useAnswerAppeal = () =>
     services.team.answerAppeal(a.id, a.accept, a.answer),
   );
 export const useTeamLog = () => useQuery({ queryKey: ['team', 'log'], queryFn: services.team.log });
+export const useAppErrors = () =>
+  useQuery({ queryKey: ['team', 'errors'], queryFn: services.team.errors });
 export const useSaveNews = () => useAction(services.team.saveNews);
 export const useRemoveNews = () => useAction(services.team.removeNews);
 

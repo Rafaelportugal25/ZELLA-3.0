@@ -63,3 +63,18 @@ As quatro fases saíram num PR só. As telas dependem umas das outras (a foto do
 
 - GPS, câmera do QR e salvar na galeria em celular de verdade: precisam do app instalado (Marco C).
 - Eventos criados no app não têm coordenada, então o check-in deles confere só o código.
+
+## Fase 6. Moderação, privacidade e operação
+
+FEITO contra o Supabase local. Evidência: `npm run db:test` (910 testes) e `tests/real/moderation.spec.ts`.
+
+- **Painel da equipe** (`/admin`): fila por gravidade, tirar do ar, avisar, suspender, contestações, histórico e notícias. Só abre com segundo fator, e quem recusa é o servidor. Quem recebeu a decisão vê o motivo e contesta uma vez.
+- **Bloqueio em todas as superfícies**, pela API: `95_privacy` abre 24 leituras como cada um dos dois, depois de provar que antes do bloqueio eles se encontravam.
+- **Baixar meus dados:** o teste compara cada tabela da cópia com o banco, linha a linha, e falha se uma tabela nova com pessoa ficar de fora. Incluiu 10 tabelas que faltavam.
+- **Idade:** um só lugar decide (`app.age_ok`). Trocar o método não mexe nas telas nem nas outras regras.
+- **Falhas do app** chegam à equipe sem dizer de quem: nomes, números e endereços são cortados. Página de saúde, pergunta de hora em hora pela CI e aviso no app.
+- **Cópia do banco:** `scripts/restore-test.sh` copia, abre em outro banco e compara 101 tabelas. Roda na CI.
+- **Site:** cabeçalhos de segurança (CSP, HSTS e outros), cache longo e rotas. Os testes com conta real passaram com o site servido pelo simulador do Cloudflare, com esses cabeçalhos.
+- `docs/privacidade.md` e `docs/operacao.md`.
+
+PRONTO, AGUARDANDO: publicar no Cloudflare (`BLOQUEIOS.md`).

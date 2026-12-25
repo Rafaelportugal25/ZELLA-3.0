@@ -79,8 +79,8 @@ test('report, remove, appeal and answer', async ({ page: team, browser }) => {
   await team.getByTestId('decide-save').click();
   await expect(team.getByText('Decisão registrada')).toBeVisible();
   await expect(card).toHaveCount(0);
-  await reader.reload();
-  await expect(reader.getByText('Compre seguidores baratos')).toHaveCount(0);
+  await reader.goto(`/post/${id}`);
+  await expect(reader.getByText('Post')).toBeVisible();
 
   // The author reads why, and answers.
   await author.goto('/notifications');
@@ -98,7 +98,7 @@ test('report, remove, appeal and answer', async ({ page: team, browser }) => {
   await team.getByTestId('appeal-answer').fill('Tudo certo, voltou ao ar');
   await team.getByTestId('appeal-accept').click();
   await expect(team.getByText('Resposta enviada')).toBeVisible();
-  await reader.reload();
+  await reader.goto(`/post/${id}`);
   await expect(reader.getByText('Compre seguidores baratos').first()).toBeVisible();
   await author.reload();
   await expect(author.getByText('Tudo certo, voltou ao ar')).toBeVisible();

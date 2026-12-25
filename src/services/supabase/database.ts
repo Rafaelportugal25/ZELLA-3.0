@@ -1705,15 +1705,21 @@ export type Database = {
       };
       profile_private: {
         Row: {
+          age_method: string | null;
+          age_verified_at: string | null;
           birth_date: string | null;
           id: string;
         };
         ComputedFields: never;
         Insert: {
+          age_method?: string | null;
+          age_verified_at?: string | null;
           birth_date?: string | null;
           id: string;
         };
         Update: {
+          age_method?: string | null;
+          age_verified_at?: string | null;
           birth_date?: string | null;
           id?: string;
         };
@@ -2417,6 +2423,7 @@ export type Database = {
         Returns: undefined;
       };
       answer_message_request: { Args: { accept: boolean; thread: string }; Returns: undefined };
+      app_errors: { Args: Record<PropertyKey, never>; Returns: Json };
       appeal: { Args: { body: string; decision: string }; Returns: undefined };
       appeals: { Args: Record<PropertyKey, never>; Returns: Json };
       block: { Args: { person: string }; Returns: undefined };
@@ -2440,6 +2447,7 @@ export type Database = {
       };
       community_people: { Args: { community: string; wanted?: string }; Returns: Json };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
+      confirm_age: { Args: { birth: string; method: string; person: string }; Returns: undefined };
       create_challenge: { Args: { id: string; input: Json }; Returns: string };
       create_community: { Args: { id: string; input: Json }; Returns: string };
       create_event: { Args: { id: string; input: Json }; Returns: string };
@@ -2473,6 +2481,7 @@ export type Database = {
       get_post: { Args: { id: string }; Returns: Json };
       get_thread: { Args: { id: string }; Returns: Json };
       get_user: { Args: { person?: string }; Returns: Json };
+      health: { Args: Record<PropertyKey, never>; Returns: Json };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_story_seen: { Args: { person: string }; Returns: undefined };
@@ -2521,6 +2530,10 @@ export type Database = {
           reason: Database['public']['Enums']['report_reason'];
           target: Database['public']['Enums']['report_target'];
         };
+        Returns: undefined;
+      };
+      report_error: {
+        Args: { build: string; message: string; platform: string; screen: string };
         Returns: undefined;
       };
       request_connection: { Args: { person: string }; Returns: undefined };

@@ -216,3 +216,12 @@ export const LogLine = z.object({
   actor: some(z.string()),
   subject: some(z.string()),
 });
+export const AppError = z.object({
+  id: z.string(),
+  build: z.string(),
+  platform: z.string(),
+  screen: z.string(),
+  message: z.string(),
+  total: z.number(),
+  lastAt: z.string(),
+});

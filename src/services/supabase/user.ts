@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+
+import { BUILD } from '@/config/backend';
 import { useSession } from '@/store/session';
 import type { UserService } from '@/services/types';
 import type { Notification, PersonalRecord, ResumeItem, User } from '@/types/models';
@@ -107,6 +110,9 @@ export const user: UserService = {
       units,
       silenced: Object.fromEntries(silenced.map((kind) => [kind, true])),
     });
+  },
+  reportError: async (screen, message) => {
+    await run('report_error', { build: BUILD, platform: Platform.OS, screen, message });
   },
   setPrefs: async ({ theme, units, silenced }) => {
     const off = Object.entries(silenced).filter(([, isOff]) => isOff);

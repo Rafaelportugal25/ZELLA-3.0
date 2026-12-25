@@ -2028,6 +2028,8 @@ export const copy = {
     answer: 'Resposta',
     answered: 'Resposta enviada',
     logEmpty: 'Nada registrado ainda.',
+    errors: 'Falhas do app em 7 dias',
+    errorTimes: (total: number) => (total === 1 ? '1 vez' : `${total} vezes`),
     logActions: {
       'moderation.remove': 'Tirou do ar',
       'moderation.restore': 'Voltou ao ar',
