@@ -77,6 +77,12 @@ language sql stable parallel safe set search_path = '' as $$
   select (moment at time zone 'America/Sao_Paulo')::date;
 $$;
 
+-- One row of values, none of them missing. Otherwise {null} would pass every check below.
+create function app.is_list(list anycompatiblearray) returns boolean
+language sql immutable parallel safe set search_path = '' as $$
+  select case when coalesce(array_ndims(list), 1) = 1 then array_position(list, null) is null else false end;
+$$;
+
 -- A picture of the app, or a file in the folder of its owner.
 create function app.is_image(ref text, owner uuid) returns boolean
 language sql immutable parallel safe set search_path = '' as $$
@@ -86,7 +92,7 @@ language sql immutable parallel safe set search_path = '' as $$
 $$;
 create function app.are_images(refs text[], owner uuid) returns boolean
 language sql immutable parallel safe set search_path = '' as $$
-  select coalesce(bool_and(app.is_image(ref, owner)), true) from unnest(refs) ref;
+  select app.is_list(refs) and coalesce(bool_and(app.is_image(ref, owner)), true) from unnest(refs) ref;
 $$;
 create function app.is_cover(cover jsonb, owner uuid) returns boolean
 language sql immutable parallel safe set search_path = '' as $$
@@ -101,13 +107,13 @@ $$;
 -- Addresses without the protocol, so nobody saves "javascript:".
 create function app.are_links(links text[]) returns boolean
 language sql immutable parallel safe set search_path = '' as $$
-  select coalesce(bool_and(
+  select app.is_list(links) and coalesce(bool_and(
     length(link) <= 200 and link ~* '^([a-z0-9-]+\.)+[a-z]{2,}(/[^\s<>"'']*)?$'
   ), true) from unnest(links) link;
 $$;
 create function app.are_short(texts text[], max_length int) returns boolean
 language sql immutable parallel safe set search_path = '' as $$
-  select coalesce(bool_and(length(item) between 1 and max_length), true) from unnest(texts) item;
+  select app.is_list(texts) and coalesce(bool_and(length(item) between 1 and max_length), true) from unnest(texts) item;
 $$;
 
 create function app.touch() returns trigger

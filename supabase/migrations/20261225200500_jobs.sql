@@ -12,7 +12,8 @@ $$;
 create function app.clean_up() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  delete from public.rate_limits where window_start < now() - interval '2 days';
+  delete from public.rate_limits where window_start < now()
+    - case when action like 'request:%' then interval '31 days' else interval '2 days' end;
   delete from public.story_frames where expires_at < now() - interval '1 day'
     and not exists (select from public.reports where target = 'story' and target_id = id and state = 'open');
   delete from public.notifications where created_at < now() - interval '90 days';

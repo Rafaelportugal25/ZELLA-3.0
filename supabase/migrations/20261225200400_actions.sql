@@ -40,8 +40,9 @@ begin
     return jsonb_build_object('error', jsonb_build_object('http_code', 400, 'message', 'birth_date'));
   end if;
   if birth is not null and app.age(birth) < min_age then
-    insert into app.underage_attempts values (hash, (birth + make_interval(years => min_age))::date)
-    on conflict do nothing;
+    -- One day: nobody proved to own this address, so a longer one would let anybody lock out
+    -- somebody else. After the address is confirmed, set_birth_date closes the account for good.
+    insert into app.underage_attempts values (hash, app.local_day(now()) + 1) on conflict do nothing;
     return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'underage'));
   end if;
   return '{}';
@@ -244,6 +245,13 @@ begin
   delete from public.follows
   where (follower_id, followed_id) in ((me, person), (person, me));
   delete from public.recommendations where (user_id, author_id) in ((me, person), (person, me));
+  -- And out of what I run. A paid seat needs a refund, so it stays until the event.
+  delete from public.community_members m using public.communities c
+  where c.id = m.community_id and c.founder_id = me and m.user_id = person;
+  delete from public.event_rsvps r using public.events e
+  where e.id = r.event_id and e.created_by = me and r.user_id = person and e.starts_at > now()
+    and not exists (select from public.event_orders o where o.event_id = e.id and o.user_id = person
+      and o.state in ('reserved', 'processing', 'paid', 'disputed'));
   delete from public.notifications n
   where (n.user_id = me and n.actor_id = person) or (n.user_id = person and n.actor_id = me);
 end $$;
@@ -385,7 +393,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me();
 begin
   update public.posts p set text = nullif(trim(body), ''), edited_at = now()
-  where p.id = edit_post.id and p.author_id = me and p.state <> 'removed';
+  where p.id = edit_post.id and p.author_id = me and p.state = 'visible';
   if not found then perform app.fail('not_found'); end if;
 end $$;
 create function rpc.delete_post(id uuid) returns void
@@ -449,7 +457,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me();
 begin
   update public.comments c set text = trim(body), edited_at = now()
-  where c.id = edit_comment.id and c.author_id = me and c.state <> 'removed';
+  where c.id = edit_comment.id and c.author_id = me and c.state = 'visible' and app.can_see_post(c.post_id);
   if not found then perform app.fail('not_found'); end if;
 end $$;
 -- The author of the post may also clean up what is under it.
@@ -506,7 +514,7 @@ begin
   if exists (select from public.communities c where c.id = create_community.id and c.founder_id = me) then return id; end if;
   perform app.hit('community', 3, '1 day');
   perform app.lock_person(me);
-  if not app.is_cover(input -> 'cover', me) then perform app.fail('invalid'); end if;
+  if not app.is_cover(nullif(input -> 'cover', 'null'), me) then perform app.fail('invalid'); end if;
   insert into public.communities (id, name, kind, sports, city, neighborhood, description, rules,
     is_private, founder_id, cover)
   values (id, trim(input ->> 'name'), input ->> 'kind',
@@ -529,7 +537,7 @@ declare me uuid := app.require_me(); was public.communities;
 begin
   select * into was from public.communities c where c.id = update_community.id for update;
   if was.founder_id is distinct from me then perform app.fail('not_allowed'); end if;
-  if not app.is_cover(input -> 'cover', me) then perform app.fail('invalid'); end if;
+  if not app.is_cover(nullif(input -> 'cover', 'null'), me) then perform app.fail('invalid'); end if;
   update public.communities c set name = trim(input ->> 'name'), kind = input ->> 'kind',
     sports = array(select jsonb_array_elements_text(input -> 'sports'))::public.sport_id[],
     city = (input ->> 'city')::public.city_id, neighborhood = input ->> 'neighborhood',
@@ -557,7 +565,7 @@ begin
     perform app.settle_medals(me);
     return;
   end if;
-  if app.is_blocked(me, target.founder_id) then perform app.fail('not_allowed'); end if;
+  if app.is_blocked(me, target.founder_id) then perform app.fail('not_found'); end if;
   perform app.hit('join', 40, '1 day');
   insert into public.community_members (community_id, user_id, state)
   values (community, me, case when target.is_private then 'pending' else 'active' end::public.member_state)
@@ -628,7 +636,11 @@ begin
   if target.id is null or not app.can_see_community(target.community_id) then perform app.fail('not_found'); end if;
   perform app.lock_person(me);
   if not on_ then
-    delete from public.challenge_participants where challenge_id = challenge and user_id = me;
+    -- One that was finished stays: its XP depends on the workouts still being there.
+    delete from public.challenge_participants
+    where challenge_id = challenge and user_id = me and completed_at is null;
+    if not found and exists (select from public.challenge_participants
+      where challenge_id = challenge and user_id = me) then perform app.fail('not_allowed'); end if;
     return false;
   end if;
   if target.ends_at < now() then perform app.fail('not_allowed'); end if;
@@ -704,8 +716,11 @@ create function rpc.set_going(event uuid, on_ boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me(); target public.events;
 begin
-  if not app.can_see_event(event) then perform app.fail('not_found'); end if;
   if on_ then
+    if not app.can_see_event(event) then perform app.fail('not_found'); end if;
+    if exists (select from public.event_lots where event_id = event and price_cents > 0) then
+      perform app.fail('requires_payment');
+    end if;
     perform app.hit('going', 60, '1 day');
     perform app.take_seat(event, me, null);
     select * into target from public.events where id = event;
@@ -812,17 +827,13 @@ begin
     elsif code in (app.checkin_digits(event, slot), app.checkin_digits(event, slot - 1)) then how := 'code';
     else return jsonb_build_object('error', 'invalid_code'); end if;
   end if;
+  -- A phone can lie about where it is, so the position alone never confirms: it is the second proof.
+  if how is null then return jsonb_build_object('error', 'needs_code'); end if;
   if lat is not null and target.lat is not null and accuracy_m between 0 and 200 then
     near := app.metres_between(lat, lng, target.lat, target.lng) - least(accuracy_m, 100) <= target.checkin_radius_m;
+    if not near then return jsonb_build_object('error', 'too_far'); end if;
   end if;
   select exists (select from public.event_lots where event_id = event and price_cents > 0) into is_paid;
-  if how is null then
-    -- A phone can lie about where it is, so what is worth money needs the code.
-    if is_paid then return jsonb_build_object('error', 'needs_code'); end if;
-    if near is null then return jsonb_build_object('error', 'needs_code'); end if;
-    if not near then return jsonb_build_object('error', 'too_far'); end if;
-    how := 'location';
-  end if;
   if is_paid and not exists (select from public.event_orders where event_id = event and user_id = me and state = 'paid')
     and target.created_by is distinct from me
   then return jsonb_build_object('error', 'requires_payment'); end if;
@@ -831,7 +842,11 @@ begin
   insert into public.event_checkins (event_id, user_id, method, location_ok)
   values (event, me, how, near) on conflict do nothing;
   if found then
-    perform app.set_xp(me, 'checkin', event::text, true);
+    -- Once a day, and not for who runs the event and holds the code.
+    if not app.runs_event(event) and not exists (
+      select from public.xp_entries x where x.user_id = me and x.reason = 'checkin' and x.amount > 0
+        and app.local_day(x.created_at) = app.local_day(now()))
+    then perform app.set_xp(me, 'checkin', event::text, true); end if;
     perform app.settle_medals(me);
   end if;
   return jsonb_build_object('communities', communities, 'isNew', true);
@@ -888,14 +903,13 @@ begin
     when 'activity' then exists (select from public.activities a where a.id = item and app.can_see(a.user_id, a.visibility))
     else false end) then perform app.fail('not_found'); end if;
   perform app.hit('message', 60, '1 minute');
+  if target.community_id is not null and not app.can_see_inside(target.community_id) then
+    perform app.fail('not_allowed');
+  end if;
   if other is not null and exists (select from public.thread_members where thread_id = thread
     and user_id = other and state = 'pending')
-  then
-    -- Before being accepted, three messages at most.
-    if (select count(*) from public.messages where thread_id = thread and author_id = me) >= 3 then
-      perform app.fail('not_allowed');
-    end if;
-  end if;
+  -- Before being accepted, three a month. Erasing them or being refused does not start again.
+  then perform app.hit('request:' || other, 3, '30 days'); end if;
   insert into public.messages (id, thread_id, author_id, text, attachment_kind, attachment_id)
   values (id, thread, me, coalesce(trim(body), ''), kind, item);
   update public.threads set last_message_at = now() where threads.id = thread;
@@ -912,7 +926,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me();
 begin
   if not exists (select from public.messages m where m.id = message and m.state = 'visible'
-    and app.is_in_thread(m.thread_id)) then perform app.fail('not_found'); end if;
+    and app.is_in_thread(m.thread_id) and (m.author_id = me or app.can_see(m.author_id, 'public'))) then perform app.fail('not_found'); end if;
   if reaction is null then
     delete from public.message_reactions where message_id = message and user_id = me;
   else
@@ -955,40 +969,61 @@ create function app.set_state(target public.report_target, item uuid, wanted pub
 language plpgsql security definer set search_path = '' as $$
 begin
   case target
-    when 'post' then update public.posts set state = wanted where id = item;
-    when 'comment' then update public.comments set state = wanted where id = item;
-    when 'story' then update public.story_frames set state = wanted where id = item;
-    when 'message' then update public.messages set state = wanted where id = item;
-    when 'community' then update public.communities set state = wanted where id = item;
-    when 'event' then update public.events set state = wanted where id = item;
+    when 'post' then update public.posts set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
+    when 'comment' then update public.comments set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
+    when 'story' then update public.story_frames set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
+    when 'message' then update public.messages set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
+    when 'community' then update public.communities set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
+    when 'event' then update public.events set state = wanted where id = item and (wanted <> 'under_review' or state = 'visible');
     -- A person is never hidden by the reports alone: somebody decides.
     when 'profile' then null;
   end case;
 end $$;
+create function app.snapshot(target public.report_target, item uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case target
+    when 'post' then (select to_jsonb(x) - 'search' from public.posts x where id = item)
+    when 'comment' then (select to_jsonb(x) from public.comments x where id = item)
+    when 'story' then (select to_jsonb(x) from public.story_frames x where id = item)
+    when 'message' then (select to_jsonb(x) from public.messages x where id = item)
+    when 'profile' then (select jsonb_build_object('name', name, 'headline', headline, 'bio', bio,
+      'photo', photo, 'cover', cover, 'links', links) from public.profiles where id = item)
+    when 'community' then (select to_jsonb(x) - 'search' from public.communities x where id = item)
+    when 'event' then (select to_jsonb(x) - 'search' from public.events x where id = item) end;
+$$;
 create function rpc.report(target public.report_target, item uuid, reason public.report_reason,
   details text default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := app.require_me(); subject uuid := app.author_of(target, item); can boolean; total int;
+declare me uuid := app.require_me(); subject uuid := app.author_of(target, item);
+  can boolean; total int; is_new int; alone int;
 begin
   can := case target
     when 'post' then app.can_see_post(item)
     when 'comment' then exists (select from public.comments c where c.id = item and app.can_see_post(c.post_id))
     when 'story' then app.can_see(subject, 'public')
     when 'message' then exists (select from public.messages m where m.id = item and app.is_in_thread(m.thread_id))
-    when 'profile' then exists (select from public.profiles p where p.id = item and p.onboarded)
+    when 'profile' then true
     when 'community' then app.can_see_community(item)
     when 'event' then app.can_see_event(item) end;
   if not coalesce(can, false) then perform app.fail('not_found'); end if;
   if subject = me then perform app.fail('not_allowed'); end if;
+  -- The same answer for a profile that does not exist and for one that blocked who reports.
+  if subject is null then return; end if;
   perform app.hit('report', 20, '1 day');
-  insert into public.reports (reporter_id, target, target_id, subject_id, reason, details)
-  values (me, target, item, subject, reason, nullif(trim(details), '')) on conflict do nothing;
-  -- Several people, or one alone about a child: hidden until somebody looks at it.
+  insert into public.reports (reporter_id, target, target_id, subject_id, reason, details, snapshot)
+  values (me, target, item, subject, reason, nullif(trim(details), ''), app.snapshot(target, item))
+  on conflict do nothing;
+  get diagnostics is_new = row_count;
+  if is_new = 0 then return; end if;
   select count(*) into total from public.reports r where r.target = report.target and r.target_id = item
     and r.state = 'open';
-  if total >= (app.setting('reports_to_hide'))::int or reason = 'minor_safety' then
-    perform app.set_state(target, item, 'under_review');
-  end if;
+  -- One person alone hides only a single piece of content about a child, twice a day, and never
+  -- again after a report of theirs was turned down.
+  select count(*) into alone from public.reports r where r.reporter_id = me and r.reason = 'minor_safety'
+    and r.target in ('post', 'comment', 'story', 'message') and (r.state = 'dismissed' or r.created_at > now() - interval '1 day');
+  if total >= (app.setting('reports_to_hide'))::int
+    or (reason = 'minor_safety' and target in ('post', 'comment', 'story', 'message') and alone <= 2)
+  then perform app.set_state(target, item, 'under_review'); end if;
 end $$;
 
 revoke execute on all functions in schema app from anon;

@@ -15,12 +15,25 @@ language sql stable security definer parallel safe set search_path = '' as $$
     where low_id = least(a, b) and high_id = greatest(a, b) and accepted_at is not null
   );
 $$;
+-- Who may look around: an adult, by the date they told. Google and Apple do not tell it.
+create function app.is_adult() returns boolean
+language sql stable security definer parallel safe set search_path = '' as $$
+  select exists (
+    select from public.profiles p join public.profile_private v using (id)
+    where p.id = auth.uid() and p.status <> 'underage' and v.birth_date is not null
+  );
+$$;
+-- Who may write: with the profile complete and not suspended.
+create function app.can_write() returns boolean
+language sql stable security definer parallel safe set search_path = '' as $$
+  select exists (select from public.profiles where id = auth.uid() and onboarded and status = 'active');
+$$;
 create function app.can_see(owner uuid, visible_to public.visibility) returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
   select case
     when auth.uid() is null or owner is null then false
     when owner = auth.uid() then true
-    when visible_to = 'private' then false
+    when visible_to = 'private' or not app.is_adult() then false
     else not app.is_blocked(auth.uid(), owner)
       and exists (select from public.profiles where id = owner and onboarded and status = 'active')
       and (visible_to = 'public' or app.are_connected(auth.uid(), owner))
@@ -47,26 +60,30 @@ $$;
 -- A private community shows its card to everyone and what happens inside only to its members.
 create function app.can_see_community(community uuid) returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
-  select auth.uid() is not null and exists (
+  select app.is_adult() and exists (
     select from public.communities
     where id = community and (state = 'visible' or founder_id = auth.uid())
   );
 $$;
 create function app.can_see_inside(community uuid) returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
-  select auth.uid() is not null and exists (
+  select app.is_adult() and exists (
     select from public.communities c
     where c.id = community and (c.state = 'visible' or c.founder_id = auth.uid())
+      and (c.founder_id is null or not app.is_blocked(auth.uid(), c.founder_id))
       and (not c.is_private or app.role_in(c.id) is not null)
   );
 $$;
 create function app.can_see_event(event uuid) returns boolean
 language sql stable security definer parallel safe set search_path = '' as $$
-  select auth.uid() is not null and exists (
+  select app.is_adult() and exists (
     select from public.events e
     where e.id = event and (e.state = 'visible' or e.created_by = auth.uid())
+      and (e.created_by is null or not app.is_blocked(auth.uid(), e.created_by))
       and (app.can_see_inside(e.community_id)
-        or exists (select from public.event_rsvps where event_id = e.id and user_id = auth.uid()))
+        -- Who paid still needs the address after leaving the community.
+        or exists (select from public.event_orders where event_id = e.id and user_id = auth.uid()
+          and state in ('paid', 'disputed')))
   );
 $$;
 create function app.can_see_post(post uuid) returns boolean
@@ -79,6 +96,7 @@ language sql stable security definer parallel safe set search_path = '' as $$
         and app.can_see(p.author_id, p.visibility)
         and (p.community_id is null or app.can_see_inside(p.community_id))
         and (p.event_id is null or app.can_see_event(p.event_id))
+        and (p.activity_id is null or app.can_see_section(p.author_id, 'activity'))
       ))
   );
 $$;
@@ -106,13 +124,13 @@ language sql stable security definer parallel safe set search_path = '' as $$
 $$;
 
 revoke execute on all functions in schema app from public, anon;
-grant execute on function app.can_see(uuid, public.visibility),
+grant execute on function app.can_see(uuid, public.visibility), app.is_adult(), app.can_write(),
   app.can_see_section(uuid, public.profile_section), app.can_see_community(uuid),
   app.can_see_inside(uuid), app.can_see_event(uuid), app.can_see_post(uuid),
   app.is_in_thread(uuid), app.is_staff(), app.role_in(uuid),
   -- Used by check constraints and generated columns, which run as the caller.
   app.plain(text), app.is_image(text, uuid), app.are_images(text[], uuid), app.is_cover(jsonb, uuid),
-  app.are_links(text[]), app.are_short(text[], int), app.local_day(timestamptz), app.fail(text),
+  app.are_links(text[]), app.is_list(anycompatiblearray), app.are_short(text[], int), app.local_day(timestamptz), app.fail(text),
   app.touch()
   to authenticated, service_role;
 
@@ -127,7 +145,9 @@ begin
 end $$;
 
 -- People. The counters, the XP, the state and the onboarding are not in the list of the update.
-grant select on public.profiles to authenticated;
+-- The goal is personal ("perder peso"); a race is told by rpc.get_user.
+grant select (id, name, headline, bio, city, neighborhood, sports, level, times, photo, cover, links,
+  pinned, onboarded, xp, connections_count, followers_count, created_at) on public.profiles to authenticated;
 grant update (name, headline, bio, city, neighborhood, sports, level, times, goal_kind,
   goal_event_id, goal_date, photo, cover, links, pinned) on public.profiles to authenticated;
 create policy "seen by who may see the person" on public.profiles for select to authenticated
@@ -280,7 +300,11 @@ create policy "erased by the person" on public.saved_events for delete to authen
   using (user_id = (select auth.uid()));
 
 -- Feed
-grant select on public.news, public.posts, public.post_kudos, public.comments, public.comment_likes,
+-- Without with_ids: who else was there is told only to who may see those people.
+grant select (id, author_id, type, text, title, sport, images, activity_id, event_id, community_id,
+  challenge_id, news_id, points, visibility, state, kudos_count, comment_count, created_at, edited_at)
+  on public.posts to authenticated;
+grant select on public.news, public.post_kudos, public.comments, public.comment_likes,
   public.story_frames to authenticated;
 create policy "published ones" on public.news for select to authenticated using (is_published);
 create policy "seen by who may see the post" on public.posts for select to authenticated
@@ -326,14 +350,17 @@ create policy "only members" on public.threads for select to authenticated
 create policy "only members" on public.thread_members for select to authenticated
   using (app.is_in_thread(thread_id));
 create policy "only members" on public.messages for select to authenticated
-  using (app.is_in_thread(thread_id) and (state = 'visible' or author_id = (select auth.uid())));
+  using (app.is_in_thread(thread_id) and (author_id = (select auth.uid())
+    or (state = 'visible' and app.can_see(author_id, 'public'))));
 create policy "only members" on public.message_reactions for select to authenticated
   using (exists (
     select from public.messages m where m.id = message_id and app.is_in_thread(m.thread_id)
   ));
 
 -- System
-grant select on public.notifications, public.reports, public.moderation_actions, public.consents,
+grant select (id, reporter_id, target, target_id, reason, details, state, created_at) on public.reports
+  to authenticated;
+grant select on public.notifications, public.moderation_actions, public.consents,
   public.entitlements to authenticated;
 grant update (read_at), delete on public.notifications to authenticated;
 create policy "only the person" on public.notifications for select to authenticated
@@ -354,14 +381,10 @@ create policy "only the person" on public.consents for select to authenticated
   using (user_id = (select auth.uid()));
 create policy "only the person" on public.entitlements for select to authenticated
   using (user_id = (select auth.uid()));
-grant select, insert, delete on public.search_history, public.paywall_claims to authenticated;
-grant update (created_at) on public.search_history to authenticated;
+grant select, delete on public.search_history to authenticated;
+grant select, insert, delete on public.paywall_claims to authenticated;
 create policy "read by the person" on public.search_history for select to authenticated
   using (user_id = (select auth.uid()));
-create policy "created by the person" on public.search_history for insert to authenticated
-  with check (user_id = (select auth.uid()));
-create policy "changed by the person" on public.search_history for update to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "erased by the person" on public.search_history for delete to authenticated
   using (user_id = (select auth.uid()));
 revoke delete on public.paywall_claims from authenticated;
@@ -369,6 +392,30 @@ create policy "read by the person" on public.paywall_claims for select to authen
   using (user_id = (select auth.uid()));
 create policy "created by the person" on public.paywall_claims for insert to authenticated
   with check (user_id = (select auth.uid()));
+
+-- What is written straight into the tables: only by active accounts, and within a limit.
+create function app.cap_rows() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare total int;
+begin
+  if auth.uid() is null then return null; end if;
+  execute format('select count(*) from public.%I where user_id = $1', tg_table_name) into total using auth.uid();
+  if total > tg_argv[0]::int then perform app.fail('rate_limited'); end if;
+  return null;
+end $$;
+do $$
+declare item record;
+begin
+  for item in select * from (values ('personal_records', 100), ('resume_items', 100), ('plan_days', 800),
+    ('mutes', 2000), ('saved_events', 1000), ('saved_posts', 5000), ('hidden_posts', 5000),
+    ('story_views', 20000), ('paywall_claims', 10)) x (name, most)
+  loop
+    execute format('create policy "active accounts" on public.%I as restrictive for insert to authenticated
+      with check ((select app.can_write()))', item.name);
+    execute format('create trigger cap_rows after insert on public.%I for each statement
+      execute function app.cap_rows(%L)', item.name, item.most);
+  end loop;
+end $$;
 
 -- Only the server: no grant and no row for anybody else.
 create policy "server only" on public.push_tokens for all to authenticated using (false);

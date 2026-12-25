@@ -7,9 +7,9 @@ create table public.profiles (
   bio text not null default '' check (length(bio) <= 600),
   city public.city_id,
   neighborhood text check (length(neighborhood) between 1 and 60),
-  sports public.sport_id[] not null default '{}' check (cardinality(sports) <= 12),
+  sports public.sport_id[] not null default '{}' check (cardinality(sports) <= 12 and app.is_list(sports)),
   level public.level,
-  times public.training_time[] not null default '{}' check (cardinality(times) <= 4),
+  times public.training_time[] not null default '{}' check (cardinality(times) <= 4 and app.is_list(times)),
   goal_kind public.goal_kind,
   goal_event_id uuid,
   goal_date timestamptz,
@@ -46,7 +46,8 @@ create table public.user_prefs (
   user_id uuid primary key references public.profiles on delete cascade,
   theme text not null default 'dark' check (theme in ('dark', 'light', 'system')),
   units text not null default 'km' check (units in ('km', 'mi')),
-  silenced public.notification_kind[] not null default '{}',
+  silenced public.notification_kind[] not null default '{}'
+    check (cardinality(silenced) <= 10 and app.is_list(silenced)),
   show_message_text boolean not null default false,
   updated_at timestamptz not null default now()
 );
@@ -251,7 +252,7 @@ create table public.communities (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(name) between 3 and 80),
   kind text not null check (kind in ('club', 'box', 'coaching', 'group')),
-  sports public.sport_id[] not null check (cardinality(sports) between 1 and 12),
+  sports public.sport_id[] not null check (cardinality(sports) between 1 and 12 and app.is_list(sports)),
   city public.city_id not null,
   neighborhood text not null check (length(neighborhood) between 1 and 60),
   description text not null check (length(description) between 1 and 1000),
@@ -619,6 +620,8 @@ create table public.reports (
   subject_id uuid references public.profiles on delete set null,
   reason public.report_reason not null,
   details text check (length(details) <= 1000),
+  -- What it said when it was reported: the author may erase it, the evidence stays.
+  snapshot jsonb,
   state text not null default 'open' check (state in ('open', 'upheld', 'dismissed')),
   created_at timestamptz not null default now(),
   resolved_at timestamptz,

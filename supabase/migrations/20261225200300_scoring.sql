@@ -87,9 +87,12 @@ create trigger count_activity after insert or delete on public.activities
 create function app.count_checkin() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_op = 'INSERT' then
+  -- Who created the event holds the code, so their own check-in is worth nothing.
+  if tg_op = 'INSERT' and not exists (select from public.events
+    where id = new.event_id and created_by = new.user_id) then
     perform app.add_points(new.user_id, app.local_day(new.created_at), 0, 1);
-  else
+  elsif tg_op = 'DELETE' and not exists (select from public.events
+    where id = old.event_id and created_by = old.user_id) then
     perform app.add_points(old.user_id, app.local_day(old.created_at), 0, -1);
   end if;
   return null;
@@ -97,13 +100,14 @@ end $$;
 create trigger count_checkin after insert or delete on public.event_checkins
   for each row execute function app.count_checkin();
 
--- 1 point per hour, 5 per check-in, last 30 days. More than 6 hours in a day do not count, nor what
+-- 1 point per hour, 5 per check-in, last 30 days. More than 6 hours or one check-in
+-- in a day do not count, nor what
 -- came before the person joined.
 create function app.member_points(community uuid)
 returns table (user_id uuid, points numeric)
 language sql stable security definer set search_path = '' as $$
   select m.user_id,
-    coalesce(sum(least(d.seconds, 21600) / 3600.0 + d.checkins * 5), 0)
+    coalesce(sum(least(d.seconds, 21600) / 3600.0 + least(d.checkins, 1) * 5), 0)
   from public.community_members m
   left join public.daily_points d on d.user_id = m.user_id
     and d.day > app.local_day(now()) - 30
@@ -116,7 +120,7 @@ returns table (community_id uuid, points int, active_members int, points_per_mem
   "position" int)
 language sql stable security definer set search_path = '' as $$
   with recent as materialized (
-    select user_id, day, least(seconds, 21600) / 3600.0 + checkins * 5 as points
+    select user_id, day, least(seconds, 21600) / 3600.0 + least(checkins, 1) * 5 as points
     from public.daily_points where day > app.local_day(now()) - 30
   ), totals as (
     select c.id, c.name, coalesce(sum(r.points), 0) as points,
@@ -187,7 +191,7 @@ language sql stable security definer set search_path = '' as $$
   from public.challenges c
   join public.activities a on a.user_id = person and a.sport = c.sport
     and a.started_at >= greatest(c.starts_at, c.created_at - interval '5 minutes')
-    and a.started_at <= c.ends_at
+    and a.started_at <= c.ends_at and a.duration_sec >= 600
   where c.id = challenge;
 $$;
 -- Gives or takes back the XP of the challenges. Returns the ones just finished.
@@ -372,7 +376,14 @@ begin
   elsif not is_ then
     delete from public.thread_members where thread_id = thread and user_id = person;
     delete from public.challenge_participants p using public.challenges c
-    where p.challenge_id = c.id and c.community_id = community and p.user_id = person;
+    where p.challenge_id = c.id and c.community_id = community and p.user_id = person
+      and p.completed_at is null;
+    -- The seats of a private community go with it, but for the paid ones.
+    delete from public.event_rsvps r using public.events e, public.communities o
+    where e.id = r.event_id and o.id = e.community_id and o.id = community and o.is_private
+      and r.user_id = person and e.starts_at > now()
+      and not exists (select from public.event_orders b where b.event_id = e.id and b.user_id = person
+        and b.state in ('reserved', 'processing', 'paid', 'disputed'));
   end if;
   return null;
 end $$;

@@ -28,7 +28,6 @@ select public.create_event(t.x(9), jsonb_build_object('communityId', t.x(7), 'na
 select public.send_message(t.x(10), public.thread_with(t.id('bia')), 'Oi, Bia');
 insert into public.saved_posts values (t.id('ana'), t.x(4));
 insert into public.hidden_posts select t.id('ana'), id from public.posts where activity_id = t.x(1);
-insert into public.search_history (user_id, query) values (t.id('ana'), 'leblon');
 insert into public.saved_events values (t.id('ana'), t.x(9));
 insert into public.mutes values (t.id('ana'), t.id('caio'));
 insert into public.plan_days (user_id, day) values (t.id('ana'), current_date);
@@ -47,6 +46,7 @@ select t.login('ana');
 select public.answer_member(t.x(7), t.id('edu'), true);
 select public.set_moderator(t.x(7), t.id('edu'), true);
 select t.root();
+insert into public.search_history (user_id, query) values (t.id('ana'), 'leblon');
 insert into public.activity_routes (activity_id, points) values (t.x(1), '[[-22.98,-43.22,0,0]]');
 insert into public.event_checkins (event_id, user_id, method) values (t.x(9), t.id('ana'), 'code');
 insert into public.coach_messages (user_id, is_mine, text) values (t.id('ana'), true, 'Oi');
