@@ -191,7 +191,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:4173/auth/callback", "http://localhost:8081/auth/callback", "zella://auth/callback"],
+    "additional_redirect_urls": ["http://localhost:4173/auth/callback?flow=*", "http://localhost:8081/auth/callback?flow=*", "zella://auth/callback?flow=*"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -283,22 +283,29 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
-
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      // The link carries its own proof, so it opens on any device. The free plan only accepts these
+      // texts after the SMTP is set (BLOQUEIOS.md).
+      "template": {
+        "confirmation": {
+          "subject": "Confirme seu e-mail no ZELLA",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Troque sua senha do ZELLA",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirme o novo e-mail do ZELLA",
+          "content_path": "./supabase/templates/email_change.html"
+        }
+      },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Sua senha do ZELLA mudou",
+          "content_path": "./supabase/templates/password_changed.html"
+        }
+      }
     },
 
     "sms": {
@@ -337,11 +344,13 @@
     // },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
+    "hook": {
+      "before_user_created": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/app/before_user_created"
+      }
+    },
     // "hook": {
-    //   "before_user_created": {
-    //     "enabled": true,
-    //     "uri": "pg-functions://postgres/auth/before-user-created-hook"
-    //   },
     //   // This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
     //   "custom_access_token": {
     //     "enabled": true,

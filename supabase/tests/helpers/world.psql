@@ -1,0 +1,39 @@
+-- A small world, built through the same functions the app calls.
+-- Ana owns everything. Bia is her connection, Caio a stranger, Davi was blocked by her, Edu
+-- moderates her private community, Fefe asked to join it.
+create extension if not exists pgtap with schema extensions;
+create schema t;
+grant usage on schema t to authenticated, anon;
+\ir open_reads.psql
+
+create table t.people (name text primary key, id uuid);
+grant select on t.people to authenticated, anon;
+insert into t.people values
+  ('ana', '00000000-0000-4000-8000-00000000000a'), ('bia', '00000000-0000-4000-8000-00000000000b'),
+  ('caio', '00000000-0000-4000-8000-00000000000c'), ('davi', '00000000-0000-4000-8000-00000000000d'),
+  ('edu', '00000000-0000-4000-8000-00000000000e'), ('fefe', '00000000-0000-4000-8000-00000000000f');
+
+create function t.id(who text) returns uuid language sql stable as $$ select id from t.people where name = who $$;
+create function t.x(n int) returns uuid language sql immutable as $$
+  select ('10000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
+create function t.login(who text, aal text default 'aal1') returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', case when who = 'visitor' then '{"role":"anon"}' else
+    json_build_object('sub', t.id(who), 'role', 'authenticated', 'aal', aal)::text end, true);
+  perform set_config('role', case when who = 'visitor' then 'anon' else 'authenticated' end, true);
+end $$;
+create function t.root() returns void language sql as $$
+  select set_config('role', 'postgres', true), set_config('request.jwt.claims', '', true); $$;
+grant execute on all functions in schema t to authenticated, anon;
+
+insert into auth.users (id, email, raw_user_meta_data, aud, role)
+select id, name || '@test.local', json_build_object('name', initcap(name) || ' Teste', 'birth_date', '1995-05-05',
+  'terms_version', '1'), 'authenticated', 'authenticated' from t.people;
+update public.profiles set city = 'rj', neighborhood = 'Leblon', sports = '{run}', level = 'beginner', times = '{early}';
+do $$ declare who text; begin
+  for who in select name from t.people loop
+    perform t.login(who); perform public.complete_onboarding();
+  end loop;
+  perform t.root();
+end $$;

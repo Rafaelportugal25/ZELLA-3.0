@@ -1,0 +1,82 @@
+-- Live updates, routes, the copy of the data and the end of an account.
+begin;
+\ir helpers/world.psql
+select no_plan();
+create function t.told(who text) returns table (event text, payload jsonb) language sql security definer as $$
+  select m.event, m.payload - 'id' from realtime.messages m where m.topic = 'user:' || t.id(who) order by m.inserted_at, m.id $$;
+create function t.hush() returns void language sql security definer as $$ delete from realtime.messages $$;
+create function t.line() returns jsonb language sql immutable as $$
+  select jsonb_agg(jsonb_build_array(-22.98 + n * 0.00045, -43.22) order by n) from generate_series(0, 20) n $$;
+grant execute on all functions in schema t to authenticated;
+
+select t.login('ana'); select public.request_connection(t.id('bia'));
+select is((select count(*)::int from t.told('bia') where event = 'news'), 1, 'a request tells the other person');
+select t.login('bia'); select public.answer_connection(t.id('ana'), true); select t.hush();
+
+-- Messages.
+select public.send_message(t.x(1), public.thread_with(t.id('ana')), 'Segredo');
+select is((select payload from t.told('ana') where event = 'message'),
+  jsonb_build_object('threadId', public.thread_with(t.id('ana'))), 'a message tells only where it is, not what it says');
+select is((select count(*)::int from t.told('caio')), 0, 'and tells nobody else');
+select t.hush(); select t.root(); update public.thread_members set last_read_at = now() - interval '1 hour'; select t.hush();
+select t.login('ana'); select public.mark_thread_read(public.thread_with(t.id('bia')));
+select is((select count(*)::int from t.told('bia')), 1, 'opening it tells who wrote');
+select t.hush(); select public.mark_thread_read(public.thread_with(t.id('bia')));
+select is((select count(*)::int from t.told('bia')), 0, 'only once');
+select public.tell_typing(public.thread_with(t.id('bia')));
+select is((select payload ->> 'userId' from t.told('bia') where event = 'typing'), t.id('ana')::text, 'the other side sees who is writing');
+select t.login('caio');
+select throws_ok(format('select public.tell_typing(%L)', (select id from public.threads limit 1)), 'P0001', 'not_found', 'nobody outside writes in it');
+select t.hush(); select public.send_message(t.x(2), public.thread_with(t.id('ana')), 'Oi');
+select t.hush(); select public.tell_typing(public.thread_with(t.id('ana')));
+select is((select count(*)::int from t.told('ana')), 0, 'a request does not show that somebody is typing');
+
+-- Who may listen. The rule reads the topic of the connection.
+select t.root(); select realtime.send('{}', 'news', 'user:' || t.id('ana'), true);
+select t.login('ana'); select set_config('realtime.topic', 'user:' || t.id('ana'), true);
+select isnt_empty($$select 1 from realtime.messages$$, 'listens to the own channel');
+select t.login('caio');
+select is_empty($$select 1 from realtime.messages$$, 'and never to the one of another');
+select throws_ok($$insert into realtime.messages (topic, extension, event, private) values ('user:' || t.id('ana'), 'broadcast', 'x', true)$$,
+  '42501', null, 'nor writes to it');
+
+-- Routes. A straight line of 1 km to the north, a point every 50 m.
+select t.login('ana');
+select public.publish_activity(t.x(10), jsonb_build_object('sport', 'run', 'title', 'x', 'source', 'live', 'startedAt', now() - interval '40 minutes',
+  'durationSec', 600, 'distanceKm', 1, 'visibility', 'public'));
+select public.save_route(t.x(10), t.line());
+select is(jsonb_array_length(public.get_activity(t.x(10)) -> 'route'), 21, 'the owner sees the whole route');
+select t.login('bia');
+select is(public.get_activity(t.x(10)) -> 'route', null, 'nobody else, before it is shared');
+select throws_ok($$select public.set_route_shared(t.x(10), true)$$, 'P0001', 'not_allowed', 'nor shares it for her');
+select throws_ok($$select public.save_route(t.x(10), t.line())$$, 'P0001', 'not_allowed', 'nor changes it');
+select t.login('ana'); select public.set_route_shared(t.x(10), true); select t.login('bia');
+select is(jsonb_array_length(public.get_activity(t.x(10)) -> 'route'), 13, 'shared, without 200 m at each end');
+select is_empty($$select 1 from public.activity_routes$$, 'and the table itself stays closed');
+select t.login('ana');
+select throws_ok($$select public.save_route(t.x(10), '[["a","b"],[1,2]]')$$, 'P0001', 'invalid', 'a route is made of numbers');
+
+-- The copy of the data.
+select is(public.export_data() -> 'account' ->> 'email', 'ana@test.local', 'the copy has the account');
+select is(public.export_data() ->> 'birth_date', '1995-05-05', 'and what only she can see');
+select is((select count(*)::int from jsonb_array_elements(public.export_data() -> 'messages') m where m ->> 'author_id' <> t.id('ana')::text), 0,
+  'and nothing written by others in the conversations');
+select t.login('visitor');
+select throws_ok($$select public.export_data()$$, '42501', null, 'a visitor has no copy');
+
+-- Leaving.
+select t.login('ana');
+select public.create_community(t.x(20), '{"name":"Com moderador","kind":"group","sports":["run"],"city":"rj","neighborhood":"Leblon","description":"x","rules":[],"isPrivate":false}');
+select public.create_community(t.x(21), '{"name":"Sozinha","kind":"group","sports":["run"],"city":"rj","neighborhood":"Leblon","description":"x","rules":[],"isPrivate":false}');
+select t.login('caio'); select public.set_member(t.x(20), true);
+select t.login('edu'); select public.set_member(t.x(20), true);
+select t.login('ana'); select public.set_moderator(t.x(20), t.id('edu'), true);
+select t.root(); delete from auth.users where id = t.id('ana');
+select is((select founder_id from public.communities where id = t.x(20)), t.id('edu'), 'the moderator takes over the community');
+select is((select role::text from public.community_members where community_id = t.x(20) and user_id = t.id('edu')), 'founder', 'as its founder');
+select is((select member_count from public.communities where id = t.x(20)), 2, 'and the count is right');
+select is_empty($$select 1 from public.communities where id = t.x(21)$$, 'an empty one goes with her');
+select is((select count(*)::int from public.profiles where id = t.id('ana')) + (select count(*)::int from public.posts where author_id = t.id('ana'))
+  + (select count(*)::int from public.messages where author_id = t.id('ana')) + (select count(*)::int from public.activity_routes), 0, 'nothing of hers stays');
+select * from finish();
+rollback;
