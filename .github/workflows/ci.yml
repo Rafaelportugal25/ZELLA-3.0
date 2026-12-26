@@ -57,7 +57,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run db:start
+      # The registry of the images sometimes refuses the first try.
+      - run: npm run db:start || (npx supabase stop --no-backup; sleep 20; npm run db:start)
       - run: npm run db:test
       - name: A copy of the database opens
         run: scripts/restore-test.sh
@@ -70,7 +71,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run db:start
+      # The registry of the images sometimes refuses the first try.
+      - run: npm run db:start || (npx supabase stop --no-backup; sleep 20; npm run db:start)
       - run: npm run e2e:real
       - uses: actions/upload-artifact@v4
         if: failure()
