@@ -111,3 +111,65 @@ FEITO em teste local, com a função de verdade e uma IA de mentira. Evidência:
 **Revisão de segurança:** 2 achados críticos, 6 importantes e 8 médios, todos corrigidos. Os críticos: 93 de 158 frases de perigo escritas pela revisão passavam pela lista, e um alerta do próprio modelo era ignorado. Também: 10% de carga somava a cada mudança aplicada, dor contada na mensagem anterior era esquecida, e a média de atletas podia revelar treinos privados.
 
 PRONTO, AGUARDANDO (`BLOQUEIOS.md`): a chave da Anthropic, para avaliar o modelo de verdade e **medir** o custo por conversa; e a revisão do educador físico e do médico.
+
+## Fase 9. Celular: avisos, GPS e relógios
+
+| Parte                                                                             | Estado                                                  | Evidência                                                                                |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Avisos: fila no servidor, silêncio, bloqueio, horário da noite, aparelho que some | FEITO no servidor, com um serviço de mentira            | `supabase/tests/97_push.test.sql`, `tests/real/push.spec.ts`                             |
+| Aviso chegando num celular                                                        | PRONTO, AGUARDANDO conta Expo                           | `BLOQUEIOS.md`                                                                           |
+| GPS com a tela apagada, pausa, subida, pontos ruins fora                          | PRONTO, AGUARDANDO um celular                           | Conta testada em `tests/unit/track.test.ts`                                              |
+| Whoop e Oura                                                                      | FEITO com fabricantes de mentira; AGUARDANDO credencial | `tests/real/health.spec.ts`, `supabase/tests/98_health.test.sql`                         |
+| Apple Saúde e Health Connect                                                      | PRONTO, AGUARDANDO um celular                           | Conta testada em `tests/unit/health.test.ts`; permissões conferidas nos projetos nativos |
+| Garmin                                                                            | FORA DO CÓDIGO: depende de aprovação                    | "Em breve" no app                                                                        |
+
+- A tela apagada não mostra mensagem nem dado de saúde, a não ser que a pessoa escolha.
+- O que o relógio não mede aparece vazio. A recuperação calculada aqui se chama estimativa e só aparece depois de 7 noites.
+- O app do iPhone e o do Android compilam o código (`expo export`) e os projetos nativos são gerados sem erro. **Nenhum dos dois rodou num aparelho.**
+- O Android deixou de pedir acesso à galeria inteira, a músicas e a "desenhar sobre outros apps".
+
+**Revisão do celular:** 13 achados, todos corrigidos. Os mais sérios: o registro dos avisos podia entrar num laço sem fim, e o GPS parava ao fechar a tela no Android.
+
+**Revisão de segurança e banco:** 11 achados, 1 crítico, todos corrigidos. O crítico: desconectar o relógio no meio de uma busca deixava dados de saúde para trás. Também: retirar a autorização pela API não apagava nada, uma chave estragada parava a busca de todos, e um aviso atrasado podia tocar à noite. Testes novos em `97_push.test.sql`, `98_health.test.sql` e `health.spec.ts`. Um ponto só se confirma com o Whoop de verdade: se devolver a chave antiga derruba a conexão nova feita logo em seguida.
+
+## Fase 10. Lojas
+
+PRONTO, AGUARDANDO as contas e a sua autorização para enviar.
+
+- `docs/lojas.md`: textos, respostas de privacidade conferidas com o código, classificação, notas para o revisor e a lista da Apple para conteúdo de usuários.
+- Páginas públicas `/legal/terms`, `/legal/privacy` e `/legal/delete`, que as lojas exigem.
+- `npm run store:shots` gera as capturas, sem rosto reconhecível, e a imagem de destaque do Google.
+- Marcas: o símbolo só aparece quando dá para conectar. Strava saiu das contas reais.
+- Fotos: 9 com pessoa reconhecível, marcadas. 69 sem autoria confirmada, listadas em `BLOQUEIOS.md`. Nenhum crédito inventado.
+- Falta: o e-mail de suporte.
+
+## Provas finais (seção 6), no computador
+
+| Passo                                                | Evidência                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1. Cadastro, e-mail, boas-vindas                     | `auth.spec.ts`, `proof.spec.ts`                                          |
+| 2. Foto, reação, comentário e aviso sem recarregar   | `proof.spec.ts`                                                          |
+| 3. Conversa; Carla tenta ler pela API e não consegue | `proof.spec.ts`                                                          |
+| 4. Comunidade, evento, check-in que conta uma vez    | `social.spec.ts`, `proof.spec.ts` (5 pedidos juntos, 1 efeito)           |
+| 5. Denúncia, remoção, aviso, contestação             | `moderation.spec.ts`                                                     |
+| 6. Bloqueio: somem em perfil, busca, feed, conversas | `proof.spec.ts`                                                          |
+| 7. Senha nova em outro aparelho, tudo lá             | `proof.spec.ts`                                                          |
+| 8. Baixar dados e excluir; perfil e fotos somem      | `proof.spec.ts`                                                          |
+| 9. Pro, Coach, inscrição e devolução                 | `pay.spec.ts`, `money.spec.ts`, `coach.spec.ts`, com serviços de mentira |
+| 10. Demonstração igual e sem chamar o servidor       | `tests/e2e/`, `proof.spec.ts` (nenhum pedido ao servidor)                |
+
+**Falta repetir no link publicado.** O roteiro está pronto: `npm run e2e:proof` com `PROOF_URL` (explicação no arquivo).
+
+**Velocidade** (`npm run db:perf`: 10 mil pessoas, 100 mil posts, 200 mil conexões, num banco separado que é apagado no fim). Limite: 300 ms em 95% dos pedidos.
+
+| Tela              | 95% em até |
+| ----------------- | ---------- |
+| Feed              | 225 ms     |
+| Comunidades       | 207 ms     |
+| Ranking da cidade | 170 ms     |
+| Busca             | 132 ms     |
+| Eventos           | 104 ms     |
+
+É o tempo do banco neste computador, sem a internet no meio.
+
+**Segurança:** troca de identificador, campo proibido, arquivo disfarçado de foto, texto com HTML e link malicioso têm teste (`40_attacks`, `70_storage`, `proof.spec.ts`). Nenhum segredo nos arquivos do site. `npm audit`: 8 alertas (2 altos), todos trazidos pelo Expo e pelo `react-native-svg`. Os 2 altos (`css-select`, `domutils`) só leem CSS dentro de desenhos, e o app não abre desenho de ninguém. `npm audit fix --force` voltaria o Expo seis versões, então não foi usado.

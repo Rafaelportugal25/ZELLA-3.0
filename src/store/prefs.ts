@@ -11,16 +11,21 @@ interface Prefs {
   units: Units;
   /** Kinds of notification the person turned off. */
   silenced: Partial<Record<Notification['kind'], boolean>>;
+  /** The words of a message may appear on the locked screen. */
+  showMessageText: boolean;
 }
 
 export const usePrefs = createPersisted<Prefs>('prefs', {
   theme: 'dark',
   units: 'km',
   silenced: {},
+  showMessageText: false,
 });
 
 export const setTheme = (theme: ThemePreference) => usePrefs.setState({ theme });
 export const setUnits = (units: Units) => usePrefs.setState({ units });
+export const setShowMessageText = (showMessageText: boolean) =>
+  usePrefs.setState({ showMessageText });
 export const setSilenced = (kinds: readonly Notification['kind'][], on: boolean) =>
   usePrefs.setState(({ silenced }) => ({
     silenced: { ...silenced, ...Object.fromEntries(kinds.map((kind) => [kind, on])) },

@@ -21,13 +21,15 @@ export function HealthCard({ user }: { user: UserView }) {
   const health = useHealth(1);
   const today = health.data?.at(-1);
   if (health.isError) return <LoadError onRetry={() => health.refetch()} />;
-  if (!today) return null;
+  // Only what the watch told.
+  const shown = METRICS.filter((id) => today?.[id] !== undefined);
+  if (!today || shown.length === 0) return null;
   const isPrivate = visibilityOf(user, 'health') === 'private';
   const { metrics, units } = copy.plan.recovery;
   return (
     <Card
       onPress={() => router.push('/insights')}
-      accessibilityLabel={`${t.title}. ${METRICS.map((id) => `${metrics[id]}: ${today[id]} ${units[id]}`).join('. ')}. ${isPrivate ? copy.profile.onlyYou : ''} ${t.open}`}
+      accessibilityLabel={`${t.title}. ${shown.map((id) => `${metrics[id]}: ${today[id]} ${units[id]}`).join('. ')}. ${isPrivate ? copy.profile.onlyYou : ''} ${t.open}`}
       testID="profile-health"
       style={styles.card}
     >
@@ -38,12 +40,12 @@ export function HealthCard({ user }: { user: UserView }) {
         {isPrivate ? <Lock size={16} color={colors.muted} strokeWidth={2} /> : null}
       </View>
       <View style={styles.row}>
-        {METRICS.map((id) => (
+        {shown.map((id) => (
           <View key={id} style={styles.flex}>
             <StatBlock
               size="metricSm"
               label={metrics[id]}
-              value={today[id]}
+              value={today[id] ?? '–'}
               decimals={id === 'sleepHours' ? 1 : 0}
               unit={units[id]}
             />

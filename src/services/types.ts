@@ -239,6 +239,8 @@ export interface Prefs {
   theme: 'dark' | 'light' | 'system';
   units: 'km' | 'mi';
   silenced: Partial<Record<Notification['kind'], boolean>>;
+  /** The words of a message may appear on the locked screen. */
+  showMessageText: boolean;
 }
 export interface UserService {
   /** Choices that follow the account. */
@@ -456,9 +458,13 @@ export interface HealthService {
   /** Reports each step, so the screen can animate it. */
   connect(id: DeviceId, onStatus: (status: DeviceStatus) => void): Promise<void>;
   disconnect(id: DeviceId): Promise<void>;
-  /** Oldest first. Empty when no device is connected. */
+  /** Spends the code that the maker sent back with the person. Which device it was. */
+  finishConnect(code: string, state: string): Promise<DeviceId>;
+  /** Reads what is new in the health store of this phone. True when something may have changed. */
+  sync(): Promise<boolean>;
   /** Workouts on the watch that are not in the profile yet. Null when no device is connected. */
   workouts(): Promise<NewActivity[] | null>;
+  /** Oldest first, and the last one is today. Empty when no device is connected. */
   history(days: number): Promise<HealthDay[]>;
   /** Only for the demo: pretends today's recovery is another one. Null goes back. */
   simulateRecovery(value: number | null): Promise<void>;
@@ -500,6 +506,8 @@ export interface NotificationService {
   list(cursor?: string): Promise<Page<NotificationView>>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
+  /** Tells the server the address of this phone, when the person allowed notices on it. */
+  register(): Promise<void>;
 }
 export interface SearchService {
   search(query: string): Promise<{

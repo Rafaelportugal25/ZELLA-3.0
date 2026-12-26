@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import {
   Ban,
+  BellRing,
   Bookmark,
   CircleHelp,
   Download,
@@ -22,6 +23,7 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LegalText } from '@/components/feature/AuthParts';
+import { SupportButton } from '@/components/feature/SupportButton';
 import { useConfirm } from '@/components/feature/create/use-leave-guard';
 import { LoadError } from '@/components/feature/LoadError';
 import { Group, SettingRow } from '@/components/feature/settings/Rows';
@@ -40,11 +42,20 @@ import { useAccountEmail, useEnter, useExportData, useIsReal, useSignOut } from 
 import { useDevices, useIsPro, useMe, useRestoreDemo, useSetPro } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
+import { useAskPush, usePushState } from '@/hooks/use-push';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
+import { openPhoneSettings } from '@/lib/push';
 import type { Units } from '@/lib/format';
 import { saveTextFile } from '@/lib/save-file';
-import { setSilenced, setTheme, setUnits, usePrefs, type ThemePreference } from '@/store/prefs';
+import {
+  setShowMessageText,
+  setSilenced,
+  setTheme,
+  setUnits,
+  usePrefs,
+  type ThemePreference,
+} from '@/store/prefs';
 import { layout, space } from '@/theme';
 import type { Notification } from '@/types/models';
 
@@ -57,7 +68,6 @@ const THEMES = (['system', 'dark', 'light'] satisfies ThemePreference[]).map((va
 const UNITS = (['km', 'mi'] satisfies Units[]).map((value) => ({ value, label: t.units[value] }));
 
 /** One switch may cover more than one kind of notification. */
-// PENDENTE(backend): Push: registrar o aparelho (expo-notifications) e respeitar estes avisos no envio.
 const NOTICES = [
   { id: 'kudos', kinds: ['kudos'] },
   { id: 'comment', kinds: ['comment'] },
@@ -66,6 +76,50 @@ const NOTICES = [
   { id: 'community', kinds: ['community'] },
   { id: 'plan', kinds: ['plan', 'record'] },
 ] as const satisfies { id: keyof typeof t.notices; kinds: Notification['kind'][] }[];
+
+/** Only where the phone can show them. In the browser, says why there is nothing to turn on. */
+function PhoneNotices() {
+  const isReal = useIsReal();
+  const state = usePushState();
+  const { showMessageText } = usePrefs();
+  const { showToast } = useToast();
+  const { mutate: ask, isPending } = useAskPush();
+  if (!isReal || !state) return null;
+  if (state === 'missing') {
+    return (
+      <Text variant="callout" color="muted" style={styles.missing} testID="push-missing">
+        {copy.push.onlyPhone}
+      </Text>
+    );
+  }
+  return (
+    <>
+      <SettingRow
+        icon={BellRing}
+        label={copy.push.title}
+        value={state === 'on' ? copy.push.on : copy.push.off}
+        testID="settings-push"
+        onPress={() => {
+          // After a "no", and to turn off, only the settings of the phone.
+          if (state !== 'off') return void openPhoneSettings();
+          if (isPending) return;
+          ask(undefined, {
+            onSuccess: (now) => showToast(now === 'on' ? copy.push.isOn : copy.push.isOff),
+            onError: (error) => showToast(errorText(error), 'error'),
+          });
+        }}
+      />
+      {state === 'on' ? (
+        <SwitchRow
+          label={copy.push.showText}
+          value={showMessageText}
+          testID="push-text"
+          onChange={setShowMessageText}
+        />
+      ) : null}
+    </>
+  );
+}
 
 export default function SettingsScreen() {
   const router = useAppRouter();
@@ -145,6 +199,7 @@ export default function SettingsScreen() {
       </View>
 
       <Group title={t.groups.notices} note={t.noticesNote}>
+        <PhoneNotices />
         {NOTICES.map(({ id, kinds }) => (
           <SwitchRow
             key={id}
@@ -362,6 +417,7 @@ function Help() {
           <Text color="muted">{answer}</Text>
         </View>
       ))}
+      <SupportButton />
     </View>
   );
 }
@@ -400,5 +456,6 @@ const styles = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   text: { flex: 1, gap: space.xs },
   help: { gap: space.xl },
+  missing: { paddingVertical: space.md },
   version: { minHeight: layout.minTouch, justifyContent: 'center' },
 });

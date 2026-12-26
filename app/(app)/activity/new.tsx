@@ -50,7 +50,7 @@ function readLive(neighborhood: string): NewActivity | null {
   if (!session || session.runningSince !== null) return null;
   const durationSec = Math.max(1, Math.floor(session.countedMs / 1000));
   const stats = isReal
-    ? { distanceKm: session.track?.distanceKm }
+    ? { distanceKm: session.track?.distanceKm, elevationM: session.track?.climb?.gainM }
     : liveStats(session.sport, session.seed, durationSec);
   return {
     sport: session.sport,
@@ -60,6 +60,7 @@ function readLive(neighborhood: string): NewActivity | null {
     ...('hr' in stats
       ? { avgHr: stats.avgHr, maxHr: stats.maxHr, calories: stats.calories }
       : null),
+    elevationM: 'elevationM' in stats ? Math.round(stats.elevationM ?? 0) || undefined : undefined,
     distanceKm: stats.distanceKm && (Number(stats.distanceKm.toFixed(2)) || undefined),
     neighborhood,
     source: 'live',

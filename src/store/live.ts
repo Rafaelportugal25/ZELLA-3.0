@@ -1,4 +1,4 @@
-import { addPoint, emptyTrack, type Track } from '@/lib/track';
+import { addPoint, emptyTrack, isPrecise, type Reading, type Track } from '@/lib/track';
 import type { SportId } from '@/types/models';
 
 import { createPersisted } from './persisted';
@@ -15,6 +15,8 @@ export interface LiveSession {
   runningSince: number | null;
   /** What the GPS saw. Only in real accounts. */
   track?: Track;
+  /** When the GPS last gave a good position. */
+  seenAt?: number;
 }
 
 /** The workout being recorded. It keeps counting with the screen, or the app, closed. */
@@ -49,7 +51,31 @@ export const live = {
     })),
   /** The next point does not connect to the last one. */
   interrupted: () => change((s) => ({ ...s, track: s.track && { ...s.track, broken: true } })),
-  moved: (reading: Parameters<typeof addPoint>[1]) =>
-    change((s) => ({ ...s, track: addPoint(s.track ?? emptyTrack, reading, s.sport) })),
+  /** `at` is when the phone was there: with the screen off, readings arrive late and together. */
+  moved: ({ at, ...reading }: Omit<Reading, 'sec'> & { at: number }) =>
+    change((s) => {
+      // Of before the start, or of a pause.
+      if (s.runningSince === null || at < s.runningSince) return s;
+      const isGood = isPrecise(reading.accuracyM);
+      return {
+        ...s,
+        seenAt: isGood ? at : s.seenAt,
+        track: addPoint(
+          s.track ?? emptyTrack,
+          { ...reading, sec: elapsedMs(s, at) / 1000 },
+          s.sport,
+        ),
+      };
+    }),
+  isRunning: () => typeof useLive.getState().session?.runningSince === 'number',
+  /** Waits for what was saved: the system may wake the app only to tell where the phone is. */
+  ready: () =>
+    new Promise<void>((resolve) => {
+      if (useLive.persist.hasHydrated()) return resolve();
+      const stop = useLive.persist.onFinishHydration(() => {
+        stop();
+        resolve();
+      });
+    }),
   discard: () => useLive.setState({ session: null }),
 };

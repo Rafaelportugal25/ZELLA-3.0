@@ -37,8 +37,8 @@ const TILES: { id: Exclude<Metric, 'recovery'>; icon: LucideIcon; lowerIsBetter?
   { id: 'strain', icon: Zap },
 ];
 const decimalsOf = (metric: Metric) => (metric === 'sleepHours' || metric === 'strain' ? 1 : 0);
-const averageOf = (days: HealthDay[], metric: Metric) =>
-  days.reduce((sum, day) => sum + day[metric], 0) / Math.max(1, days.length);
+const valuesOf = (days: HealthDay[], metric: Metric) => days.flatMap((day) => day[metric] ?? []);
+const averageOf = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 /** Today's numbers from the watch, each one with its trend. */
 export function RecoveryView({ overview }: { overview: PlanOverview | undefined }) {
@@ -100,13 +100,16 @@ interface BentoProps {
 
 function Bento({ days, today, metric, onMetric }: BentoProps) {
   const { colors } = useTheme();
-  const band = copy.day.bands[recoveryBand(today.recovery)];
+  const { recovery } = today;
+  const band = recovery === undefined ? t.unknown : copy.day.bands[recoveryBand(recovery)];
   const lastWeek = days.slice(-8, -1);
-  const rank = (id: Metric) => {
-    const values = days.map((day) => day[id]);
+  const rank = (id: Metric, value: number) => {
+    const values = valuesOf(days, id);
     const lowest = Math.min(...values);
-    return Math.max(0.06, (today[id] - lowest) / Math.max(1, Math.max(...values) - lowest));
+    return Math.max(0.06, (value - lowest) / Math.max(1, Math.max(...values) - lowest));
   };
+  // No watch measures everything.
+  const tiles = TILES.filter(({ id }) => valuesOf(days, id).length > 0);
   const tile = (id: Metric) => ({
     backgroundColor: colors.surface,
     borderColor: metric === id ? colors.blue : 'transparent',
@@ -115,7 +118,7 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
     <View style={styles.bento}>
       <PressableScale
         onPress={() => onMetric('recovery')}
-        accessibilityLabel={`${t.metrics.recovery}: ${today.recovery}%. ${band}. ${t.open(t.metrics.recovery)}`}
+        accessibilityLabel={`${t.metrics.recovery}: ${recovery === undefined ? '' : `${recovery}%. `}${band}. ${t.open(t.metrics.recovery)}`}
         accessibilityState={{ selected: metric === 'recovery' }}
         aria-pressed={metric === 'recovery'}
         testID="metric-recovery"
@@ -125,37 +128,45 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
           <Text variant="label" color="subtle" style={styles.flex}>
             {t.metrics.recovery}
           </Text>
-          <RingGauge
-            bare
-            size={44}
-            value={today.recovery}
-            accessibilityLabel={`${today.recovery}%`}
-          />
+          {recovery === undefined ? null : (
+            <RingGauge bare size={44} value={recovery} accessibilityLabel={`${recovery}%`} />
+          )}
         </View>
-        <Text variant="metricXl" style={styles.giant}>
-          {today.recovery}
-          <Text variant="metricXl" color="subtle" style={styles.giant}>
-            %
+        {recovery === undefined ? null : (
+          <Text variant="metricXl" style={styles.giant}>
+            {recovery}
+            <Text variant="metricXl" color="subtle" style={styles.giant}>
+              %
+            </Text>
           </Text>
-        </Text>
+        )}
         <View>
           <Text variant="headline" accessibilityRole="header">
             {band}
           </Text>
-          <Text variant="callout" color="muted">
-            {t.quality(today.sleepQuality)}
-          </Text>
+          {[
+            recovery === undefined ? t.unknownText : null,
+            today.isEstimated ? t.estimated : null,
+            today.sleepQuality === undefined ? null : t.quality(today.sleepQuality),
+          ].map((line) =>
+            line === null ? null : (
+              <Text key={line} variant="callout" color="muted">
+                {line}
+              </Text>
+            ),
+          )}
         </View>
       </PressableScale>
       <View style={styles.grid}>
-        {TILES.map(({ id, icon: Icon, lowerIsBetter }) => {
+        {tiles.map(({ id, icon: Icon, lowerIsBetter }) => {
           const decimals = decimalsOf(id);
-          const change = Number((today[id] - averageOf(lastWeek, id)).toFixed(decimals));
+          const value = today[id];
+          const before = valuesOf(lastWeek, id);
           return (
             <PressableScale
               key={id}
               onPress={() => onMetric(id)}
-              accessibilityLabel={`${t.metrics[id]}: ${formatNumber(today[id], decimals)} ${t.units[id]}. ${t.open(t.metrics[id])}`}
+              accessibilityLabel={`${t.metrics[id]}: ${value === undefined ? t.noToday : `${formatNumber(value, decimals)} ${t.units[id]}`}. ${t.open(t.metrics[id])}`}
               accessibilityState={{ selected: metric === id }}
               aria-pressed={metric === id}
               testID={`metric-${id}`}
@@ -166,19 +177,27 @@ function Bento({ days, today, metric, onMetric }: BentoProps) {
               </View>
               <StatBlock
                 label={t.metrics[id]}
-                value={today[id]}
+                value={value ?? '–'}
                 decimals={decimals}
-                unit={t.units[id]}
+                unit={value === undefined ? undefined : t.units[id]}
                 // The effort of today is still adding up, so it has nothing to compare with.
                 delta={
-                  id === 'strain'
+                  id === 'strain' || value === undefined || before.length === 0
                     ? undefined
-                    : { value: change, decimals, label: t.versus, lowerIsBetter }
+                    : {
+                        value: Number((value - averageOf(before)).toFixed(decimals)),
+                        decimals,
+                        label: t.versus,
+                        lowerIsBetter,
+                      }
                 }
               />
               {/* Where today is between the lowest and the highest of the period. */}
               <View style={styles.bar}>
-                <ProgressBar value={rank(id)} label={t.metrics[id]} />
+                <ProgressBar
+                  value={value === undefined ? 0 : rank(id, value)}
+                  label={t.metrics[id]}
+                />
               </View>
             </PressableScale>
           );
@@ -194,16 +213,18 @@ function Trend({ days, metric }: { days: HealthDay[]; metric: Metric }) {
   const router = useAppRouter();
   const { colors } = useTheme();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30');
-  const shown = days.slice(-Number(period));
-  const values = shown.map((day) => day[metric]);
+  const shown = days.slice(-Number(period)).filter((day) => day[metric] !== undefined);
+  const values = valuesOf(shown, metric);
   const decimals = decimalsOf(metric);
   const format = (value: number) => formatNumber(value, decimals);
   const numbers = [
-    [t.average, averageOf(shown, metric)],
+    [t.average, averageOf(values)],
     [t.lowest, Math.min(...values)],
     [t.highest, Math.max(...values)],
   ] as const;
   const name = t.metrics[metric];
+  const hasTrend = values.length > 1;
+  const last = shown.at(-1)?.date;
   return (
     <Card style={styles.trend} testID="plan-trend">
       <Text variant="headline" accessibilityRole="header" testID="plan-trend-title">
@@ -215,23 +236,36 @@ function Trend({ days, metric }: { days: HealthDay[]; metric: Metric }) {
         onChange={setPeriod}
         accessibilityLabel={t.period}
       />
-      <LineChart
-        values={values}
-        format={format}
-        color={colors.blue}
-        lowerIsBetter={metric === 'restingHr'}
-        ends={[formatDay(shown[0].date), copy.plan.today]}
-        accessibilityLabel={`${t.trend(name)}, ${t.periods[period]}. ${numbers
-          .map(([label, value]) => `${label}: ${format(value)}`)
-          .join(', ')}`}
-      />
-      <View style={styles.numbers}>
-        {numbers.map(([label, value]) => (
-          <View key={label} style={styles.flex}>
-            <StatBlock label={label} value={format(value)} unit={t.units[metric]} size="metricSm" />
-          </View>
-        ))}
-      </View>
+      {hasTrend ? null : <Text color="muted">{t.fewDays}</Text>}
+      {hasTrend ? (
+        <LineChart
+          values={values}
+          format={format}
+          color={colors.blue}
+          lowerIsBetter={metric === 'restingHr'}
+          ends={[
+            formatDay(shown[0].date),
+            last === days.at(-1)?.date ? copy.plan.today : formatDay(last ?? shown[0].date),
+          ]}
+          accessibilityLabel={`${t.trend(name)}, ${t.periods[period]}. ${numbers
+            .map(([label, value]) => `${label}: ${format(value)}`)
+            .join(', ')}`}
+        />
+      ) : null}
+      {hasTrend ? (
+        <View style={styles.numbers}>
+          {numbers.map(([label, value]) => (
+            <View key={label} style={styles.flex}>
+              <StatBlock
+                label={label}
+                value={format(value)}
+                unit={t.units[metric]}
+                size="metricSm"
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Button
         size="sm"
         variant="secondary"

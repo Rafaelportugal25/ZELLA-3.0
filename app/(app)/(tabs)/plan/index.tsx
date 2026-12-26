@@ -41,7 +41,7 @@ export default function PlanScreen() {
   }
   const [picked, setPicked] = useState<Date | null>(null);
 
-  useDuePaywall(TRIGGERS, tab === 'recovery' && (health.data?.length ?? 0) > 0);
+  useDuePaywall(TRIGGERS, tab === 'recovery' && health.data?.at(-1)?.recovery !== undefined);
 
   const selected = picked ?? new Date();
   const day =

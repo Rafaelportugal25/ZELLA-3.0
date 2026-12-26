@@ -1,0 +1,2 @@
+# The pretend key of the tests, on this computer only: the words "local..." in base64. It opens nothing.
+b1f822b29bfa935331fd2139c7d3279fa6ebbdfa:scripts/functions.local.env:generic-api-key:15

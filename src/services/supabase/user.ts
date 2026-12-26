@@ -102,21 +102,27 @@ async function saveList<Item extends { id: string }>(
 
 export const user: UserService = {
   prefs: async () => {
-    const { theme, units, silenced } = await ask(
-      supabase().from('user_prefs').select('theme, units, silenced').single(),
+    const { theme, units, silenced, show_message_text } = await ask(
+      supabase().from('user_prefs').select('theme, units, silenced, show_message_text').single(),
     );
     return Prefs.parse({
       theme,
       units,
       silenced: Object.fromEntries(silenced.map((kind) => [kind, true])),
+      showMessageText: show_message_text,
     });
   },
   reportError: async (screen, message) => {
     await run('report_error', { build: BUILD, platform: Platform.OS, screen, message });
   },
-  setPrefs: async ({ theme, units, silenced }) => {
+  setPrefs: async ({ theme, units, silenced, showMessageText }) => {
     const off = Object.entries(silenced).filter(([, isOff]) => isOff);
-    await run('set_prefs', { theme, units, silenced: off.map(([kind]) => kind as Kind) });
+    await run('set_prefs', {
+      theme,
+      units,
+      silenced: off.map(([kind]) => kind as Kind),
+      show_message_text: showMessageText,
+    });
   },
   me: loadMe,
   byId: (id) => load(PersonView, 'get_user', { person: id === 'me' ? null : id }),

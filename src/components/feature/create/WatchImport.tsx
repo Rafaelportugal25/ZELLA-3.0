@@ -1,10 +1,11 @@
 import { ChevronRight, Timer, Watch } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Skeleton, Text, useSheet } from '@/components/ui';
 import { sports } from '@/data/sports';
 import { useWatchWorkouts } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
+import { useIsReal } from '@/hooks/use-auth';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { formatDay, formatTime } from '@/lib/dates';
@@ -37,6 +38,7 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
   const router = useAppRouter();
   const { colors } = useTheme();
   const { openSheet, closeSheet } = useSheet();
+  const isReal = useIsReal();
   const { data: workouts, isError, refetch } = useWatchWorkouts();
 
   if (base) {
@@ -63,7 +65,15 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
   }
   if (workouts === undefined) return <Skeleton height={74} round={radius.lg} />;
 
-  const text = !workouts ? t.noDevice : workouts.length > 0 ? t.ready(workouts.length) : t.none;
+  // The browser cannot reach the watch.
+  const isAway = isReal && Platform.OS === 'web' && !workouts;
+  const text = isAway
+    ? t.onlyPhone
+    : !workouts
+      ? t.noDevice
+      : workouts.length > 0
+        ? t.ready(workouts.length)
+        : t.none;
   const content = (
     <>
       <Watch size={24} color={colors.blueText} strokeWidth={1.75} />
@@ -75,7 +85,7 @@ export function WatchImport({ base, onPick, onClear }: WatchImportProps) {
       </View>
     </>
   );
-  if (workouts?.length === 0) {
+  if (isAway || workouts?.length === 0) {
     return (
       <Card style={styles.row} testID="import">
         {content}

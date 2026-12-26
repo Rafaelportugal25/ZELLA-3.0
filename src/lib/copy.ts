@@ -117,7 +117,8 @@ export const copy = {
         'O que guardamos: nome, e-mail, data de nascimento, cidade e bairro, esportes, treinos, fotos, posts, conversas, eventos e com quem você se conecta. Usamos isso só para o app funcionar.',
         'Rota: o GPS só é usado enquanto você grava um treino. A rota fica só para você, até você decidir mostrar. Mesmo assim, o começo e o fim ficam escondidos.',
         'Fotos: apagamos o local e os dados da câmera antes de enviar.',
-        'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Só você vê, até mudar isso em Privacidade.',
+        'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Vêm da Apple, do Health Connect, do Whoop ou do Oura, e o ZELLA não manda nada de volta. Só você vê, até mudar isso em Privacidade. Desconectar apaga tudo.',
+        'Avisos no celular: passam pela Expo, pela Apple e pelo Google. Nunca levam dados de saúde. O texto das mensagens só aparece se você escolher mostrar.',
         'Quem recebe: não vendemos seus dados nem mostramos anúncios. Eles ficam no banco de dados do ZELLA, em São Paulo, operado pela Supabase. O site é entregue pela Cloudflare.',
         'Pagamentos: quem cobra é o Stripe, ou a loja do seu celular. O ZELLA guarda o que você comprou e nunca vê o número do cartão.',
         'Coach IA: só funciona se você autorizar. Seu plano, seus treinos recentes, sua recuperação e o que você escreve vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você desliga em Privacidade.',
@@ -276,7 +277,7 @@ export const copy = {
       title: 'Conecte seu dispositivo',
       text: 'Treinos, sono e recuperação entram sozinhos.',
       demo: 'Nesta versão, com dados simulados.',
-      soon: 'A conexão com relógios chega em breve. Por enquanto, registre os treinos pelo app.',
+      real: 'No celular, você conecta Apple Saúde ou Health Connect aqui. Os outros ficam em Dispositivos.',
     },
     people: {
       title: 'Siga quem treina perto de você',
@@ -291,6 +292,21 @@ export const copy = {
       cta: 'Entrar no ZELLA',
     },
     done: { title: (name: string) => `Tudo pronto, ${name}!`, text: 'Bora treinar.' },
+  },
+  legal: {
+    support: 'Falar com o ZELLA',
+    supportAt: (email: string) => `Escreva para ${email}`,
+    erase: {
+      title: 'Excluir a conta',
+      paragraphs: [
+        'No app ou no site: entre na sua conta, abra Configurações › Excluir conta e confirme com a sua senha.',
+        'A exclusão é imediata. Saem do ar o perfil, as fotos, os posts, os comentários, as mensagens, os treinos, as rotas e os dados de saúde.',
+        'O que fica: conteúdo que foi denunciado, até 180 dias depois da decisão; e o registro de compras, sem o seu nome, pelo prazo da lei.',
+        'Uma assinatura feita no site é encerrada junto. A feita pela App Store ou pelo Google Play precisa ser cancelada lá.',
+        'Antes de excluir, você pode levar uma cópia: Configurações › Baixar meus dados.',
+        'Quer apagar só uma parte? Desconectar um relógio apaga os dados de saúde que vieram dele, e cada post, treino ou foto pode ser apagado sozinho.',
+      ],
+    },
   },
   devices: {
     names: {
@@ -307,10 +323,36 @@ export const copy = {
       importing: 'Importando os últimos 90 dias…',
       connected: 'Conectado',
       soon: 'Em breve',
+      broken: 'A conexão caiu. Conecte de novo.',
+      phone: 'Só no app do celular',
+      missing: 'Este celular não tem',
+      update: 'Atualize o Health Connect na loja',
     },
+    /** Of a real account: how far back it goes depends on the device. */
+    reading: 'Lendo seus dados…',
+    waiting: 'Conectado. Nenhum dado ainda.',
     connect: 'Conectar',
     disconnect: 'Desconectar',
     synced: (when: string) => `Sincronizado ${when}`,
+    consent: {
+      title: (name: string) => `Conectar ${name}?`,
+      text: {
+        phone:
+          'O ZELLA vai ler sono, HRV, FC de repouso e treinos deste celular. Usa isso no seu plano e nos seus gráficos.',
+        maker:
+          'O ZELLA vai ler sono, HRV, FC de repouso, recuperação e esforço do dia. Usa isso no seu plano e nos seus gráficos.',
+      },
+      private: 'Só você vê. Ao desconectar, tudo que veio dele é apagado.',
+      allow: 'Autorizar e conectar',
+      keep: 'Agora não',
+    },
+    disconnectTitle: (name: string) => `Desconectar ${name}?`,
+    disconnectText: 'O sono, os batimentos e a recuperação que vieram dele serão apagados.',
+    keep: 'Manter conectado',
+    connected: (name: string) => `${name} conectado`,
+    refused: 'A conexão não foi autorizada. Tente de novo quando quiser.',
+    refusedAndroid:
+      'O acesso não foi liberado. Se o celular não perguntar de novo, libere em Health Connect › Permissões do app.',
   },
   tabs: {
     communitiesShort: 'Grupos',
@@ -720,7 +762,8 @@ export const copy = {
     seePlan: 'Ver no plano',
     privacy: 'Só você vê suas métricas de saúde, até mudar isso em Privacidade.',
     demo: 'Conexões simuladas nesta versão.',
-    soon: 'A conexão com relógios chega em breve. Por enquanto, registre os treinos pelo app.',
+    web: 'Apple Saúde e Health Connect ficam no celular: conecte pelo app instalado.',
+    advice: 'Os números são para treinar melhor. Não são diagnóstico.',
   },
   stories: {
     yours: 'Seu story',
@@ -1526,10 +1569,16 @@ export const copy = {
         sleepHours: 'Sono',
         hrv: 'HRV',
         restingHr: 'FC de repouso',
-        strain: 'Esforço do dia',
+        strain: 'Esforço',
       },
       units: { recovery: '%', sleepHours: 'h', hrv: 'ms', restingHr: 'bpm', strain: 'de 21' },
       quality: (value: number) => `Qualidade do sono: ${value}%`,
+      estimated: 'Estimativa do ZELLA, pela sua média dos últimos 30 dias.',
+      unknown: 'Ainda sem recuperação hoje',
+      unknownText:
+        'Ela aparece com a noite de hoje e pelo menos 7 noites de HRV ou FC de repouso antes.',
+      noToday: 'sem dado hoje',
+      fewDays: 'Ainda não há dias suficientes para mostrar uma tendência.',
       versus: 'vs. 7 dias',
       trend: (metric: string) => `Tendência: ${metric}`,
       period: 'Período',
@@ -1555,6 +1604,20 @@ export const copy = {
       },
       note: 'Orientação geral. Não substitui um profissional de saúde.',
     },
+  },
+  push: {
+    /** The name of the channel in the settings of Android. */
+    channel: 'Avisos do ZELLA',
+    title: 'Avisos no celular',
+    text: 'Saiba na hora de mensagens, convites e eventos. Entre 22h e 7h nada toca.',
+    turnOn: 'Ligar avisos',
+    on: 'Ligados',
+    off: 'Desligados',
+    isOn: 'Avisos ligados',
+    isOff: 'Avisos desligados. Você pode ligar depois nas Configurações do celular',
+    showText: 'Texto das mensagens na tela bloqueada',
+    onlyPhone:
+      'No navegador, os avisos aparecem no sino do Início. Com o app fechado, só no celular.',
   },
   coach: {
     title: 'Coach IA',
@@ -1651,6 +1714,7 @@ export const copy = {
       ready: (count: number) =>
         count === 1 ? '1 treino novo para publicar' : `${count} treinos novos para publicar`,
       none: 'Tudo em dia. Nenhum treino novo.',
+      onlyPhone: 'No app do celular, os treinos do relógio aparecem aqui.',
       noDevice: 'Conecte seu relógio e os dados entram sozinhos.',
       sheetTitle: 'Treinos do relógio',
       sheetText: 'Toque em um para preencher tudo.',
@@ -1687,6 +1751,8 @@ export const copy = {
   },
   live: {
     title: 'Treino ao vivo',
+    /** The notice that Android keeps while it follows. */
+    ongoing: 'Medindo distância e ritmo. Toque para voltar ao treino.',
     ready: 'Tudo pronto para começar',
     recording: 'Gravando',
     paused: 'Pausado',
@@ -1706,10 +1772,21 @@ export const copy = {
     simulated: 'Distância e frequência simuladas nesta versão.',
     timeOnly: 'Aqui conta o tempo. Você completa o resto ao terminar.',
     gps: {
-      off: 'A distância vem do GPS. Deixe a tela ligada.',
+      off: 'A distância vem do GPS.',
       searching: 'Procurando o GPS…',
-      on: 'GPS ligado. Deixe a tela ligada.',
+      on: 'GPS ligado. Pode apagar a tela.',
       denied: 'Sem acesso à localização: conta só o tempo.',
+      coarse: 'Só com a posição aproximada não dá para medir. Libere a localização exata do ZELLA.',
+      noService: 'A localização do celular está desligada. Ligue e volte ao treino.',
+    },
+    /** The browser stops with the screen off. */
+    gpsWeb: {
+      off: 'A distância vem do GPS. No navegador ele para se a tela apagar.',
+      searching: 'Procurando o GPS… Deixe a tela ligada.',
+      on: 'GPS ligado. Deixe a tela ligada: no navegador ele para se ela apagar.',
+      denied: 'Sem acesso à localização: conta só o tempo.',
+      coarse: 'Só com a posição aproximada não dá para medir. Libere a localização exata do ZELLA.',
+      noService: 'A localização do celular está desligada. Ligue e volte ao treino.',
     },
   },
   postForm: {
