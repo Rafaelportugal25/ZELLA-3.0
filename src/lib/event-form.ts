@@ -3,6 +3,7 @@ import type { Community, Level, NewEvent, SportId } from '@/types/models';
 import { copy } from './copy';
 import { parseFutureDate } from './dates';
 import { withTime } from './events';
+import { isFreeName } from './names';
 
 const e = copy.eventForm.errors;
 
@@ -51,6 +52,7 @@ export function readEvent(
   const startsAt = withTime(day ?? now, form.time);
   const capacity = Number(form.capacity);
   if (name.length < 3) errors.name = e.name;
+  else if (!isFreeName(name, 'group')) errors.name = copy.errors.name_reserved;
   if (!day) errors.date = e.date;
   if (!startsAt) errors.time = e.time;
   if (!venue) errors.venue = e.venue;

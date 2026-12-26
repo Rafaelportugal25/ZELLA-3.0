@@ -8,6 +8,7 @@ export const ERROR_CODES = [
   'email_not_confirmed',
   'invalid_credentials',
   'weak_password',
+  'name_reserved',
   'same_password',
   'underage',
   'link_expired',
