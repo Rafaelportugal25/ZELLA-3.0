@@ -18,7 +18,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.zella.mobile"
+      "bundleIdentifier": "app.zella.mobile",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "pt_BR",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "web": {
       "output": "single",
@@ -61,7 +65,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Para medir a distância e desenhar a rota do treino ao vivo."
+          "locationWhenInUsePermission": "Para medir a distância e desenhar a rota do treino ao vivo, também com a tela apagada.",
+          "locationAlwaysAndWhenInUsePermission": "Para medir a distância e desenhar a rota do treino ao vivo, também com a tela apagada.",
+          "locationAlwaysPermission": "Para medir a distância e desenhar a rota do treino ao vivo, também com a tela apagada.",
+          "locationFullAccuracyPermission": "A distância e a rota do treino precisam da posição exata.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "androidForegroundServiceIcon": "./assets/images/android-icon-monochrome.png"
         }
       ],
       [

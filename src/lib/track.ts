@@ -8,6 +8,22 @@ export interface Track {
   distanceKm: number;
   /** After a pause the next point starts a new stretch: what was walked meanwhile does not count. */
   broken: boolean;
+  climb?: Climb;
+}
+/** How much was climbed. The altitude of a phone shakes, so small steps do not count. */
+interface Climb {
+  gainM: number;
+  /** The altitude without the shaking, and the last one that counted. */
+  smoothM: number;
+  baseM: number;
+}
+export interface Reading {
+  lat: number;
+  lng: number;
+  accuracyM: number | null;
+  altitudeM?: number | null;
+  altitudeErrorM?: number | null;
+  sec: number;
 }
 export const emptyTrack: Track = { points: [], distanceKm: 0, broken: true };
 
@@ -23,28 +39,54 @@ export function kmBetween([lat1, lng1]: readonly number[], [lat2, lng2]: readonl
 /** Worse than this and the point is noise. */
 const MAX_ERROR_M = 35;
 const MIN_STEP_KM = 0.004;
+/** With no point for this long, the app was closed or the sky was lost: nobody knows the way. */
+const MAX_GAP_SEC = 120;
 const MAX_POINTS = 18_000;
 const maxKmh = (sport: SportId) => (sport === 'cycling' || sport === 'triathlon' ? 90 : 32);
 
-/** The track with one more reading of the GPS, when it is good enough to count. */
-export function addPoint(
-  track: Track,
-  { lat, lng, accuracyM, sec }: { lat: number; lng: number; accuracyM: number | null; sec: number },
-  sport: SportId,
-): Track {
-  if (accuracyM === null || accuracyM > MAX_ERROR_M || track.points.length >= MAX_POINTS) {
-    return track;
+export const isPrecise = (accuracyM: number | null) =>
+  accuracyM !== null && accuracyM <= MAX_ERROR_M;
+
+const CLIMB_STEP_M = 5;
+const MAX_ALTITUDE_ERROR_M = 20;
+const SMOOTHING = 0.2;
+function addClimb(
+  climb: Climb | undefined,
+  { altitudeM, altitudeErrorM }: Reading,
+  isNewStretch: boolean,
+): Climb | undefined {
+  if (altitudeM == null || (altitudeErrorM ?? 0) > MAX_ALTITUDE_ERROR_M) return climb;
+  if (!climb || isNewStretch) {
+    return { gainM: climb?.gainM ?? 0, smoothM: altitudeM, baseM: altitudeM };
   }
+  const smoothM = climb.smoothM + (altitudeM - climb.smoothM) * SMOOTHING;
+  const step = smoothM - climb.baseM;
+  if (Math.abs(step) < CLIMB_STEP_M) return { ...climb, smoothM };
+  return { gainM: climb.gainM + Math.max(0, step), smoothM, baseM: smoothM };
+}
+
+/** The track with one more reading of the GPS, when it is good enough to count. */
+export function addPoint(track: Track, reading: Reading, sport: SportId): Track {
+  const { lat, lng, sec } = reading;
+  if (!isPrecise(reading.accuracyM) || track.points.length >= MAX_POINTS) return track;
   const point: TrackPoint = [Number(lat.toFixed(6)), Number(lng.toFixed(6)), Math.round(sec)];
   const last = track.points.at(-1);
-  if (!last || track.broken) return { ...track, points: [...track.points, point], broken: false };
+  if (!last || track.broken || point[2] - last[2] > MAX_GAP_SEC) {
+    const climb = addClimb(track.climb, reading, true);
+    return { ...track, points: [...track.points, point], broken: false, climb };
+  }
   const step = kmBetween(last, point);
   const seconds = point[2] - last[2];
   // Standing still, the GPS keeps moving a little.
   if (step < MIN_STEP_KM || seconds <= 0) return track;
   // A jump: the phone found itself again somewhere else.
   if ((step / seconds) * 3600 > maxKmh(sport)) return { ...track, broken: true };
-  return { points: [...track.points, point], distanceKm: track.distanceKm + step, broken: false };
+  return {
+    points: [...track.points, point],
+    distanceKm: track.distanceKm + step,
+    broken: false,
+    climb: addClimb(track.climb, reading, false),
+  };
 }
 
 const PACE_WINDOW_SEC = 30;

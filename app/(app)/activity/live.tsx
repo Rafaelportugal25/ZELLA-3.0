@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { Flag, Heart, Pause, Play, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -43,6 +43,7 @@ import { fonts, gradients, space, ThemeScope, useTheme } from '@/theme';
 import { SportId } from '@/types/models';
 
 const t = copy.live;
+const gps = Platform.OS === 'web' ? t.gpsWeb : t.gps;
 
 /** The time now, updated while the clock runs. */
 function useNow(running: boolean) {
@@ -198,7 +199,7 @@ function Live() {
           )}
         </View>
         <Text variant="callout" color="muted" align="center">
-          {!isReal ? t.simulated : sports[sport].hasRoute ? t.gps[tracking] : t.timeOnly}
+          {!isReal ? t.simulated : sports[sport].hasRoute ? gps[tracking] : t.timeOnly}
         </Text>
       </View>
     </Screen>

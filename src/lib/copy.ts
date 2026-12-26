@@ -1701,6 +1701,8 @@ export const copy = {
   },
   live: {
     title: 'Treino ao vivo',
+    /** The notice that Android keeps while it follows. */
+    ongoing: 'Medindo distância e ritmo. Toque para voltar ao treino.',
     ready: 'Tudo pronto para começar',
     recording: 'Gravando',
     paused: 'Pausado',
@@ -1720,9 +1722,16 @@ export const copy = {
     simulated: 'Distância e frequência simuladas nesta versão.',
     timeOnly: 'Aqui conta o tempo. Você completa o resto ao terminar.',
     gps: {
-      off: 'A distância vem do GPS. Deixe a tela ligada.',
+      off: 'A distância vem do GPS.',
       searching: 'Procurando o GPS…',
-      on: 'GPS ligado. Deixe a tela ligada.',
+      on: 'GPS ligado. Pode apagar a tela.',
+      denied: 'Sem acesso à localização: conta só o tempo.',
+    },
+    /** The browser stops with the screen off. */
+    gpsWeb: {
+      off: 'A distância vem do GPS. No navegador ele para se a tela apagar.',
+      searching: 'Procurando o GPS… Deixe a tela ligada.',
+      on: 'GPS ligado. Deixe a tela ligada: no navegador ele para se ela apagar.',
       denied: 'Sem acesso à localização: conta só o tempo.',
     },
   },

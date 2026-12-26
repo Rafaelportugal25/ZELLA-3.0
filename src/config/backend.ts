@@ -6,7 +6,8 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 
 export const BACKEND_ENABLED = SUPABASE_URL !== '' && SUPABASE_KEY !== '';
 
 /** Apple and Google stay hidden until their keys exist (BLOQUEIOS.md). E.g. "google,apple". */
-export const AUTH_PROVIDERS = (process.env.EXPO_PUBLIC_AUTH_PROVIDERS ?? '')
+const providers: string = process.env.EXPO_PUBLIC_AUTH_PROVIDERS ?? '';
+export const AUTH_PROVIDERS = providers
   .split(',')
   .filter((id): id is 'apple' | 'google' => id === 'apple' || id === 'google');
 
