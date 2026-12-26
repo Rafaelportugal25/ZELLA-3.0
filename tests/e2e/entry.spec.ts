@@ -38,6 +38,13 @@ async function answerProfile(page: Page) {
   await expect(page.getByTestId('step-4')).toBeVisible();
 }
 
+test('the brand is drawn on the first screen', async ({ page }) => {
+  await page.goto('/welcome');
+  const drawing = page.getByTestId('wordmark').locator('svg');
+  await expect(drawing).toBeVisible();
+  expect((await drawing.boundingBox())?.width).toBeGreaterThan(70);
+});
+
 test('demo in one tap, and it survives a reload', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('screen-welcome')).toBeVisible();
