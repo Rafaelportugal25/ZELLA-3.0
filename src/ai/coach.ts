@@ -14,13 +14,15 @@ import {
 
 import { generatePlan, type PlanInput } from './generate-plan';
 import { HARD_ZONE, isHard, kindOf, minutesOf, session, type SessionKind } from './library';
-import { DANGER_TEXT, dangerIn } from './safety';
+import { DANGER_TEXT, dangerIn, hurts } from './safety';
 
 export interface CoachContext {
   now: Date;
   /** Consecutive days, from yesterday or before to at least 13 days ahead. */
   days: PlanDay[];
   input: PlanInput;
+  /** The same days as they were made, before the coach changed any. */
+  original?: (PlannedWorkout | null)[];
   /** Name of the race the athlete is training for. */
   raceName?: string;
 }
@@ -104,7 +106,6 @@ export function raceDateIn(text: string, now: Date): Date | null {
 const RACE = /\b(prova|competic\w*|competir|campeonato|maratona|meia maratona)\b/;
 
 const INTENTS: [CoachIntent, RegExp][] = [
-  ['pain', /\b(dor|dores|doendo|doi|lesao|lesion\w*|machuc\w*|doente|febre|gripe|gripad\w*)\b/],
   [
     'tired',
     /\b(cansad\w*|exaust\w*|esgotad\w*|acabad[oa]|moid[oa]|fadiga|sem energia|dormi (mal|pouco))\b/,
@@ -128,10 +129,10 @@ export function intentOf(message: string, now = new Date()): CoachIntent {
       '',
     )
     .replace(/\bsem dor(es)?\b/g, '');
-  const urgent = INTENTS.slice(0, 2).find(([, pattern]) => pattern.test(text));
-  if (urgent) return urgent[0];
+  if (hurts(message)) return 'pain';
+  if (INTENTS[0][1].test(text)) return INTENTS[0][0];
   if (RACE.test(text) && raceDateIn(text, now)) return 'race';
-  const intent = INTENTS.slice(2).find(([, pattern]) => pattern.test(text));
+  const intent = INTENTS.slice(1).find(([, pattern]) => pattern.test(text));
   if (intent) return intent[0];
   if (RACE.test(text)) return 'race';
   return /\b(agua|hidrat\w*|sono|dormir|beber)\b/.test(text) ? 'advice' : 'unknown';
@@ -252,7 +253,9 @@ export function brokenRule(ctx: CoachContext, change: PlanChange): string | null
     if (change.goal || start < draft.today) continue;
     const total = (list: typeof after) =>
       list.slice(...week).reduce((sum, workout) => sum + minutesOf(workout), 0);
-    if (total(after) > total(before) && total(after) > total(before) * LOAD_LIMIT) {
+    // Against the plan as it was made: ten changes of 10% are not 10%.
+    const limit = total(ctx.original ?? before) * LOAD_LIMIT;
+    if (total(after) > total(before) && total(after) > limit) {
       return 'A carga de 7 dias não pode subir mais de 10%.';
     }
   }
@@ -630,7 +633,7 @@ const ANSWERS: Record<CoachIntent, (ctx: CoachContext, text: string) => Answer> 
     ),
   unknown: () =>
     say(
-      `Ainda não entendi. Eu mudo dias, esportes, intensidade e prova. Tente assim: "${COACH_EXAMPLES[1]}" ou "${COACH_EXAMPLES[2]}".`,
+      `Ainda não entendi. Eu mudo dias, esportes, intensidade e prova. Tente assim: "${COACH_EXAMPLES[1]}" ou "${COACH_EXAMPLES[2]}". Se estiver passando mal, ligue 192.`,
     ),
 };
 

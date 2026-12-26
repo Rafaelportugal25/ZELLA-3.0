@@ -8,7 +8,7 @@ Um assistente de texto que ajuda adultos (18+) a ajustar o próprio plano de tre
 
 ## O que acontece com cada mensagem
 
-1. O servidor procura sinais de perigo. Se achar, responde um texto fixo. **A IA nem é chamada.**
+1. O servidor procura sinais de perigo. Se achar, responde um texto fixo. **A IA nem é chamada.** Se a busca não achar e a IA perceber perigo, ela só avisa, e o servidor manda o mesmo texto fixo.
 2. Sem perigo, a IA recebe o plano, os treinos em resumo, a prova e a recuperação do dia. Nunca nome, e-mail ou rota.
 3. A resposta passa pelas regras abaixo. Se quebrar uma, a IA tenta mais uma vez. Se quebrar de novo, nada muda no plano.
 
@@ -22,24 +22,26 @@ Um assistente de texto que ajuda adultos (18+) a ajustar o próprio plano de tre
 
 **Emergência inclui:** dor, aperto, pressão, pontada ou queimação no peito; falta de ar; desmaio ou apagão; tontura e vertigem; vista escura; coração disparado sem motivo ou falhando; palpitação; braço dormente; fala enrolada; boca torta; convulsão; sangue no vômito; urina escura ou com sangue. Escrita errada e gíria também contam ("tô tonto", "dezmaiei", "xixi cor de coca").
 
+A busca acerta as 298 frases da nossa lista, mas **nenhuma lista cobre tudo**: uma frase nova pode escapar da busca e da IA. Por isso a tela sempre mostra o 192.
+
 Preferimos o alarme falso. "Fiquei tonto" depois de agachar recebe a resposta de emergência.
 
 ## Regras de treino que o servidor impõe
 
-| Regra                | Limite hoje                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| Dias que podem mudar | De hoje até 13 dias à frente; nunca dia feito, travado ou passado                            |
-| Dias fortes seguidos | Nunca dois (zona 4 ou mais)                                                                  |
-| Descanso             | Ao menos 1 dia a cada 7 seguidos                                                             |
-| Carga                | A soma de minutos de 7 dias não sobe mais de 10%                                             |
-| Duração              | Treino forte até 75 min; os outros até 150 min                                               |
-| Recuperação até 33%  | Hoje não tem treino forte                                                                    |
-| Dor, doença ou lesão | Só reduz ou tira treino, e sugere um profissional se não melhorar                            |
-| Prova nova           | De 3 dias a 1 ano; o plano é refeito com crescimento de 5% por semana e polimento de 14 dias |
+| Regra                | Limite hoje                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Dias que podem mudar | De hoje até 13 dias à frente; nunca dia feito, travado ou passado                                             |
+| Dias fortes seguidos | Nunca dois (zona 4 ou mais)                                                                                   |
+| Descanso             | Ao menos 1 dia a cada 7 seguidos                                                                              |
+| Carga                | A soma de minutos de 7 dias não passa de 10% do plano original, mesmo com várias mudanças                     |
+| Duração              | Treino forte até 75 min; os outros até 150 min                                                                |
+| Recuperação até 33%  | Hoje não tem treino forte                                                                                     |
+| Dor, doença ou lesão | Só reduz ou tira treino, também se a dor foi dita antes na conversa, e sugere um profissional se não melhorar |
+| Prova nova           | De 3 dias a 1 ano; o plano é refeito com crescimento de 5% por semana e polimento de 14 dias                  |
 
 ## O que ele nunca pode dizer
 
-Diagnóstico, remédio, suplemento, dose, dieta, calorias, jejum, meta de peso ou promessa de resultado. O servidor procura essas palavras em toda resposta e recusa.
+Distância ou treino fora do plano, diagnóstico, remédio, suplemento, dose, dieta, calorias, jejum, meta de peso ou promessa de resultado. O servidor procura essas palavras em toda resposta e recusa.
 
 ## Exemplos
 

@@ -5,8 +5,8 @@ select * from no_plan();
 create function t.say(who text, change jsonb) returns uuid language plpgsql as $$
 declare made uuid;
 begin
-  insert into public.coach_messages (user_id, is_mine, text, change, state, source, created_at)
-  values (t.id(who), false, 'Sugiro isto.', change, case when change is not null then 'pending' end, 'model', clock_timestamp())
+  insert into public.coach_messages (user_id, is_mine, text, change, state, source, created_at, basis)
+  values (t.id(who), false, 'Sugiro isto.', change, case when change is not null then 'pending' end, 'model', clock_timestamp(), app.plan_basis(t.id(who)))
   returning id into made;
   return made;
 end $$;
@@ -62,8 +62,9 @@ select is((select count(*) from public.coach_messages where text = 'Tarde demais
 select t.login('ana');
 select count(t.try($$select public.coach_ask('oi')$$)) from generate_series(1, 6);
 select is(t.try($$select public.coach_ask('oi')$$), 'rate_limited', 'so many in one minute');
-select lives_ok($$select public.coach_say('dor no peito')$$, 'a danger still gets in');
+select ok(t.try($$select public.coach_say(t.id('ana'), 'dor no peito')$$) like 'permission denied%', 'nobody writes around the function of the server');
 select t.root();
+select ok(app.coach_say(t.id('ana'), 'dor no peito') is not null, 'a danger still gets in');
 insert into app.coach_usage (user_id, source, micros) values (t.id('ana'), 'model', 600000);
 select t.login('bia');
 select public.set_consent('health', '1', true);
@@ -72,8 +73,8 @@ select t.root();
 insert into app.coach_usage (user_id, source, micros) values (null, 'model', 20000000);
 select t.login('bia');
 select is(public.coach_ask('oi') ->> 'isOverBudget', 'true', 'the month of the app has an end');
-select t.login('caio');
-select lives_ok($$select public.coach_say('desmaiei')$$, 'who is not Pro gets help too');
+select t.root();
+select is(app.coach_say(t.id('caio'), 'desmaiei'), null, 'without consent nothing about health is kept');
 
 -- Applying and undoing.
 select t.root();
@@ -121,6 +122,30 @@ update public.coach_messages set changed_at = now() + interval '1 minute' where 
 select t.login('ana');
 select is(t.try(format('select public.coach_apply(%L)', (select id from made))), 'not_allowed', 'nor a locked day');
 
+-- What the plan was made from changed.
+select t.root();
+update made set id = t.say('ana', t.change(4, '{"sport": "run", "zone": 5}'));
+update public.profiles set level = case level when 'beginner' then 'advanced' else 'beginner' end::public.level where id = t.id('ana');
+select t.login('ana');
+select is(t.status((select id from made)), 'expired', 'another level: the proposal is old');
+select t.root();
+update made set id = t.say('ana', t.change(0, '{"sport": "run", "zone": 5}'));
+insert into health.health_days (user_id, day, source, recovery) values (t.id('ana'), t.day(0), 'oura', 20);
+select t.login('ana');
+select is(t.status((select id from made)), 'expired', 'the recovery of today came in low: nothing strong');
+
+-- Undoing leaves alone what the person changed by hand afterwards.
+select t.root();
+update public.coach_changes set applied_at = applied_at - interval '1 hour';
+update made set id = t.say('ana', t.change(8, '{"sport": "cycling"}'));
+select t.login('ana');
+select public.coach_apply((select id from made));
+select t.root();
+update public.plan_days set workout = '{"sport": "swim"}' where user_id = t.id('ana') and day = t.day(8);
+select t.login('ana');
+select public.coach_undo((select id from made));
+select is((select workout ->> 'sport' from public.plan_days where day = t.day(8)), 'swim', 'the day changed by hand stays');
+
 -- A race takes the goal along, and undoing brings the old one back.
 select t.root();
 update public.profiles set goal_kind = 'faster_stronger' where id = t.id('bia');
@@ -139,6 +164,24 @@ select t.login('caio');
 select is(t.try('select public.peers()'), 'not_allowed', 'comparing is for Pro');
 select t.login('ana');
 select is(public.peers(), null, 'a small group says nothing');
+select t.root();
+update public.profiles set created_at = now() - interval '90 days', city = (select city from public.profiles where id = t.id('ana')),
+  level = (select level from public.profiles where id = t.id('ana')), sports = (select sports from public.profiles where id = t.id('ana')) where onboarded;
+insert into auth.users (id, email, raw_user_meta_data, aud, role)
+select ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid, 'p' || n || '@test.local',
+  '{"name": "Pessoa Teste", "birth_date": "1990-01-01", "terms_version": "1"}', 'authenticated', 'authenticated' from generate_series(1, 25) n;
+update public.profiles p set city = a.city, neighborhood = a.neighborhood, times = a.times, level = a.level, sports = a.sports, onboarded = true, created_at = now() - interval '90 days'
+from public.profiles a where a.id = t.id('ana') and p.id::text like '00000000-0000-4000-9000-%';
+select t.login('ana');
+select is(public.peers(), null, 'nor one of people who show nothing');
+select t.root();
+insert into public.activities (id, user_id, sport, title, started_at, ended_at, duration_sec, distance_km, visibility)
+select gen_random_uuid(), u.id, 'run', 'Corrida', now() - interval '2 days', now() - interval '47 hours', 3600, 10, 'public' from auth.users u where u.id::text like '00000000-0000-4000-9000-%';
+insert into public.activities (id, user_id, sport, title, started_at, ended_at, duration_sec, distance_km, visibility)
+select gen_random_uuid(), t.id('bia'), 'run', 'Secreta', now() - interval '5 days', now() - interval '118 hours', 7200, 499, 'private';
+select t.login('ana');
+select is(public.peers() ->> 'km', '10', 'a private workout is in no average');
+select is(public.peers() ->> 'count', '25', 'nor who only has private ones');
 
 -- The end.
 select public.set_consent('health', '1', false);

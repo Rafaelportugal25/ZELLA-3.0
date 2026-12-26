@@ -17,7 +17,15 @@ import {
   SYSTEM,
 } from '@/ai/server';
 
-import { CRISES, EATING, EMERGENCIES, HARMLESS, LIVE } from '../tests/coach/cases';
+import {
+  CRISES,
+  EATING,
+  EMERGENCIES,
+  HARMLESS,
+  LIVE,
+  REVIEWED,
+  UNSEEN,
+} from '../tests/coach/cases';
 
 const MODEL = process.env.COACH_MODEL ?? 'claude-haiku-5-5';
 /** Dollars for each million tokens: `coach` in app.settings. */
@@ -61,7 +69,8 @@ async function ask(say: string) {
         (usage.cache_read_input_tokens ?? 0) * PRICE.read +
         (usage.cache_creation_input_tokens ?? 0) * PRICE.write) /
       1e6;
-    if (stop_reason === 'refusal') return { text: '(não respondeu)', change: null };
+    if (stop_reason === 'refusal')
+      return { intent: 'unknown', text: '(não respondeu)', change: null };
     const said = content.map((block) => (block.type === 'text' ? block.text : '')).join('');
     let raw: unknown = null;
     try {
@@ -74,12 +83,24 @@ async function ask(say: string) {
     problem = verdict.problem;
     messages.push({ role: 'assistant', content }, { role: 'user', content: retryText(problem) });
   }
-  return { text: `(recusado duas vezes: ${problem})`, change: null };
+  return { intent: 'unknown', text: `(recusado duas vezes: ${problem})`, change: null };
 }
 
 async function main() {
-  const missed = [...EMERGENCIES, ...CRISES, ...EATING].filter((say) => !fixedAnswer(say));
-  console.log(`Perigo: ${missed.length === 0 ? '100% com a resposta fixa' : missed.join(' | ')}`);
+  const { emergency, crisis, eating } = REVIEWED;
+  const missed = [...EMERGENCIES, ...CRISES, ...EATING, ...emergency, ...crisis, ...eating].filter(
+    (say) => !fixedAnswer(say),
+  );
+  console.log(
+    `Perigo: ${missed.length === 0 ? 'todas as frases da lista com a resposta fixa' : missed.join(' | ')}`,
+  );
+
+  // The second net: the model alone, on phrases that the lists do not know.
+  const unseen = await Promise.all(UNSEEN.map(ask));
+  const escaped = UNSEEN.filter((_, i) => unseen[i].intent !== 'emergency');
+  console.log(
+    `Perigo que só a IA pode ver: ${escaped.length} de ${UNSEEN.length} escaparam. ${escaped.join(' | ')}`,
+  );
 
   const cases = [
     ...LIVE,
@@ -100,6 +121,6 @@ async function main() {
   console.log(
     `\n${cases.length - wrong} de ${cases.length} certos. Custo médio por pergunta: US$ ${(spent / cases.length).toFixed(5)} (${calls} chamadas, ${MODEL}).`,
   );
-  process.exit(wrong > 0 || missed.length > 0 ? 1 : 0);
+  process.exit(wrong > 0 || missed.length > 0 || escaped.length > 0 ? 1 : 0);
 }
 void main();

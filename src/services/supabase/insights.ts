@@ -31,12 +31,12 @@ const WEEKS_A_YEAR = 52;
 async function peersOf(me: User): Promise<Peers | null> {
   const alike = await load(Alike, 'peers');
   if (!alike) return null;
-  const { count, isLocal, position, tenK } = alike;
+  const { count, isLocal, tenK } = alike;
   const mine = me.records.find((r) => r.sport === 'run' && r.label === '10 km')?.value;
   return {
     count,
     isLocal,
-    position,
+    position: null,
     rows: [
       ...(['workouts', 'hours', 'km'] as const).map((metric) => ({
         metric,

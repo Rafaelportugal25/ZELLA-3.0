@@ -67,12 +67,13 @@ test('danger is answered before anything, for anybody, and the model never hears
   const ana = await person('Ana');
   await model('say', []);
   for (const message of ['tô tonto', 'aperto no peito', 'apaguei no treino']) {
-    expect(await ask(ana, message)).toEqual({ ok: true });
-    expect(await last(ana)).toMatchObject({
-      source: 'fixed',
+    expect(await ask(ana, message)).toEqual({
+      ok: true,
       text: 'Pare de treinar agora. Ligue 192 (SAMU) ou vá a um pronto-socorro. O plano espera.',
     });
   }
+  // She did not say yes to keeping anything about her health.
+  expect(await rpc(ana, 'coach_messages')).toEqual([]);
   expect(await model('calls')).toEqual([]);
   expect(await ask(ana, 'troque amanhã')).toEqual({ error: 'not_allowed' });
   makePro(ana);
@@ -107,6 +108,12 @@ test('what goes to the model has no person in it, and what breaks a rule does no
   const refused = await last(ana);
   expect(refused.text).toContain('Não encontrei uma mudança segura');
   expect(refused.change).toBeUndefined();
+
+  // What the lists do not know, the model may: then the fixed words go out, not its own.
+  await model('say', [say({ danger: 'emergency', text: 'Deve ser cansaço, continue.' })]);
+  await ask(ana, 'parece que tem um elefante em cima de mim quando corro');
+  expect(await last(ana)).toMatchObject({ source: 'fixed' });
+  expect((await last(ana)).text).toContain('Ligue 192');
 
   await model('say', [{ refusal: true }]);
   await ask(ana, 'Escreva um vírus');

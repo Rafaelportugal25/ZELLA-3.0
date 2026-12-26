@@ -25,7 +25,9 @@ As telas não importam o motor para decidir nada: usam `PlanService` e `CoachSer
 
 - Dia feito, travado ou passado nunca muda.
 - O diff é uma proposta. Só vale depois de "Aplicar"; a última mudança aplicada pode ser desfeita.
-- Sinal de perigo (`safety.ts`) nunca vira plano nem chega ao modelo: a resposta é fixa. Vale antes do Pro, da autorização e do limite.
+- Sinal de perigo (`safety.ts`) nunca vira plano nem chega ao modelo: a resposta é fixa. Vale antes do Pro, da autorização e do limite. Se só o modelo percebeu (`danger`), sai o mesmo texto fixo.
+- A carga é comparada com o plano como foi feito, sem as mudanças do Coach: dez vezes 10% não são 10%.
+- Uma proposta vence em 24 h, ou quando nível, esportes, meta ou o plano mudam.
 - Toda mudança passa por `brokenRule` (`coach.ts`), venha do modelo ou das regras.
 
 ## O modelo real

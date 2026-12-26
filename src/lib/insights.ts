@@ -218,7 +218,8 @@ export interface Peers {
   /** False when the city had too few people like this one, so the whole app is compared. */
   isLocal: boolean;
   /** Place by hours trained, among the others and this person. */
-  position: number;
+  /** Null where the place would give others away. */
+  position: number | null;
   rows: { metric: PeerMetric; mine: number; theirs: number }[];
 }
 

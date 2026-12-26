@@ -1589,7 +1589,7 @@ export const copy = {
     toasts: { applied: 'Plano atualizado', undone: 'Plano como estava antes' },
     clear: 'Apagar conversa',
     reading: 'Olhando sua semana',
-    isAi: 'O Coach é uma inteligência artificial e pode errar. Ele não substitui médico nem profissional de educação física.',
+    isAi: 'O Coach é uma inteligência artificial e pode errar. Ele não substitui médico nem profissional de educação física. Passando mal? Ligue 192.',
     rulesNote: 'A IA está fora do ar agora. Respondi com as regras do plano.',
     consent: {
       title: 'Antes de conversar',

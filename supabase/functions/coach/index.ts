@@ -41,6 +41,7 @@ interface Asked {
   isOverBudget: boolean;
 }
 interface Reply {
+  intent?: string;
   text: string;
   change: unknown;
 }
@@ -49,6 +50,7 @@ interface Reply {
 async function think(message: string, asked: Asked, ctx: unknown) {
   const usage = { model: MODEL, calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   if (!claude || asked.isOverBudget) return { reply: null, usage };
+  const earlier = asked.history.filter(({ isMine }) => isMine).map(({ text }) => text);
   // The conversation only grows: the second try adds to the first.
   const messages: Anthropic.MessageParam[] = [
     ...asked.history.map(({ isMine, text }) => ({
@@ -78,7 +80,12 @@ async function think(message: string, asked: Asked, ctx: unknown) {
         return { reply: { text: DECLINED_TEXT, change: null } as Reply, usage };
       }
       const said = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-      const verdict = judge(response.stop_reason === 'end_turn' ? read(said) : null, ctx, message);
+      const verdict = judge(
+        response.stop_reason === 'end_turn' ? read(said) : null,
+        ctx,
+        message,
+        earlier,
+      );
       if ('reply' in verdict) return { reply: verdict.reply as Reply, usage };
       // Which rule, and never what the person wrote.
       console.log(JSON.stringify({ coach: 'refused', attempt, problem: verdict.problem }));
@@ -93,6 +100,12 @@ async function think(message: string, asked: Asked, ctx: unknown) {
     }
     return { reply: { text: REFUSED_TEXT, change: null } as Reply, usage };
   } catch (error) {
+    // One that ran out of time was paid for, and nobody told how much.
+    if (error instanceof Anthropic.APIConnectionTimeoutError) {
+      usage.calls++;
+      usage.input += 3000;
+      usage.output += 1500;
+    }
     const reason = error instanceof Anthropic.APIError ? (error.status ?? 'network') : 'unknown';
     console.error(JSON.stringify({ coach: 'out', reason }));
     return { reply: null, usage };
@@ -117,28 +130,32 @@ Deno.serve(async (request) => {
 
     const fixed = fixedAnswer(message);
     if (fixed) {
-      const question = await call<string>('coach_say', { message }, db);
-      await call('coach_answer', {
-        person: user.id,
-        question,
-        answer: fixed.text,
-        change: null,
-        source: 'fixed',
-        usage: null,
-      });
-      return answer(request, 200, { ok: true });
+      // Help goes back even when it is not kept: without consent nothing about health is saved.
+      const question = await call<string | null>('coach_say', { person: user.id, message });
+      if (question) {
+        await call('coach_answer', {
+          person: user.id,
+          question,
+          answer: fixed.text,
+          change: null,
+          source: 'fixed',
+          usage: null,
+        });
+      }
+      return answer(request, 200, { ok: true, text: fixed.text });
     }
 
     const asked = await call<Asked>('coach_ask', { message }, db);
     const ctx = contextOf(asked.facts);
     const { reply, usage } = await think(message, asked, ctx);
-    const { text, change } = reply ?? (backupReply(message, ctx) as Reply);
+    const said = asked.history.filter(({ isMine }) => isMine).map((m) => m.text);
+    const { intent, text, change } = reply ?? (backupReply(message, ctx, said) as Reply);
     await call('coach_answer', {
       person: user.id,
       question: asked.id,
       answer: text,
       change,
-      source: reply ? 'model' : 'rules',
+      source: intent === 'emergency' ? 'fixed' : reply ? 'model' : 'rules',
       usage,
     });
     return answer(request, 200, { ok: true });

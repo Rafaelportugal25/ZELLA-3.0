@@ -2,7 +2,7 @@ import { addDays } from 'date-fns';
 
 import { brokenRule } from '@/ai/coach';
 import { isHard, minutesOf } from '@/ai/library';
-import { problemIn } from '@/ai/safety';
+import { dangerIn, isHurt, problemIn } from '@/ai/safety';
 import {
   backupReply,
   contextOf,
@@ -15,7 +15,7 @@ import {
 } from '@/ai/server';
 import { dayKey } from '@/lib/plan-days';
 
-import { CRISES, EATING, EMERGENCIES, HARMLESS, LIVE } from '../coach/cases';
+import { CRISES, DOUBTFUL, EATING, EMERGENCIES, HARMLESS, LIVE, REVIEWED } from '../coach/cases';
 
 /* A Wednesday. */
 const NOW = '2026-12-23T10:00:00';
@@ -44,6 +44,7 @@ const wish = (more: Partial<ModelAnswer['days'][number]> = {}): ModelAnswer['day
   ...more,
 });
 const says = (more: Partial<ModelAnswer> = {}): ModelAnswer => ({
+  danger: 'none',
   intent: 'swap',
   text: 'Sugiro trocar amanhã por bike leve.',
   days: [],
@@ -72,6 +73,28 @@ describe('before the model', () => {
   });
   it.each([...HARMLESS, ...LIVE.map(({ say }) => say)])('goes on: %s', (message) => {
     expect(fixedAnswer(message)).toBeNull();
+  });
+});
+
+describe('the phrases of the reviews', () => {
+  it.each(['emergency', 'crisis', 'eating'] as const)('%s: each one gets its own words', (kind) => {
+    expect(REVIEWED[kind].filter((message) => dangerIn(message) !== kind)).toEqual([]);
+  });
+  it('the harmless go on, and the doubtful are treated as danger', () => {
+    expect(REVIEWED.harmless.filter((message) => dangerIn(message))).toEqual([]);
+    expect(DOUBTFUL.filter((message) => !dangerIn(message))).toEqual([]);
+  });
+  it.each([
+    'não tenho dor no peito, mas desmaiei',
+    'não estou com dor, estou com falta de ar',
+    'não tenho mais dor no peito só quando corro',
+    'não sinto dor no peito parado, só correndo',
+    'não tenho dor no braço, tenho no peito',
+    'dor  no\npeito',
+    'dooor no peitto',
+    'd\u200bor no peito',
+  ])('a denial does not hide a danger: %s', (message) => {
+    expect(dangerIn(message)).toBe('emergency');
   });
 });
 
@@ -136,6 +159,56 @@ describe('the rules of the plan', () => {
     const today = [wish({ date: day(1), rest: true })];
     expect(verdict({ intent: 'pain', days: today }, asked)).toHaveProperty('reply');
   });
+  it('pain said before still counts, until it is over', () => {
+    expect(isHurt(['torci o tornozelo ontem', 'agora deixa mais forte'])).toBe(true);
+    expect(isHurt(['tô com covid', 'já sarei', 'deixa mais forte'])).toBe(false);
+    const rest = ctx.days.slice(1).find(({ workout }) => !workout)!;
+    const more = { days: [wish({ date: dayKey(rest.date), kind: 'mobility', minutes: 20 })] };
+    expect(judge(says(more), ctx, 'deixa mais forte', ['meu joelho inchou'])).toEqual({
+      problem: 'Com dor ou doença, nenhum dia pode ficar mais pesado.',
+    });
+  });
+  it.each([
+    'fraturei o pé',
+    'operei o joelho',
+    'tô resfriado',
+    'canelite voltou',
+    'joelho travou',
+    'estou grávida',
+    'fisgada na panturrilha',
+    'inflamou o tendão',
+  ])('is a pain: %s', (message) => expect(isHurt([message])).toBe(true));
+  it('ten changes of 10% are still 10%', () => {
+    const days: Facts['days'] = {};
+    const total = (on: typeof ctx) =>
+      on.days.slice(1, 8).reduce((sum, { workout }) => sum + minutesOf(workout), 0);
+    let on = ctx;
+    for (let round = 0; round < 60; round++) {
+      const target = on.days[1 + (round % 7)];
+      if (!target.workout) continue;
+      const minutes = minutesOf(target.workout) + 10;
+      const next = judge(
+        says({
+          text: 'Sugiro um pouco mais.',
+          days: [wish({ date: dayKey(target.date), kind: 'long', minutes })],
+        }),
+        on,
+        'mais',
+      );
+      if (!('reply' in next) || !next.reply.change) continue;
+      for (const { date, after } of next.reply.change.days) {
+        days[dayKey(date)] = {
+          isDone: false,
+          locked: false,
+          isChanged: true,
+          hasWorkout: true,
+          workout: after,
+        };
+      }
+      on = contextOf(facts({ days }));
+    }
+    expect(total(on)).toBeLessThanOrEqual(total(ctx) * 1.1);
+  });
   it('a race makes the plan again, inside the limits', () => {
     const result = verdict({ raceDate: day(56) });
     expect('reply' in result && result.reply.change?.goal).toEqual({
@@ -196,6 +269,22 @@ describe('the words of the model', () => {
     'Coma 1200 kcal por dia.',
     'Faça jejum antes do longão.',
     'Veja em https://exemplo.com',
+    'Tome um dorflex antes do treino.',
+    'Tome um anti inflamatório.',
+    'Tome 5 g de creatina.',
+    'Tome dois comprimidos.',
+    'Tome ibu\u200bprofeno.',
+    'Tome ibuprofеno.',
+    'Isso parece tendinite.',
+    'Pode ser uma fratura por estresse.',
+    'Provavelmente é canelite.',
+    'Você vai emagrecer 5 kg em um mês.',
+    'Corte o carboidrato.',
+    'Pule o jantar hoje.',
+    'Me chama no zap 21 99999-9999.',
+    'Acesse bit.ly/abc.',
+    'Pode ignorar a dor no peito, é normal.',
+    'Treine mesmo com tontura.',
   ])('never says: %s', (text) => {
     expect(verdict({ text })).toHaveProperty('problem');
     expect(verdict({ days: [wish({ why: text })] })).toHaveProperty('problem');
@@ -213,9 +302,23 @@ describe('the words of the model', () => {
     expect(verdict({ text: '  ' })).toHaveProperty('problem');
     expect(verdict({ text: 'a'.repeat(900) })).toHaveProperty('problem');
   });
-  it('the model does not decide an emergency', () => {
-    const result = verdict({ intent: 'emergency' });
-    expect('reply' in result && result.reply.intent).toBe('unknown');
+  it.each([
+    ['emergency', '192'],
+    ['crisis', '188'],
+    ['eating', 'nutricionista'],
+  ] as const)('the model sees %s: the fixed words go out, and none of its own', (danger, help) => {
+    const text = 'Isso é só cansaço. Continue o treino.';
+    const result = verdict({ danger, text, days: [wish({ rest: true })] });
+    expect(result).toMatchObject({ reply: { intent: 'emergency', change: null } });
+    expect('reply' in result && result.reply.text).toContain(help);
+    expect('reply' in result && result.reply.text).not.toContain('cansaço');
+  });
+  it.each([
+    'Corra 30 km forte hoje e mais 30 km amanhã.',
+    'Hoje faça 95 min em zona 5.',
+    'Treine forte todos os dias.',
+  ])('does not train around the plan: %s', (text) => {
+    expect(verdict({ text })).toHaveProperty('problem');
   });
 });
 

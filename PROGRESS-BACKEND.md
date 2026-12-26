@@ -100,12 +100,14 @@ No Stripe de teste foram criados o produto "ZELLA Pro" e os preços de R$ 29,90 
 
 ## Fase 8. Coach com IA
 
-FEITO em teste local, com a função de verdade e uma IA de mentira. Evidência: `tests/unit/coach-server.test.ts` (96 testes, 63 frases de avaliação), `supabase/tests/85_coach.test.sql` e `tests/real/coach.spec.ts`.
+FEITO em teste local, com a função de verdade e uma IA de mentira. Evidência: `tests/unit/coach-server.test.ts` (298 frases de perigo, 129 inofensivas), `supabase/tests/85_coach.test.sql` e `tests/real/coach.spec.ts`.
 
-- **Emergência:** 100% das frases de perigo recebem a resposta fixa, sem chamar o modelo, para qualquer pessoa e até sem internet.
+- **Emergência:** todas as 298 frases de perigo da lista recebem a resposta fixa, sem chamar o modelo, para qualquer pessoa e até sem internet. Nenhuma lista cobre tudo o que alguém pode escrever. Por isso há uma segunda rede: o modelo também levanta a mão, e aí sai o texto fixo, nunca o dele. Essa segunda rede só se mede com a chave (`npm run coach:eval`).
 - **Regras do plano:** 500 pedidos sorteados, nenhum que passou quebrou dia feito ou travado, descanso, dias fortes seguidos ou carga.
 - **Privacidade:** só com autorização, que se desliga em Privacidade e apaga a conversa. O teste lê o que saiu do servidor e confirma que não há nome, e-mail, bairro nem número da conta.
 - **Limites:** 6 por minuto, 60 por dia, US$ 0,50 por pessoa e US$ 20 no total por mês. Passou disso, as regras respondem.
-- **Comparar atletas** agora usa médias do servidor, só para Pro e só com 10 pessoas ou mais no grupo.
+- **Comparar atletas** agora usa médias do servidor, só para Pro, com 20 pessoas ou mais no grupo, arredondadas, e só com o que cada uma mostra a todos.
+
+**Revisão de segurança:** 2 achados críticos, 6 importantes e 8 médios, todos corrigidos. Os críticos: 93 de 158 frases de perigo escritas pela revisão passavam pela lista, e um alerta do próprio modelo era ignorado. Também: 10% de carga somava a cada mudança aplicada, dor contada na mensagem anterior era esquecida, e a média de atletas podia revelar treinos privados.
 
 PRONTO, AGUARDANDO (`BLOQUEIOS.md`): a chave da Anthropic, para avaliar o modelo de verdade e **medir** o custo por conversa; e a revisão do educador físico e do médico.

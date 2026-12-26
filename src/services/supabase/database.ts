@@ -325,6 +325,7 @@ export type Database = {
       };
       coach_messages: {
         Row: {
+          basis: string | null;
           change: Json | null;
           changed_at: string;
           created_at: string;
@@ -337,6 +338,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          basis?: string | null;
           change?: Json | null;
           changed_at?: string;
           created_at?: string;
@@ -348,6 +350,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          basis?: string | null;
           change?: Json | null;
           changed_at?: string;
           created_at?: string;
@@ -2505,7 +2508,7 @@ export type Database = {
       coach_ask: { Args: { message: string }; Returns: Json };
       coach_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
       coach_messages: { Args: Record<PropertyKey, never>; Returns: Json };
-      coach_say: { Args: { message: string }; Returns: string };
+      coach_say: { Args: { message: string; person: string }; Returns: string };
       coach_undo: { Args: { message: string }; Returns: undefined };
       comments: { Args: { after?: string; max_rows?: number; post: string }; Returns: Json };
       communities: {

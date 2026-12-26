@@ -29,7 +29,9 @@ const server = createServer(async (request, response) => {
     type: 'message',
     role: 'assistant',
     model: body.model,
-    content: next.refusal ? [] : [{ type: 'text', text: JSON.stringify(next) }],
+    content: next.refusal
+      ? []
+      : [{ type: 'text', text: JSON.stringify({ danger: 'none', ...next }) }],
     stop_reason: next.refusal ? 'refusal' : 'end_turn',
     stop_sequence: null,
     usage: {

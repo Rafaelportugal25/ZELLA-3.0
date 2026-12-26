@@ -9,6 +9,8 @@ insert into app.settings values
 alter table public.coach_messages
   -- Who answered: the model, the rules of the plan when it was out, or the fixed words of safety.
   add column source text check (source in ('model', 'rules', 'fixed')),
+  -- What the plan was made from: another level or another goal make the proposal old.
+  add column basis text,
   -- The plan this proposal was made on is the one of this moment.
   add column changed_at timestamptz not null default now();
 
@@ -66,21 +68,32 @@ language sql stable security definer set search_path = '' as $$
   where p.id = person;
 $$;
 
+create function app.plan_basis(person uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select md5(concat_ws('|', sports, level, times, goal_kind, goal_event_id, goal_date)) from public.profiles where id = person;
+$$;
+create function app.month_start() returns timestamptz
+language sql stable set search_path = '' as $$
+  select date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
+$$;
+
 -- A question: who asks, whether they may, what the coach may know, and how much was already spent.
 create function rpc.coach_ask(message text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.require_me(); limits jsonb := app.setting('coach'); asked uuid; history jsonb;
-  month timestamptz := date_trunc('month', now());
+  month timestamptz := app.month_start();
 begin
   if not app.is_pro(me) then perform app.fail('not_allowed'); end if;
   if not app.has_consent(me, 'health') then perform app.fail('consent'); end if;
   if length(trim(message)) not between 1 and 1000 then perform app.fail('invalid'); end if;
+  -- A change of the plan that is being saved ends first, or the answer would be about the old one.
+  perform app.lock_person(me);
   perform app.hit('coach', (limits ->> 'perMinute')::int, interval '1 minute');
   perform app.hit('coach_day', (limits ->> 'perDay')::int, interval '1 day');
   select coalesce(jsonb_agg(jsonb_build_object('isMine', h.is_mine, 'text', h.text) order by h.created_at, h.is_mine desc), '[]')
   into history from (select * from public.coach_messages
     where user_id = me and created_at > now() - interval '1 day' order by created_at desc, is_mine limit 6) h;
-  insert into public.coach_messages (user_id, is_mine, text) values (me, true, trim(message))
+  insert into public.coach_messages (user_id, is_mine, text, basis) values (me, true, trim(message), app.plan_basis(me))
   returning id into asked;
   return jsonb_build_object('id', asked, 'facts', app.coach_facts(me), 'history', history,
     'isOverBudget',
@@ -90,24 +103,29 @@ begin
         >= (limits ->> 'personMonthlyUsd')::numeric * 1000000);
 end $$;
 
--- A message that says there is danger is kept for anybody, Pro or not: help is not sold.
-create function rpc.coach_say(message text) returns uuid
+-- A message that says there is danger, Pro or not: help is not sold. Only the function of the server
+-- calls this, after it saw the danger. Null when nothing is to be kept: no consent, or too many.
+create function app.coach_say(person uuid, message text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); asked uuid;
+declare asked uuid;
 begin
-  if me is null then perform app.fail('signed_out'); end if;
-  if length(trim(message)) not between 1 and 1000 then perform app.fail('invalid'); end if;
-  perform app.hit('coach_say', 30, interval '1 minute');
-  insert into public.coach_messages (user_id, is_mine, text) values (me, true, trim(message))
+  perform app.lock_person(person);
+  if not app.has_consent(person, 'health') or (select count(*) >= 200 from public.coach_messages
+    where user_id = person and created_at > now() - interval '1 day') then return null; end if;
+  insert into public.coach_messages (user_id, is_mine, text) values (person, true, left(trim(message), 1000))
   returning id into asked;
   return asked;
 end $$;
+create function public.coach_say(person uuid, message text) returns uuid
+language sql security invoker set search_path = '' as $$ select app.coach_say(person, message); $$;
+revoke execute on function public.coach_say(uuid, text), app.coach_say(uuid, text) from public, anon, authenticated;
+grant execute on function public.coach_say(uuid, text), app.coach_say(uuid, text) to service_role;
 
 -- Only the function of the server answers.
 create function app.coach_answer(person uuid, question uuid, answer text, change jsonb, source text, usage jsonb)
 returns void
 language plpgsql security definer set search_path = '' as $$
-declare asked timestamptz; prices jsonb := app.setting('coach'); u jsonb := coalesce(usage, '{}');
+declare asked public.coach_messages; prices jsonb := app.setting('coach'); u jsonb := coalesce(usage, '{}');
   tokens int[] := array[coalesce((u ->> 'input')::int, 0), coalesce((u ->> 'output')::int, 0),
     coalesce((u ->> 'cacheRead')::int, 0), coalesce((u ->> 'cacheWrite')::int, 0)];
 begin
@@ -117,10 +135,12 @@ begin
     ceil(tokens[1] * (prices ->> 'inputUsd')::numeric + tokens[2] * (prices ->> 'outputUsd')::numeric
       + tokens[3] * (prices ->> 'cacheReadUsd')::numeric + tokens[4] * (prices ->> 'cacheWriteUsd')::numeric));
   -- The person may have cleared the conversation while the coach was thinking.
-  select created_at into asked from public.coach_messages where id = question and user_id = person;
+  perform app.lock_person(person);
+  select * into asked from public.coach_messages where id = question and user_id = person;
   if not found then return; end if;
-  insert into public.coach_messages (user_id, is_mine, text, change, state, source, changed_at)
-  values (person, false, left(answer, 4000), change, case when change is not null then 'pending' end, source, asked);
+  insert into public.coach_messages (user_id, is_mine, text, change, state, source, changed_at, basis)
+  values (person, false, left(answer, 4000), change, case when change is not null then 'pending' end, source,
+    asked.created_at, asked.basis);
 end $$;
 create function public.coach_answer(person uuid, question uuid, answer text, change jsonb, source text, usage jsonb)
 returns void language sql security invoker set search_path = '' as $$
@@ -141,6 +161,11 @@ $$;
 create function app.is_old_change(m public.coach_messages) returns boolean
 language sql stable security definer set search_path = '' as $$
   select (select min(c.day) from app.change_days(m.change) c) < app.local_day(now())
+    or m.changed_at < now() - interval '1 day'
+    or m.basis is distinct from app.plan_basis(m.user_id)
+    -- The recovery of today may have arrived after the proposal.
+    or exists (select from app.change_days(m.change) c join health.health_days h on h.user_id = m.user_id and h.day = c.day
+      where c.day = app.local_day(now()) and h.recovery <= 33 and (c.workout ->> 'zone')::int >= 4)
     or m.id is distinct from (select l.id from public.coach_messages l
       where l.user_id = m.user_id and l.change is not null order by l.created_at desc, l.id desc limit 1)
     or exists (select from public.plan_days d where d.user_id = m.user_id and d.updated_at > m.changed_at
@@ -209,12 +234,15 @@ begin
   perform app.lock_person(me);
   select * into last from public.coach_changes where user_id = me order by applied_at desc, message_id limit 1 for update;
   if last.message_id is distinct from message then perform app.fail('not_allowed'); end if;
-  -- What was done or locked after the change stays.
+  -- What was done, locked or changed by hand after it stays.
   update public.plan_days d
   set has_workout = (b ->> 'hasWorkout')::boolean, workout = nullif(b -> 'workout', 'null'),
     is_changed = (b ->> 'isChanged')::boolean
   from jsonb_array_elements(last.before -> 'days') b
-  where d.user_id = me and d.day = (b ->> 'day')::date and not d.is_done and not d.locked;
+  where d.user_id = me and d.day = (b ->> 'day')::date and not d.is_done and not d.locked
+    and case when nullif(last.before -> 'goal', 'null') is not null then not d.has_workout
+      else d.has_workout and d.workout is not distinct from (select c.workout from public.coach_messages m,
+        app.change_days(m.change) c where m.id = message and c.day = d.day) end;
   goal := nullif(last.before -> 'goal', 'null');
   if goal is not null then
     update public.profiles set goal_kind = (goal ->> 'kind')::public.goal_kind,
@@ -227,9 +255,12 @@ begin
 end $$;
 
 create function rpc.coach_clear() returns void
-language sql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then perform app.fail('signed_out'); end if;
+  perform app.lock_person(auth.uid());
   delete from public.coach_messages where user_id = auth.uid();
-$$;
+end $$;
 create function rpc.has_consent(kind text) returns boolean
 language sql stable security definer set search_path = '' as $$ select app.has_consent(auth.uid(), kind); $$;
 
@@ -238,6 +269,7 @@ create or replace function rpc.set_consent(kind text, version text, granted bool
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then perform app.fail('signed_out'); end if;
+  perform app.lock_person(auth.uid());
   update public.consents c set revoked_at = now()
   where c.user_id = auth.uid() and c.kind = set_consent.kind and c.revoked_at is null;
   if granted then
@@ -249,38 +281,38 @@ begin
   end if;
 end $$;
 
-/* People like this one, for Pro. Only averages, and never of a group small enough to tell who is in it. */
+/* People like this one, for Pro. Only averages, of a group big enough not to tell who is in it, and only
+   of what each one shows to everybody: with enough false accounts an average would give a person away. */
 create function rpc.peers() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare me public.profiles; is_local boolean; result jsonb;
+language plpgsql security definer set search_path = '' as $$
+declare me public.profiles; is_local boolean; result jsonb; least constant int := 20;
 begin
   if not app.is_pro(auth.uid()) then perform app.fail('not_allowed'); end if;
+  perform app.hit('peers', 60, interval '1 hour');
   select * into me from public.profiles where id = auth.uid();
-  select count(*) >= 10 into is_local from public.profiles p
-  where p.onboarded and p.status = 'active' and p.id <> me.id and p.city = me.city
-    and p.level = me.level and me.sports[1] = any (p.sports);
-  with alike as (
-    select p.id from public.profiles p
+  with alike as materialized (
+    select p.id, p.city = me.city as is_near from public.profiles p
     where p.onboarded and p.status = 'active' and p.id <> me.id and p.level = me.level
-      and me.sports[1] = any (p.sports) and (not is_local or p.city = me.city)
-    order by p.id limit 5000
+      and me.sports[1] = any (p.sports) and p.created_at < now() - interval '30 days'
+      and app.section_visibility(p.id, 'activity') = 'public'
+    order by p.city = me.city desc, p.id limit 5000
   ), totals as (
-    select a.id, count(w.id) as workouts, coalesce(sum(w.duration_sec), 0) / 3600.0 as hours,
-      coalesce(sum(w.distance_km), 0) as km
-    from (select id from alike union all select me.id) a
-    left join public.activities w on w.user_id = a.id and w.started_at > now() - interval '1 year'
-    group by a.id
+    select a.id, a.is_near, count(*) as workouts, sum(w.duration_sec) / 3600.0 as hours, coalesce(sum(w.distance_km), 0) as km
+    from alike a join public.activities w on w.user_id = a.id
+      and w.started_at > now() - interval '1 year' and w.visibility = 'public'
+    group by a.id, a.is_near
+  ), chosen as (
+    select t.*, near.enough from totals t, (select count(*) filter (where is_near) >= least as enough from totals) near
+    where t.is_near or not near.enough
   ), ten as (
     select r.user_id, min(r.value) as value from public.personal_records r
-    where r.sport = 'run' and r.label = '10 km' and r.user_id in (select id from alike) group by r.user_id
+    where r.sport = 'run' and r.label = '10 km' and r.user_id in (select id from chosen)
+      and app.section_visibility(r.user_id, 'records') = 'public' group by r.user_id
   )
-  select case when count(*) filter (where t.id <> me.id) < 10 then null else jsonb_build_object(
-    'count', count(*) filter (where t.id <> me.id), 'isLocal', is_local,
-    'position', 1 + count(*) filter (where t.id <> me.id and t.hours > (select hours from totals where id = me.id)),
-    'workouts', avg(t.workouts) filter (where t.id <> me.id), 'hours', avg(t.hours) filter (where t.id <> me.id),
-    'km', avg(t.km) filter (where t.id <> me.id),
-    'tenK', (select case when count(*) >= 10 then avg(value) end from ten)) end
-  into result from totals t;
+  select case when count(*) < least then null else jsonb_build_object(
+    'count', count(*), 'isLocal', bool_or(c.enough), 'workouts', round(avg(c.workouts)), 'hours', round(avg(c.hours)),
+    'km', round(avg(c.km)), 'tenK', (select case when count(*) >= least then round(avg(value), -1) end from ten)) end
+  into result from chosen c;
   return result;
 end $$;
 
@@ -291,7 +323,13 @@ begin
   execute replace(body, mark, '(''app'', ''coach_usage'', ''user_id''), ' || mark);
 end $$;
 
+-- The lists did not match what the hourly check asks for.
+drop index public.event_orders_refund_wanted_at_idx;
+create index event_orders_to_refund on public.event_orders (refund_wanted_at)
+where refund_wanted_at is not null and state in ('paid', 'failed');
+create index event_orders_to_reverse on public.event_orders (tried_at) where state in ('disputed', 'refunded');
+
 revoke execute on all functions in schema app from anon;
 revoke execute on function app.coach_facts(uuid), app.has_consent(uuid, text), app.is_old_change(public.coach_messages),
-  app.change_days(jsonb), app.local_time(timestamptz) from public, anon, authenticated;
+  app.change_days(jsonb), app.plan_basis(uuid), app.month_start(), app.local_time(timestamptz) from public, anon, authenticated;
 select app.expose();
