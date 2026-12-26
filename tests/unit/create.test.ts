@@ -66,12 +66,14 @@ describe('workout form', () => {
     );
   });
 
-  it('stays on the chosen day, even right after midnight', () => {
+  it('right after midnight, today is what just ended and the other days stay chosen', () => {
     const late = new Date(2026, 10, 18, 0, 20);
-    for (const daysAgo of [0, 1, 2]) {
-      const { activity } = read({ duration: hour, daysAgo }, late);
-      expect(differenceInCalendarDays(late, new Date(activity!.startedAt))).toBe(daysAgo);
-    }
+    const startOf = (daysAgo: number) =>
+      new Date(read({ duration: hour, daysAgo }, late).activity!.startedAt);
+    // The server refuses a workout that has not ended yet.
+    expect(startOf(0)).toEqual(new Date(2026, 10, 17, 23, 20));
+    expect(differenceInCalendarDays(late, startOf(1))).toBe(1);
+    expect(differenceInCalendarDays(late, startOf(2))).toBe(2);
   });
 
   it('keeps recorded data while it matches the screen, and what was typed before', async () => {
