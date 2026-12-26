@@ -24,7 +24,7 @@ Dependências com `npx expo install`, nunca `npm install <pacote>`.
 
 ## As 10 regras do design
 
-1. Só preto, branco, cinzas e o azul `#1F4BFF`. O azul marca ação, seleção e dado positivo.
+1. Só preto, branco, cinzas e o azul `#1F4BFF`. O azul marca ação, seleção e dado positivo. O azul-marinho é só da logo (`src/theme/brand.ts`).
 2. No máximo uma foto grande por tela, sempre real e com crédito.
 3. Hierarquia com tipo e espaço, nunca com cor.
 4. Um só `Button variant="primary"` por tela (`testID` começa com `cta-primary`; o e2e confere).

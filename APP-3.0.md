@@ -412,7 +412,7 @@ Mantenha estes pontos sem mudar a arquitetura:
 - **Fontes:** a seção 6.3, carregada no `_layout.tsx` antes de esconder o splash.
 - **Fotos:** a seção 7 traz `sharp` e `blurhash` como devDependencies e o registro `src/data/photos.ts`.
 - **Tema:** `tokens.ts` e `typography.ts` novos. `ThemeProvider` mantém escuro, claro e sistema, com o **escuro como padrão**.
-- **Ícone, splash e favicon:** gere com `scripts/generate-icons.mjs` no visual novo. O símbolo é o "Z" do 2.0 em branco sobre azul `#1F4BFF`, e o splash é o wordmark ZELLA branco sobre preto.
+- **Ícone, splash e favicon:** gere com `npm run icons`. O símbolo é o "Z" em três traços, quase branco sobre azul-marinho (`src/theme/brand.ts`), escolhido em 26/12/2026 no lugar do "Z" do 2.0.
 - **Web:** mantenha a moldura de celular em telas largas. No celular, o app ocupa a tela inteira. Coloque título, descrição e imagem de compartilhamento (Open Graph, 1200×630, foto real com o wordmark), para o link ficar bonito quando enviado no WhatsApp. Como o app usa `web.output: "single"` (o `+html.tsx` só vale para saída estática), rode `npx expo customize public/index.html` e coloque as tags nesse arquivo. A `og:image` precisa de URL absoluta no domínio de produção (`https://<domínio>/og.jpg`). Confira as tags no `dist/index.html` gerado.
 - **Marca do build:** grave o SHA do commit numa meta tag (`<meta name="zella-build" content="<sha>">`), injetada no build. Assim dá para conferir se o preview atualizou com `curl -s <link> | grep <sha>`.
 - **Node:** fixe `"engines": { "node": "22.x" }` no `package.json`, para a CI e a Vercel usarem a mesma versão.
