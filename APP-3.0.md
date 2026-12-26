@@ -3,7 +3,6 @@
 > **Para o Claude Code:** este documento é a especificação do **ZELLA 3.0**. Leia o documento inteiro antes de escrever código. Depois execute as **10 fases da seção 13**, uma de cada vez, e pare ao fim de cada uma para mostrar o resultado.
 >
 > O 3.0 **não começa do zero.** Ele parte do código do **ZELLA 2.0** (`Rafaelportugal25/ZELLA-App-2.0`), que já tem 46 rotas funcionando, dados simulados, regras de negócio e testes. O trabalho do 3.0 tem duas partes:
->
 > - **refazer toda a camada visual:** design system azul, preto e branco, fotos reais, nova tipografia e telas redesenhadas;
 > - **entregar um produto publicável:** repositório próprio, CI no GitHub e um link de preview no ar desde a fase 1.
 >
@@ -63,15 +62,15 @@ O repositório `Rafaelportugal25/ZELLA-App-2.0` concluiu 11 fases. Os detalhes e
 
 ### 2.2 O que muda (diagnóstico do 2.0)
 
-| Problema no 2.0                                                                           | Decisão no 3.0                                                                                                                    |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Acento verde-limão ("volt") e fundo azul-marinho                                          | Só **preto, branco e um azul** (seção 6). Nenhum verde, laranja ou amarelo.                                                       |
-| Artes vetoriais geradas no lugar de fotos (`SportImage`, sementes `camera:<esporte>:<n>`) | **Fotos reais** de fotógrafos, com licença livre e crédito (seção 7). Nenhuma imagem de IA.                                       |
-| Barlow Condensed nos números, visual "esportivo genérico"                                 | **Inter Tight + Inter + IBM Plex Mono**, com um toque editorial de **Instrument Serif** (seção 6.3).                              |
-| Muitos cards empilhados com bordas, informação densa demais                               | Menos caixas, mais respiro. Hierarquia feita com tipo e espaço. Fotos grandes.                                                    |
-| Abas com o "+" em verde                                                                   | Tab bar flutuante em pílula, com o "+" central em azul (ref-02, ref-04, ref-07).                                                  |
-| Avatares só com iniciais em gradientes coloridos                                          | Fotos reais de atletas com rosto não identificável para os personagens principais (7.1); iniciais em preto e branco para o resto. |
-| Sem repositório próprio, sem CI e sem link público                                        | Repositório `ZELLA-3.0`, GitHub Actions, PR por fase e preview na Vercel.                                                         |
+| Problema no 2.0 | Decisão no 3.0 |
+|---|---|
+| Acento verde-limão ("volt") e fundo azul-marinho | Só **preto, branco e um azul** (seção 6). Nenhum verde, laranja ou amarelo. |
+| Artes vetoriais geradas no lugar de fotos (`SportImage`, sementes `camera:<esporte>:<n>`) | **Fotos reais** de fotógrafos, com licença livre e crédito (seção 7). Nenhuma imagem de IA. |
+| Barlow Condensed nos números, visual "esportivo genérico" | **Inter Tight + Inter + IBM Plex Mono**, com um toque editorial de **Instrument Serif** (seção 6.3). |
+| Muitos cards empilhados com bordas, informação densa demais | Menos caixas, mais respiro. Hierarquia feita com tipo e espaço. Fotos grandes. |
+| Abas com o "+" em verde | Tab bar flutuante em pílula, com o "+" central em azul (ref-02, ref-04, ref-07). |
+| Avatares só com iniciais em gradientes coloridos | Fotos reais de atletas com rosto não identificável para os personagens principais (7.1); iniciais em preto e branco para o resto. |
+| Sem repositório próprio, sem CI e sem link público | Repositório `ZELLA-3.0`, GitHub Actions, PR por fase e preview na Vercel. |
 
 ### 2.3 Escopo do 3.0
 
@@ -118,22 +117,21 @@ O resumo abaixo sai do business concept e do business plan. O detalhe está no A
 
 Use as referências como **direção**, não como cópia. Tire delas o layout, o ritmo e os padrões de interação. **Não copie** marcas, textos, ícones proprietários nem as imagens delas.
 
-| Arquivo      | O que é                               | O que tirar                                                                                                                                                                                                                                  | Onde usar no ZELLA                                                              |
-| ------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `ref-01.jpg` | App de bike elétrica (claro e escuro) | Botões de ícone redondos no topo, controle segmentado de nível, gráfico de barras finas verticais com marcador, card de foto com métricas por cima e seta `↗`, grade de atalhos 2×2 com um bloco em destaque                                 | Detalhe da atividade, grade de atalhos do Início, seletor de zona e intensidade |
-| `ref-02.jpg` | App de reserva de quadras de tênis    | Tab bar flutuante em pílula com a aba ativa expandida, data em círculos, CTA em pílula com seta circular, lista de locais com miniatura à direita                                                                                            | Tab bar, lista de eventos e locais, faixa de datas                              |
-| `ref-03.jpg` | Ciclista com foto em duotone azul     | **A referência principal.** Foto heroica com gradiente azul, saudação pequena e nome grande, três números de hoje, dois cards de métrica, linha "Todos os dispositivos conectados", CTA azul de largura total, tab bar mínima com ponto azul | Topo do Início ("Hoje"), boas-vindas, treino ao vivo                            |
-| `ref-04.jpg` | App de drone (claro)                  | Card "pronto para" com condições em linha, grade de "missões rápidas de IA" com um bloco preto em destaque, galeria com chips de filtro, botão central elevado na tab bar                                                                    | Coach e plano ("Missões rápidas"), galeria do perfil, botão "+"                 |
-| `ref-05.jpg` | App de música monocromático           | Disciplina total de preto e branco, título serifado no onboarding ("Your sound. Your world."), listas limpas, gráfico de barras de audiência, equalizador como curva                                                                         | Onboarding, insights, "Seu ano no ZELLA", listas                                |
-| `ref-06.jpg` | Dashboard de logística em vidro fosco | Densidade de dados elegante: números enormes, barras finas, cards de vidro, rótulos pequenos. **Troque o laranja pelo azul.**                                                                                                                | Pulse, insights, carga e recuperação                                            |
-| `ref-07.jpg` | App de casa inteligente (escuro)      | Chips de "cenas" com ícone, cards de cômodo com interruptor, cards de automação com linha de consumo, tab bar com botão à parte                                                                                                              | Dispositivos e integrações, preferências, modos de treino                       |
-| `ref-08.jpg` | App de banco em azul                  | Saldo enorme com os decimais apagados, carrossel de cartões, ações rápidas em grade, barras de uso com porcentagem                                                                                                                           | ZELLA Score e XP, assinatura Pro, progresso de desafios                         |
-| `ref-09.jpg` | App de recompensas monocromático      | Topo do perfil em bloco branco com nível e saldo, menu agrupado em blocos, histórico agrupado por mês com valores à direita                                                                                                                  | Perfil (cabeçalho e nível), configurações, histórico de treinos e XP            |
-| `ref-10.jpg` | Reserva de quadra (escuro com azul)   | Foto em movimento desfocada no topo, chips de quadra, blocos de data grandes, horários em pílulas, grade de escolha de quadra, preço com CTA azul, avaliações com avatares                                                                   | Detalhe do evento e inscrição, escolha de lote ou horário                       |
-| `ref-11.jpg` | App de saúde (claro com azul-marinho) | Card "próxima consulta" escuro com número grande, "visão de saúde" com três métricas, acesso rápido em ícones redondos. **Atenção:** a imagem original está marcada como "AI modified" no Pinterest. Use só o layout, nunca as imagens.      | "Seu dia" no Início, recuperação no plano, próximo evento                       |
+| Arquivo | O que é | O que tirar | Onde usar no ZELLA |
+|---|---|---|---|
+| `ref-01.jpg` | App de bike elétrica (claro e escuro) | Botões de ícone redondos no topo, controle segmentado de nível, gráfico de barras finas verticais com marcador, card de foto com métricas por cima e seta `↗`, grade de atalhos 2×2 com um bloco em destaque | Detalhe da atividade, grade de atalhos do Início, seletor de zona e intensidade |
+| `ref-02.jpg` | App de reserva de quadras de tênis | Tab bar flutuante em pílula com a aba ativa expandida, data em círculos, CTA em pílula com seta circular, lista de locais com miniatura à direita | Tab bar, lista de eventos e locais, faixa de datas |
+| `ref-03.jpg` | Ciclista com foto em duotone azul | **A referência principal.** Foto heroica com gradiente azul, saudação pequena e nome grande, três números de hoje, dois cards de métrica, linha "Todos os dispositivos conectados", CTA azul de largura total, tab bar mínima com ponto azul | Topo do Início ("Hoje"), boas-vindas, treino ao vivo |
+| `ref-04.jpg` | App de drone (claro) | Card "pronto para" com condições em linha, grade de "missões rápidas de IA" com um bloco preto em destaque, galeria com chips de filtro, botão central elevado na tab bar | Coach e plano ("Missões rápidas"), galeria do perfil, botão "+" |
+| `ref-05.jpg` | App de música monocromático | Disciplina total de preto e branco, título serifado no onboarding ("Your sound. Your world."), listas limpas, gráfico de barras de audiência, equalizador como curva | Onboarding, insights, "Seu ano no ZELLA", listas |
+| `ref-06.jpg` | Dashboard de logística em vidro fosco | Densidade de dados elegante: números enormes, barras finas, cards de vidro, rótulos pequenos. **Troque o laranja pelo azul.** | Pulse, insights, carga e recuperação |
+| `ref-07.jpg` | App de casa inteligente (escuro) | Chips de "cenas" com ícone, cards de cômodo com interruptor, cards de automação com linha de consumo, tab bar com botão à parte | Dispositivos e integrações, preferências, modos de treino |
+| `ref-08.jpg` | App de banco em azul | Saldo enorme com os decimais apagados, carrossel de cartões, ações rápidas em grade, barras de uso com porcentagem | ZELLA Score e XP, assinatura Pro, progresso de desafios |
+| `ref-09.jpg` | App de recompensas monocromático | Topo do perfil em bloco branco com nível e saldo, menu agrupado em blocos, histórico agrupado por mês com valores à direita | Perfil (cabeçalho e nível), configurações, histórico de treinos e XP |
+| `ref-10.jpg` | Reserva de quadra (escuro com azul) | Foto em movimento desfocada no topo, chips de quadra, blocos de data grandes, horários em pílulas, grade de escolha de quadra, preço com CTA azul, avaliações com avatares | Detalhe do evento e inscrição, escolha de lote ou horário |
+| `ref-11.jpg` | App de saúde (claro com azul-marinho) | Card "próxima consulta" escuro com número grande, "visão de saúde" com três métricas, acesso rápido em ícones redondos. **Atenção:** a imagem original está marcada como "AI modified" no Pinterest. Use só o layout, nunca as imagens. | "Seu dia" no Início, recuperação no plano, próximo evento |
 
 **Apps de referência (comportamento):**
-
 - **Strava:** detalhe de atividade, parciais, kudos.
 - **Instagram:** stories, toque duplo, grade do perfil.
 - **LinkedIn:** currículo esportivo, conexões e recomendações.
@@ -148,24 +146,23 @@ Tudo nesta seção vira código em `src/theme/` (`tokens.ts`, `typography.ts`) e
 
 ### 6.1 Cores
 
-| Token      | Escuro (padrão)        | Claro              | Uso                                                               |
-| ---------- | ---------------------- | ------------------ | ----------------------------------------------------------------- |
-| `bg`       | `#000000`              | `#FFFFFF`          | Fundo das telas                                                   |
-| `surface`  | `#0E0E10`              | `#F5F5F7`          | Cards e sheets                                                    |
-| `surface2` | `#17171A`              | `#ECECEF`          | Campos, chips, card dentro de card                                |
-| `line`     | `#26262B`              | `#E4E4E7`          | Fios de 1 px e bordas                                             |
-| `ink`      | `#FFFFFF`              | `#0A0A0B`          | Texto principal                                                   |
-| `muted`    | `#A1A1AA`              | `#5F5F69`          | Texto secundário                                                  |
-| `subtle`   | `#8E8E96`              | `#71717A`          | Rótulos pequenos em caixa alta                                    |
-| `blue`     | `#1F4BFF`              | `#1F4BFF`          | Preenchimento: CTA, seleção, barras, anel                         |
-| `blueText` | `#6F8CFF`              | `#1F4BFF`          | Texto e ícone azul                                                |
-| `blueSoft` | `rgba(31,75,255,0.16)` | `#EEF2FF`          | Fundo de chip selecionado e de destaque                           |
-| `onBlue`   | `#FFFFFF`              | `#FFFFFF`          | Texto sobre azul                                                  |
-| `danger`   | `#FF453A`              | `#D70015`          | **Só** erro e ação destrutiva (apagar, sair, cancelar assinatura) |
-| `scrim`    | `rgba(0,0,0,0.55)`     | `rgba(0,0,0,0.45)` | Sobre fotos e atrás de sheets                                     |
+| Token | Escuro (padrão) | Claro | Uso |
+|---|---|---|---|
+| `bg` | `#000000` | `#FFFFFF` | Fundo das telas |
+| `surface` | `#0E0E10` | `#F5F5F7` | Cards e sheets |
+| `surface2` | `#17171A` | `#ECECEF` | Campos, chips, card dentro de card |
+| `line` | `#26262B` | `#E4E4E7` | Fios de 1 px e bordas |
+| `ink` | `#FFFFFF` | `#0A0A0B` | Texto principal |
+| `muted` | `#A1A1AA` | `#5F5F69` | Texto secundário |
+| `subtle` | `#8E8E96` | `#71717A` | Rótulos pequenos em caixa alta |
+| `blue` | `#1F4BFF` | `#1F4BFF` | Preenchimento: CTA, seleção, barras, anel |
+| `blueText` | `#6F8CFF` | `#1F4BFF` | Texto e ícone azul |
+| `blueSoft` | `rgba(31,75,255,0.16)` | `#EEF2FF` | Fundo de chip selecionado e de destaque |
+| `onBlue` | `#FFFFFF` | `#FFFFFF` | Texto sobre azul |
+| `danger` | `#FF453A` | `#D70015` | **Só** erro e ação destrutiva (apagar, sair, cancelar assinatura) |
+| `scrim` | `rgba(0,0,0,0.55)` | `rgba(0,0,0,0.45)` | Sobre fotos e atrás de sheets |
 
 Contrastes já calculados, que o `npm run contrast` deve confirmar:
-
 - branco sobre `blue`: 5,99:1;
 - `blueText` escuro sobre preto: 6,87:1 e sobre `surface2`: 5,85:1;
 - `blue` sobre branco: 5,99:1;
@@ -176,7 +173,6 @@ Contrastes já calculados, que o `npm run contrast` deve confirmar:
 O `blue` (#1F4BFF) **sobre preto dá só 3,51:1**. Por isso ele nunca é texto no tema escuro; texto azul no escuro sempre usa `blueText`.
 
 **Gráficos:**
-
 - a série principal é `blue`;
 - a de comparação é `ink` com 35% de opacidade;
 - a grade é `line`.
@@ -189,29 +185,28 @@ Escala de intensidade (zonas, mapa de calor, recuperação): `blue` em 5 opacida
 
 O 2.0 usa nomes que não existem mais. Faça a troca com um codemod (script em `scripts/codemod-tokens.ts`, rodado uma vez e apagado depois), seguindo esta tabela. Depois, **apague as chaves antigas do tipo `Palette`**: o `typecheck` passa a ser a trava contra nomes antigos. O lint continua bloqueando só cores escritas direto e a palavra "Barlow".
 
-| Cor no 2.0                             | Vira no 3.0                            |
-| -------------------------------------- | -------------------------------------- |
-| `brand`, `brandFill`, `volt`           | `blue`                                 |
-| `brandText`, `goodText`                | `blueText`                             |
-| `surfaceRaised`                        | `surface2`                             |
-| `onFill`, `voltInk`                    | `onBlue`                               |
-| `solid` / `onSolid`                    | `ink` / `bg`                           |
-| `good`                                 | `blue`                                 |
+| Cor no 2.0 | Vira no 3.0 |
+|---|---|
+| `brand`, `brandFill`, `volt` | `blue` |
+| `brandText`, `goodText` | `blueText` |
+| `surfaceRaised` | `surface2` |
+| `onFill`, `voltInk` | `onBlue` |
+| `solid` / `onSolid` | `ink` / `bg` |
+| `good` | `blue` |
 | `bad`, `badText` em variação de número | `ink` (ver regra 6); em erro, `danger` |
-| `badFill`                              | `danger`                               |
-| `warn`, `warnText`                     | `muted`                                |
+| `badFill` | `danger` |
+| `warn`, `warnText` | `muted` |
 
-| Variante de texto no 2.0 | Vira no 3.0             |
-| ------------------------ | ----------------------- |
-| `h1`                     | `title`                 |
-| `h2`, `h3`               | `headline`              |
-| `caption`                | `callout`               |
-| `overline`               | `label`                 |
-| `stat`                   | `metric`                |
-| `statSm`                 | `metric` com tamanho 22 |
+| Variante de texto no 2.0 | Vira no 3.0 |
+|---|---|
+| `h1` | `title` |
+| `h2`, `h3` | `headline` |
+| `caption` | `callout` |
+| `overline` | `label` |
+| `stat` | `metric` |
+| `statSm` | `metric` com tamanho 22 |
 
 Os tokens novos usam camelCase (`metricXl`, `blueSoft`). Também saem do código:
-
 - `sportColors`: os esportes passam a ser identificados por ícone e nome;
 - `art` e `avatarGradients`;
 - `tierColors` (bronze, prata, ouro): o nível aparece como texto ("Prata") e um anel azul parcial;
@@ -237,30 +232,30 @@ No `app.json`, troque as cores do splash e do ícone adaptativo do Android (`#05
 
 ### 6.3 Tipografia (fontes reais, licença SIL Open Font License)
 
-| Família                            | Pacote                                    | Uso                                                                                               |
-| ---------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Inter Tight** 500/600/700        | `@expo-google-fonts/inter-tight`          | Títulos, nomes, números grandes                                                                   |
-| **Inter** 400/500/600              | `@expo-google-fonts/inter` (já instalado) | Texto, rótulos, botões                                                                            |
-| **IBM Plex Mono** 400/500          | `@expo-google-fonts/ibm-plex-mono`        | Faixa de cotações do Pulse, códigos e ids, tempos de parciais                                     |
-| **Instrument Serif** 400 e itálico | `@expo-google-fonts/instrument-serif`     | **Acento editorial, só em 3 lugares:** título das boas-vindas, "Seu ano no ZELLA" e título do Pro |
+| Família | Pacote | Uso |
+|---|---|---|
+| **Inter Tight** 500/600/700 | `@expo-google-fonts/inter-tight` | Títulos, nomes, números grandes |
+| **Inter** 400/500/600 | `@expo-google-fonts/inter` (já instalado) | Texto, rótulos, botões |
+| **IBM Plex Mono** 400/500 | `@expo-google-fonts/ibm-plex-mono` | Faixa de cotações do Pulse, códigos e ids, tempos de parciais |
+| **Instrument Serif** 400 e itálico | `@expo-google-fonts/instrument-serif` | **Acento editorial, só em 3 lugares:** título das boas-vindas, "Seu ano no ZELLA" e título do Pro |
 
 Os quatro pacotes existem no npm. Importe **só os pesos usados**, um por arquivo (por exemplo `@expo-google-fonts/inter-tight/600SemiBold`), para não inflar o bundle. Onde o 2.0 usa `Inter_700Bold` ou `Inter_800ExtraBold` em títulos e números, passe para Inter Tight 700. **Remova a Barlow Condensed.**
 
 Escala, como tokens em `typography.ts`:
 
-| Token       | Família           | Tamanho/altura | Detalhe                                |
-| ----------- | ----------------- | -------------- | -------------------------------------- |
-| `display`   | Inter Tight 700   | 44/48          | tracking −1,5%                         |
-| `hero`      | Inter Tight 600   | 34/38          | nome no Início e no perfil             |
-| `title`     | Inter Tight 600   | 24/28          |                                        |
-| `headline`  | Inter 600         | 17/22          |                                        |
-| `body`      | Inter 400         | 15/22          |                                        |
-| `callout`   | Inter 500         | 13/18          |                                        |
-| `label`     | Inter 600         | 11/14          | caixa alta, tracking +8%, cor `subtle` |
-| `metric-xl` | Inter Tight 600   | 56/56          | `tabular-nums`                         |
-| `metric`    | Inter Tight 600   | 28/32          | `tabular-nums`                         |
-| `mono`      | IBM Plex Mono 500 | 13/18          |                                        |
-| `serif`     | Instrument Serif  | 40/44          |                                        |
+| Token | Família | Tamanho/altura | Detalhe |
+|---|---|---|---|
+| `display` | Inter Tight 700 | 44/48 | tracking −1,5% |
+| `hero` | Inter Tight 600 | 34/38 | nome no Início e no perfil |
+| `title` | Inter Tight 600 | 24/28 | |
+| `headline` | Inter 600 | 17/22 | |
+| `body` | Inter 400 | 15/22 | |
+| `callout` | Inter 500 | 13/18 | |
+| `label` | Inter 600 | 11/14 | caixa alta, tracking +8%, cor `subtle` |
+| `metric-xl` | Inter Tight 600 | 56/56 | `tabular-nums` |
+| `metric` | Inter Tight 600 | 28/32 | `tabular-nums` |
+| `mono` | IBM Plex Mono 500 | 13/18 | |
+| `serif` | Instrument Serif | 40/44 | |
 
 Unidades ficam menores e em `muted` ao lado do número (`138 bpm`). Decimais ou segundos podem vir apagados, como em `5:12`**`/km`** ou no saldo da ref-08.
 
@@ -334,7 +329,6 @@ Atualize `/dev/ui` com cada componente nos dois temas. Esse catálogo é a fonte
 ### 7.2 O manifesto
 
 O arquivo `photos.manifest.json` do kit traz **28 fotos do Unsplash já curadas**: 20 de esportes e cidades e 8 para avatares, todas com rosto não identificável. A página de cada uma foi aberta e conferida: licença gratuita (não Unsplash+), nenhuma menção a IA e, na maioria, EXIF de câmera. Cada item tem:
-
 - `slot`: o uso no app;
 - `source`, `id`, `page` e `download` (`https://unsplash.com/photos/<id>/download?force=true`);
 - `photographer` e `photographerUrl`;
@@ -344,7 +338,6 @@ O arquivo `photos.manifest.json` do kit traz **28 fotos do Unsplash já curadas*
 - `mustCheck` (quando existe): o que conferir olhando a foto antes de usar.
 
 **Ninguém olhou as imagens ainda;** a curadoria se baseou nas páginas. Na fase 4, depois de baixar, **abra cada foto com Read** e confira:
-
 - se ela mostra o que a descrição diz;
 - se não há marca dominando o quadro;
 - nos avatares, se o rosto realmente não aparece (o `mustCheck` aponta os casos duvidosos: `avatar-6`, `avatar-7` e `avatar-8`).
@@ -410,7 +403,6 @@ Apague `SportImage` e as funções de cena geradas (`cameraLook` e afins) quando
 ### 8.1 Mantém do 2.0
 
 Mantenha estes pontos sem mudar a arquitetura:
-
 - a stack, a estrutura de pastas e os serviços com interface e mock;
 - os stores, os hooks de query, o motor de IA e o contrato da demo;
 - os testes e os ids fixos (`DEMO_IDS`).
@@ -483,7 +475,7 @@ De cima para baixo:
 2. **Seu dia** (ref-11): duas `MetricTile` lado a lado:
    - Recuperação "87%" com anel azul pequeno e a frase da faixa;
    - Próxima prova "23 dias" com o nome da prova.
-     Abaixo, a linha "● Whoop conectado", em `callout`/`muted` com o ponto azul.
+   Abaixo, a linha "● Whoop conectado", em `callout`/`muted` com o ponto azul.
 3. **Treino de hoje:** um card `surface` com o nome do treino, esporte, duração e zona, mais o `primary` "Começar treino" (a única ação azul cheia da tela) e o link "Ver plano".
 4. **Atalhos** (`QuickGrid`, ref-01): Evento de hoje às 18h (o bloco em destaque), Desafio 78%, 1 pedido de conexão e Comunidade.
 5. **Stories:** círculos de 64 com o avatar e anel azul quando não visto; o seu primeiro, com "+".
@@ -628,7 +620,6 @@ gh repo create Rafaelportugal25/ZELLA-3.0 --private --source . --push \
 ```
 
 Depois, ainda na fase 1:
-
 - copie o `PROMPT.md` do kit para a raiz como `APP-3.0.md`;
 - copie `design-refs-v3/` para a raiz e `photos.manifest.json` para `assets/photos/manifest.json`;
 - renomeie o `PROGRESS.md` do 2.0 para `PROGRESS-2.0.md` e crie um `PROGRESS.md` novo;
@@ -711,7 +702,6 @@ Atualize o `CLAUDE.md` do projeto com as regras deste documento: as 10 regras da
 ## 13. Plano de execução: 10 fases
 
 **Em toda fase:**
-
 - trabalhe no branch da fase;
 - rode `typecheck`, `lint`, `test` e `e2e`;
 - tire capturas em 390×844 nos dois temas das telas tocadas (Playwright, salvas em `/tmp/screens/fase-N/`) e **olhe as capturas** com a ferramenta Read antes de dizer que a fase acabou;
