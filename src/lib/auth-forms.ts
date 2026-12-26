@@ -14,6 +14,8 @@ const password = z
   .string()
   .min(8, errors.password)
   .max(72, errors.password)
+  // The server asks for both, and counts only the letters without an accent.
+  .refine((text) => /[a-z]/i.test(text) && /[0-9]/.test(text), errors.passwordMix)
   .refine((text) => !isCommonPassword(text), copy.errors.weak_password);
 /** Typed as dd/mm/yyyy; comes out as yyyy-mm-dd. */
 const birthDate = z.string().transform((text, context) => {
