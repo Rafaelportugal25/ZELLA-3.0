@@ -59,7 +59,7 @@ test('a Whoop connects, tells the recovery, and leaves nothing behind when it go
   expect((await makers()).renewed).toBe(1);
   // Nobody that reads the table finds a key.
   const sealed = value(
-    `select convert_from(access_token, 'LATIN1') ~ 'old-|new-' from health.device_tokens`,
+    `select position('old-'::bytea in access_token) + position('new-'::bytea in access_token) > 0 from health.device_tokens`,
   );
   expect(sealed).toBe('f');
   expect(value(`select count(*) from health.health_days where source = 'whoop'`)).toBe('3');
