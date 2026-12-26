@@ -138,10 +138,10 @@ PRONTO, AGUARDANDO as contas e a sua autorização para enviar.
 
 - `docs/lojas.md`: textos, respostas de privacidade conferidas com o código, classificação, notas para o revisor e a lista da Apple para conteúdo de usuários.
 - Páginas públicas `/legal/terms`, `/legal/privacy` e `/legal/delete`, que as lojas exigem.
-- `npm run store:shots` gera as capturas, sem rosto reconhecível.
+- `npm run store:shots` gera as capturas, sem rosto reconhecível, e a imagem de destaque do Google.
 - Marcas: o símbolo só aparece quando dá para conectar. Strava saiu das contas reais.
 - Fotos: 9 com pessoa reconhecível, marcadas. 69 sem autoria confirmada, listadas em `BLOQUEIOS.md`. Nenhum crédito inventado.
-- Falta: a imagem de destaque do Google (1024 × 500) e o e-mail de suporte.
+- Falta: o e-mail de suporte.
 
 ## Provas finais (seção 6), no computador
 

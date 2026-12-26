@@ -47,6 +47,23 @@ try {
       }
     }),
   );
+  // The banner of Google Play: 1024 x 500, no transparency. The mark is the one of generate-icons.mjs.
+  const banner = await browser.newPage({ viewport: { width: 1024, height: 500 } });
+  await banner.goto(`http://localhost:${PORT}/welcome`);
+  await banner.getByText('Ver demonstração').waitFor();
+  await banner.evaluate(() => {
+    const fonts = [...document.fonts].map((font) => font.family.replaceAll('"', ''));
+    const title = fonts.find((name) => /Tight.*(Semi|Bold|600|700)/i.test(name)) ?? 'sans-serif';
+    document.body.innerHTML = `
+      <div style="position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;gap:56px;padding:0 96px;font-family:'${title}'">
+        <svg width="168" height="168" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#1F4BFF"/><path d="M24 24H78L76 38L45 62H74L71 76H20L22 62L53 38H22Z" fill="#fff"/></svg>
+        <div><div style="font-size:104px;line-height:1;letter-spacing:-3px">ZELLA</div>
+        <div style="font-size:34px;line-height:1.3;color:#a1a1aa;margin-top:16px">Treino, provas e comunidade</div></div>
+      </div>`;
+  });
+  await banner.evaluate(() => document.fonts.ready);
+  await banner.waitForTimeout(500);
+  await banner.screenshot({ path: 'store/android/destaque.png' });
 } finally {
   await browser.close();
   process.kill(-server.pid);

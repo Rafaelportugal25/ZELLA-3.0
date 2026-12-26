@@ -36,7 +36,7 @@ Só acrescente Coach IA, Pro e relógio de marca (Whoop, Oura) quando estiverem 
 
 ## Imagens
 
-`npm run store:shots` gera em `store/` as capturas a partir da demonstração. O ícone é `assets/images/icon.png` (1024 px). As capturas evitam telas com rosto reconhecível: a licença das fotos não inclui autorização de quem aparece.
+`npm run store:shots` gera em `store/` as capturas a partir da demonstração, e a imagem de destaque do Google (1024 × 500). O ícone é `assets/images/icon.png` (1024 px). As capturas evitam telas com rosto reconhecível: a licença das fotos não inclui autorização de quem aparece.
 
 ## Privacidade na Apple (App Privacy) e segurança de dados no Google
 
