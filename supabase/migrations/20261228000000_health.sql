@@ -12,7 +12,9 @@ alter table health.device_connections
   add column next_sync_at timestamptz not null default now(),
   add column claimed_until timestamptz,
   -- The maker no longer accepts the key: the person has to connect again.
-  add column is_broken boolean not null default false;
+  add column is_broken boolean not null default false,
+  -- Each failure waits longer than the one before, so that the others are not held back.
+  add column failures int not null default 0;
 create index on health.device_connections (next_sync_at) where not is_broken;
 
 -- A connection that began and did not come back yet. Only the hash of the secret is kept.
@@ -42,6 +44,7 @@ create function app.queue_revocation() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   insert into health.revocations (device, access_token, refresh_token) values (old.device, old.access_token, old.refresh_token);
+  perform app.call_function('wearables');
   return old;
 end $$;
 create trigger queue_revocation after delete on health.device_tokens for each row execute function app.queue_revocation();
@@ -75,6 +78,8 @@ $$;
 create function app.save_health(person uuid, from_source public.device_id, since date, days jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- Disconnecting waits for this to end, or this finds nothing connected: no day is left behind.
+  perform app.lock_person(person);
   if since is null or jsonb_typeof(days) is distinct from 'array' or jsonb_array_length(days) > 400
     or exists (select from jsonb_array_elements(days) d where (d ->> 'day')::date is null
       or (d ->> 'day')::date not between greatest(since, current_date - 400) and current_date + 1)
@@ -88,7 +93,7 @@ begin
     (d ->> 'sleepQuality')::numeric::int, (d ->> 'hrv')::numeric::int, (d ->> 'restingHr')::numeric::int, (d ->> 'strain')::numeric
   from jsonb_array_elements(days) d;
   perform app.estimate_recovery(person, from_source, since);
-  update health.device_connections c set last_sync_at = now(), claimed_until = null, next_sync_at = now() + interval '2 hours'
+  update health.device_connections c set last_sync_at = now(), claimed_until = null, failures = 0, next_sync_at = now() + interval '2 hours'
   where c.user_id = person and c.device = from_source;
 exception when check_violation or unique_violation or invalid_text_representation or numeric_value_out_of_range
   or datetime_field_overflow or invalid_datetime_format or not_null_violation then perform app.fail('invalid');
@@ -135,6 +140,23 @@ begin
   end if;
 end $$;
 
+-- Taking back the yes of the watches erases what they told. The one of the coach takes this one along.
+create or replace function rpc.set_consent(kind text, version text, granted boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then perform app.fail('signed_out'); end if;
+  perform app.lock_person(auth.uid());
+  update public.consents c set revoked_at = now() where c.user_id = auth.uid() and c.revoked_at is null
+    and (c.kind = set_consent.kind or (not granted and set_consent.kind = 'health' and c.kind = 'devices'));
+  if granted then
+    insert into public.consents (user_id, kind, version) values (auth.uid(), kind, left(version, 20));
+  elsif kind in ('health', 'devices') then
+    delete from health.health_days where user_id = auth.uid();
+    delete from health.device_connections where user_id = auth.uid();
+    if kind = 'health' then delete from public.coach_messages where user_id = auth.uid(); end if;
+  end if;
+end $$;
+
 /* ---------- Reading ---------- */
 
 create function rpc.my_devices() returns jsonb
@@ -150,6 +172,7 @@ language sql stable security definer set search_path = '' as $$
     select h.*, array_position(array['whoop', 'oura', 'garmin', 'apple_health', 'health_connect']::public.device_id[], h.source) as place
     from health.health_days h
     where h.user_id = auth.uid() and h.day > app.local_day(now()) - least(greatest(days, 1), 400)
+      and h.day <= app.local_day(now())
   ), of_hrv as (select min(place) as place from mine where hrv is not null),
   merged as (
     select m.day,
@@ -199,17 +222,18 @@ create function app.health_link_back(state text) returns text
 language sql stable security definer set search_path = '' as $$
   select l.back from health.device_links l where l.state = sha256(convert_to(health_link_back.state, 'UTF8')) and l.expires_at > now();
 $$;
-create function app.health_keep(person uuid, what public.device_id, access_ text, refresh_ text, expires timestamptz, version text) returns void
+create function app.health_keep(person uuid, what public.device_id, access_ text, refresh_ text, expires timestamptz, version text, claim timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform app.lock_person(person);
   if version is not null then
     perform app.allow_devices(person, version);
     insert into health.device_connections (user_id, device, claimed_until) values (person, what, now() + interval '5 minutes')
-    on conflict on constraint device_connections_pkey do update set is_broken = false, claimed_until = excluded.claimed_until, next_sync_at = now();
+    on conflict on constraint device_connections_pkey do update set is_broken = false, failures = 0, claimed_until = excluded.claimed_until, next_sync_at = now();
   end if;
-  -- Disconnected meanwhile: the new key goes back to the maker.
-  if not exists (select from health.device_connections c where c.user_id = person and c.device = what) then
+  -- Disconnected, or connected again, meanwhile: the new key goes back to the maker.
+  if not exists (select from health.device_connections c where c.user_id = person and c.device = what
+    and (version is not null or c.claimed_until = claim)) then
     insert into health.revocations (device, access_token, refresh_token) values (what, decode(access_, 'base64'), decode(refresh_, 'base64'));
     return;
   end if;
@@ -218,8 +242,8 @@ begin
   on conflict on constraint device_tokens_pkey do update set access_token = excluded.access_token,
     refresh_token = coalesce(excluded.refresh_token, t.refresh_token), expires_at = excluded.expires_at;
 end $$;
--- The keys of the refresh work once, so two runs never take the same connection. Until the days arrive it
--- is due again in ten minutes.
+-- One at a time, for five minutes: longer than a run can last. The keys of the refresh work once, so two
+-- runs never take the same connection, and what an old run brings back without its `claim` counts for nothing.
 create function app.health_claim(only_for uuid, only_device public.device_id) returns jsonb
 language sql security definer set search_path = '' as $$
   with due as (
@@ -228,19 +252,29 @@ language sql security definer set search_path = '' as $$
         and (c.claimed_until is null or c.claimed_until < now())
       else c.user_id = only_for and c.device = only_device end
       and exists (select from health.device_tokens t where t.user_id = c.user_id and t.device = c.device)
-    order by c.next_sync_at limit 10 for update skip locked
+    order by c.next_sync_at limit 1 for update skip locked
   ), taken as (
-    update health.device_connections c set claimed_until = now() + interval '5 minutes', next_sync_at = now() + interval '10 minutes'
-    from due where c.user_id = due.user_id and c.device = due.device returning c.user_id, c.device, c.last_sync_at
+    update health.device_connections c set claimed_until = clock_timestamp() + interval '5 minutes', failures = c.failures + 1,
+      next_sync_at = now() + interval '10 minutes' * 2 ^ least(c.failures, 6)
+    from due where c.user_id = due.user_id and c.device = due.device returning c.user_id, c.device, c.last_sync_at, c.claimed_until
   )
-  select coalesce(jsonb_agg(jsonb_build_object('person', k.user_id, 'device', k.device, 'lastSync', k.last_sync_at,
+  select coalesce(jsonb_agg(jsonb_build_object('person', k.user_id, 'device', k.device, 'lastSync', k.last_sync_at, 'claim', k.claimed_until,
     'access', encode(t.access_token, 'base64'), 'refresh', encode(t.refresh_token, 'base64'), 'expires', t.expires_at)), '[]')
   from taken k join health.device_tokens t on t.user_id = k.user_id and t.device = k.device;
 $$;
-create function app.health_broken(person uuid, what public.device_id) returns void
+create function app.health_broken(person uuid, what public.device_id, claim timestamptz) returns void
 language sql security definer set search_path = '' as $$
-  update health.device_connections c set is_broken = true, claimed_until = null where c.user_id = person and c.device = what;
+  update health.device_connections c set is_broken = true, claimed_until = null
+  where c.user_id = person and c.device = what and c.claimed_until = claim;
 $$;
+create function app.health_arrived(person uuid, what public.device_id, claim timestamptz, since date, days jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform app.lock_person(person);
+  if exists (select from health.device_connections c where c.user_id = person and c.device = what and c.claimed_until = claim) then
+    perform app.save_health(person, what, since, days);
+  end if;
+end $$;
 -- With nothing to tell, the next ones. With something, only takes note of it.
 create function app.health_revocations(done bigint[], again bigint[]) returns jsonb
 language sql security definer set search_path = '' as $$
@@ -258,14 +292,14 @@ create function public.health_link_take(person uuid, state text) returns jsonb
 language sql security invoker set search_path = '' as $$ select app.health_link_take(person, state); $$;
 create function public.health_link_back(state text) returns text
 language sql stable security invoker set search_path = '' as $$ select app.health_link_back(state); $$;
-create function public.health_keep(person uuid, what public.device_id, access_ text, refresh_ text, expires timestamptz, version text) returns void
-language sql security invoker set search_path = '' as $$ select app.health_keep(person, what, access_, refresh_, expires, version); $$;
+create function public.health_keep(person uuid, what public.device_id, access_ text, refresh_ text, expires timestamptz, version text, claim timestamptz default null) returns void
+language sql security invoker set search_path = '' as $$ select app.health_keep(person, what, access_, refresh_, expires, version, claim); $$;
 create function public.health_claim(only_for uuid default null, only_device public.device_id default null) returns jsonb
 language sql security invoker set search_path = '' as $$ select app.health_claim(only_for, only_device); $$;
-create function public.health_arrived(person uuid, what public.device_id, since date, days jsonb) returns void
-language sql security invoker set search_path = '' as $$ select app.save_health(person, what, since, days); $$;
-create function public.health_broken(person uuid, what public.device_id) returns void
-language sql security invoker set search_path = '' as $$ select app.health_broken(person, what); $$;
+create function public.health_arrived(person uuid, what public.device_id, claim timestamptz, since date, days jsonb) returns void
+language sql security invoker set search_path = '' as $$ select app.health_arrived(person, what, claim, since, days); $$;
+create function public.health_broken(person uuid, what public.device_id, claim timestamptz) returns void
+language sql security invoker set search_path = '' as $$ select app.health_broken(person, what, claim); $$;
 create function public.health_revocations(done bigint[] default '{}', again bigint[] default '{}') returns jsonb
 language sql security invoker set search_path = '' as $$ select app.health_revocations(done, again); $$;
 

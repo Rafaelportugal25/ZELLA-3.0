@@ -118,7 +118,7 @@ export const copy = {
         'Rota: o GPS só é usado enquanto você grava um treino. A rota fica só para você, até você decidir mostrar. Mesmo assim, o começo e o fim ficam escondidos.',
         'Fotos: apagamos o local e os dados da câmera antes de enviar.',
         'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Vêm da Apple, do Health Connect, do Whoop ou do Oura, e o ZELLA não manda nada de volta. Só você vê, até mudar isso em Privacidade. Desconectar apaga tudo.',
-        'Avisos no celular: passam pela Expo, pela Apple e pelo Google. Não levam o texto das mensagens nem dados de saúde, a não ser que você escolha mostrar.',
+        'Avisos no celular: passam pela Expo, pela Apple e pelo Google. Nunca levam dados de saúde. O texto das mensagens só aparece se você escolher mostrar.',
         'Quem recebe: não vendemos seus dados nem mostramos anúncios. Eles ficam no banco de dados do ZELLA, em São Paulo, operado pela Supabase. O site é entregue pela Cloudflare.',
         'Pagamentos: quem cobra é o Stripe, ou a loja do seu celular. O ZELLA guarda o que você comprou e nunca vê o número do cartão.',
         'Coach IA: só funciona se você autorizar. Seu plano, seus treinos recentes, sua recuperação e o que você escreve vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você desliga em Privacidade.',
@@ -293,6 +293,21 @@ export const copy = {
     },
     done: { title: (name: string) => `Tudo pronto, ${name}!`, text: 'Bora treinar.' },
   },
+  legal: {
+    support: 'Falar com o ZELLA',
+    supportAt: (email: string) => `Escreva para ${email}`,
+    erase: {
+      title: 'Excluir a conta',
+      paragraphs: [
+        'No app ou no site: entre na sua conta, abra Configurações › Excluir conta e confirme com a sua senha.',
+        'A exclusão é imediata. Saem do ar o perfil, as fotos, os posts, os comentários, as mensagens, os treinos, as rotas e os dados de saúde.',
+        'O que fica: conteúdo que foi denunciado, até 180 dias depois da decisão; e o registro de compras, sem o seu nome, pelo prazo da lei.',
+        'Uma assinatura feita no site é encerrada junto. A feita pela App Store ou pelo Google Play precisa ser cancelada lá.',
+        'Antes de excluir, você pode levar uma cópia: Configurações › Baixar meus dados.',
+        'Quer apagar só uma parte? Desconectar um relógio apaga os dados de saúde que vieram dele, e cada post, treino ou foto pode ser apagado sozinho.',
+      ],
+    },
+  },
   devices: {
     names: {
       apple_health: 'Apple Saúde',
@@ -336,6 +351,8 @@ export const copy = {
     keep: 'Manter conectado',
     connected: (name: string) => `${name} conectado`,
     refused: 'A conexão não foi autorizada. Tente de novo quando quiser.',
+    refusedAndroid:
+      'O acesso não foi liberado. Se o celular não perguntar de novo, libere em Health Connect › Permissões do app.',
   },
   tabs: {
     communitiesShort: 'Grupos',
@@ -1552,7 +1569,7 @@ export const copy = {
         sleepHours: 'Sono',
         hrv: 'HRV',
         restingHr: 'FC de repouso',
-        strain: 'Esforço do dia',
+        strain: 'Esforço',
       },
       units: { recovery: '%', sleepHours: 'h', hrv: 'ms', restingHr: 'bpm', strain: 'de 21' },
       quality: (value: number) => `Qualidade do sono: ${value}%`,
@@ -1759,6 +1776,8 @@ export const copy = {
       searching: 'Procurando o GPS…',
       on: 'GPS ligado. Pode apagar a tela.',
       denied: 'Sem acesso à localização: conta só o tempo.',
+      coarse: 'Só com a posição aproximada não dá para medir. Libere a localização exata do ZELLA.',
+      noService: 'A localização do celular está desligada. Ligue e volte ao treino.',
     },
     /** The browser stops with the screen off. */
     gpsWeb: {
@@ -1766,6 +1785,8 @@ export const copy = {
       searching: 'Procurando o GPS… Deixe a tela ligada.',
       on: 'GPS ligado. Deixe a tela ligada: no navegador ele para se ela apagar.',
       denied: 'Sem acesso à localização: conta só o tempo.',
+      coarse: 'Só com a posição aproximada não dá para medir. Libere a localização exata do ZELLA.',
+      noService: 'A localização do celular está desligada. Ligue e volte ao treino.',
     },
   },
   postForm: {

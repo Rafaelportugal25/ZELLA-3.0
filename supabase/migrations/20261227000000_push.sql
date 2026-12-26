@@ -105,6 +105,8 @@ language plpgsql security definer set search_path = '' as $$
 declare q app.push_queue; line jsonb; result jsonb := '[]';
 begin
   delete from app.push_queue where attempts >= 5 or send_at < now() - interval '1 day';
+  -- What was late, or is being tried again, does not ring at night either. Only the tests turn this off.
+  if app.push_time(now()) <> now() and app.setting('push_always') is distinct from 'true' then return result; end if;
   for q in update app.push_queue p set claimed_at = clock_timestamp(), attempts = attempts + 1
     where p.id in (select id from app.push_queue where send_at <= now()
       and (claimed_at is null or claimed_at < now() - interval '5 minutes') order by send_at limit max_rows for update skip locked)
@@ -125,7 +127,7 @@ begin
   -- A newer one may have taken the place while this was on its way: that one stays.
   delete from app.push_queue q using jsonb_array_elements(sent) s
   where q.id = (s ->> 'id')::bigint and q.claimed_at = (s ->> 'claim')::timestamptz;
-  update app.push_queue q set claimed_at = null, send_at = now() + q.attempts * interval '1 minute'
+  update app.push_queue q set claimed_at = null, send_at = app.push_time(now() + q.attempts * interval '1 minute')
   from jsonb_array_elements(later) s where q.id = (s ->> 'id')::bigint and q.claimed_at = (s ->> 'claim')::timestamptz;
   delete from public.push_tokens where token = any (dead);
   insert into app.push_receipts (id, token)

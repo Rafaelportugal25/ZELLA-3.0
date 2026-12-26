@@ -30,7 +30,8 @@ const settle = () => expect.poll(() => value(`select count(*) from app.push_queu
 
 test.beforeAll(() => {
   sql(
-    `insert into app.settings values ('functions_url', '"http://kong:8000/functions/v1"') on conflict (key) do update set value = excluded.value`,
+    `insert into app.settings values ('functions_url', '"http://kong:8000/functions/v1"') on conflict (key) do update set value = excluded.value;
+     insert into app.settings values ('push_always', 'true') on conflict (key) do nothing`,
   );
 });
 test.beforeEach(async () => {
@@ -40,7 +41,7 @@ test.beforeEach(async () => {
 
 // The other tests were made without the database calling anything.
 test.afterAll(() => {
-  sql(`delete from app.settings where key = 'functions_url'`);
+  sql(`delete from app.settings where key in ('functions_url', 'push_always')`);
 });
 
 test('a message rings once on each phone, without its text, and a phone that is gone is forgotten', async () => {

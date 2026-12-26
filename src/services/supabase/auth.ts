@@ -16,6 +16,7 @@ import { clearNotices, pushToken } from '@/lib/push';
 import { useLive } from '@/store/live';
 import { useOnboarding } from '@/store/onboarding';
 import { usePlanStore } from '@/store/plan';
+import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 
 import { ServiceError, type ServiceErrorCode } from '../errors';
@@ -81,6 +82,8 @@ function forgetAccount() {
   useOnboarding.reset();
   usePlanStore.reset();
   useLive.reset();
+  // What the screen may show of the messages was the choice of who left.
+  usePrefs.setState({ showMessageText: false, silenced: {} });
 }
 
 /** Above zero while this screen itself changes the account. */

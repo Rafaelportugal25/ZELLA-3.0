@@ -35,7 +35,8 @@ export interface PhoneStore {
   ask: () => Promise<boolean>;
   /** How far back it lets an app read, in days. */
   maxDays: number;
-  days: (since: Date) => Promise<PhoneDay[]>;
+  /** Null when nothing can be told: what the server already has must not be erased for that. */
+  days: (since: Date) => Promise<PhoneDay[] | null>;
   workouts: (since: Date) => Promise<PhoneWorkout[]>;
 }
 

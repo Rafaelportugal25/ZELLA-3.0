@@ -1,5 +1,6 @@
 import {
   aggregateRecord,
+  getGrantedPermissions,
   getSdkStatus,
   initialize,
   readRecords,
@@ -24,10 +25,12 @@ const READ = [
   'ActiveCaloriesBurned',
 ] as const;
 
-const AWAKE = new Set<number>([
-  SleepStageType.AWAKE,
-  SleepStageType.OUT_OF_BED,
-  SleepStageType.UNKNOWN,
+/** Awake in bed is a stage too, which the library does not name. */
+const ASLEEP = new Set<number>([
+  SleepStageType.SLEEPING,
+  SleepStageType.LIGHT,
+  SleepStageType.DEEP,
+  SleepStageType.REM,
 ]);
 
 /** The numbers of ExerciseSessionRecord. What the app has no sport for stays out. */
@@ -61,8 +64,12 @@ async function all<T extends RecordType>(type: T, since: Date): Promise<RecordRe
   } while (pageToken);
   return records;
 }
-/** What the person did not allow stays empty, and the rest is still read. */
-const orNothing = <T>(reading: Promise<T[]>) => reading.catch((): T[] => []);
+/** What the person did not allow is not read. Any other failure is a failure. */
+async function allowed() {
+  const granted = new Set((await getGrantedPermissions()).map(({ recordType }) => recordType));
+  return <T extends RecordType>(type: T, since: Date) =>
+    granted.has(type as never) ? all(type, since) : null;
+}
 const spanOf = ({ startTime, endTime }: { startTime: string; endTime: string }): Span => ({
   from: new Date(startTime),
   to: new Date(endTime),
@@ -86,25 +93,27 @@ export const phoneStore: PhoneStore | null = {
   },
   days: async (since) => {
     await initialize();
+    const read = await allowed();
     const [sleep, hrv, resting] = await Promise.all([
-      orNothing(all('SleepSession', since)),
-      orNothing(all('HeartRateVariabilityRmssd', since)),
-      orNothing(all('RestingHeartRate', since)),
+      read('SleepSession', since),
+      read('HeartRateVariabilityRmssd', since),
+      read('RestingHeartRate', since),
     ]);
+    if (!sleep && !hrv && !resting) return null;
     return phoneDays({
-      asleep: sleep.flatMap((session) =>
+      asleep: (sleep ?? []).flatMap((session) =>
         // Without the stages, the whole session is all that is known.
         session.stages?.length
-          ? session.stages.filter(({ stage }) => !AWAKE.has(stage)).map(spanOf)
+          ? session.stages.filter(({ stage }) => ASLEEP.has(stage)).map(spanOf)
           : [spanOf(session)],
       ),
-      hrv: hrv.map((r) => ({ at: new Date(r.time), value: r.heartRateVariabilityMillis })),
-      restingHr: resting.map((r) => ({ at: new Date(r.time), value: r.beatsPerMinute })),
+      hrv: (hrv ?? []).map((r) => ({ at: new Date(r.time), value: r.heartRateVariabilityMillis })),
+      restingHr: (resting ?? []).map((r) => ({ at: new Date(r.time), value: r.beatsPerMinute })),
     });
   },
   workouts: async (since) => {
     await initialize();
-    const sessions = await orNothing(all('ExerciseSession', since));
+    const sessions = (await (await allowed())('ExerciseSession', since)) ?? [];
     const workouts = await Promise.all(
       sessions.map(async (session) => {
         const sport = SPORTS[session.exerciseType];

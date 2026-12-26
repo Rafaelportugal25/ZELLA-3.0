@@ -57,17 +57,32 @@ async function makeChannel() {
   });
 }
 
+/** Asking for the address also makes the phone announce it: that is not a new one. */
+let isAsking = 0;
+let known: unknown;
+
 /** The address of this phone for the server, or null when it may not have one. */
 export async function pushToken(): Promise<{ token: string; platform: 'ios' | 'android' } | null> {
   if ((await pushState()) !== 'on') return null;
   await makeChannel();
-  const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
-  return { token: data, platform: Platform.OS === 'ios' ? 'ios' : 'android' };
+  isAsking += 1;
+  try {
+    const devicePushToken = await Notifications.getDevicePushTokenAsync();
+    known = devicePushToken.data;
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken });
+    return { token: data, platform: Platform.OS === 'ios' ? 'ios' : 'android' };
+  } finally {
+    isAsking -= 1;
+  }
 }
 
 /** Calls when the phone gets another address. Returns how to stop. */
 export function onNewPushToken(listener: () => void) {
-  const subscription = Notifications.addPushTokenListener(listener);
+  const subscription = Notifications.addPushTokenListener(({ data }) => {
+    if (isAsking > 0 || data === known) return;
+    known = data;
+    listener();
+  });
   return () => subscription.remove();
 }
 

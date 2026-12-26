@@ -43,16 +43,22 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
   }
 });
 
-/** `null` when the person did not allow it. */
-export async function follow(): Promise<Follower | null> {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) return null;
+/** Why it cannot follow. `coarse`: only the neighborhood was allowed. `noService`: the phone has it off. */
+export type FollowProblem = 'denied' | 'coarse' | 'noService';
+
+export async function follow(): Promise<Follower | FollowProblem> {
+  const { granted, android, ios } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) return 'denied';
+  if (android?.accuracy === 'coarse' || ios?.accuracy === 'reduced') return 'coarse';
+  // Without it, the phone accepts the request and never answers.
+  if (!(await Location.hasServicesEnabledAsync())) return 'noService';
   const wasOn = await isOn();
   if (!wasOn) {
     await Location.startLocationUpdatesAsync(TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       timeInterval: 2000,
-      distanceInterval: 5,
+      // Standing still at a red light is not losing the sky.
+      distanceInterval: 0,
       activityType: Location.ActivityType.Fitness,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,

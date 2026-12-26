@@ -7,6 +7,7 @@ grant execute on all functions in schema t to authenticated;
 create function t.token(who text, extra text default '') returns text language sql immutable as $$
   select 'ExponentPushToken[' || rpad(who || extra, 12, 'x') || ']' $$;
 grant execute on function t.token(text, text) to authenticated;
+insert into app.settings values ('push_always', 'true');
 -- The tests run at any hour: the night does not hold them, except where it is what is tested.
 create function t.now_all() returns void language sql as $$ update app.push_queue set send_at = now() - interval '1 second', claimed_at = null $$;
 
@@ -115,6 +116,7 @@ select app.push_done((select p from out), '[]', '[]', '{}');
 select is((select count(*) from app.push_queue), 1::bigint, 'the one that came meanwhile still goes');
 update app.push_queue set attempts = 5;
 select is(app.push_claim(), '[]'::jsonb, 'it does not insist forever');
+select ok(prosrc like '%push_time(now()) <> now()%', 'what is late waits for the morning too') from pg_proc where oid = 'app.push_claim(int)'::regprocedure;
 select is((select count(*) from app.push_queue), 0::bigint, 'and forgets it');
 select is(app.push_receipts_due(), '[]'::jsonb, 'the receipt takes a while');
 update app.push_receipts set created_at = now() - interval '20 minutes';

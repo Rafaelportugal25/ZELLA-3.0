@@ -66,11 +66,15 @@ async function sendDays(store: NonNullable<typeof phoneStore>, since: Date) {
   const from = format(since, 'yyyy-MM-dd');
   // The night of the first day began the day before.
   const days = await store.days(subDays(startOfDay(since), 1));
+  if (!days) return false;
+  const today = format(new Date(), 'yyyy-MM-dd');
   await run('save_health', {
     device: store.id,
     since: from,
-    days: days.filter(({ day }) => day >= from).map((day) => ({ ...day })),
+    // From 18h on, what is measured is of a night that did not happen yet.
+    days: days.filter(({ day }) => day >= from && day <= today).map((day) => ({ ...day })),
   });
+  return true;
 }
 
 async function finishConnect(code: string, state: string) {
@@ -133,7 +137,8 @@ export const health: HealthService = {
         return new Promise(() => undefined);
       }
       const result = await WebBrowser.openAuthSessionAsync(url, PHONE_LINK);
-      if (result.type !== 'success') return;
+      // Android also opens the link as a screen, and that one finishes it.
+      if (result.type !== 'success' || Platform.OS === 'android') return;
       const answer = codeIn(result.url);
       if (!answer) throw new ServiceError('not_allowed');
       onStatus('importing');
@@ -158,8 +163,7 @@ export const health: HealthService = {
     if (last && differenceInMinutes(new Date(), last) < SYNC_MINUTES) return false;
     const oldest = subDays(new Date(), phoneStore.maxDays);
     const since = last ? subDays(last, AGAIN_DAYS) : oldest;
-    await sendDays(phoneStore, since < oldest ? oldest : since);
-    return true;
+    return sendDays(phoneStore, since < oldest ? oldest : since);
   },
   workouts: async () => {
     if (!phoneStore) return null;

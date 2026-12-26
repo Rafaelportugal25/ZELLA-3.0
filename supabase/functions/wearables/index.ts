@@ -15,6 +15,9 @@ const FIRST_DAYS = 90;
 /** A score may arrive, or change, a few days later. */
 const AGAIN_DAYS = 4;
 const MAX_PAGES = 30;
+/** Of each run: how long it begins new readings, and how many together. */
+const READ_MS = 60_000;
+const AT_ONCE = 4;
 
 const WHOOP = env('WHOOP_URL') ?? 'https://api.prod.whoop.com';
 const OURA = env('OURA_URL') ?? 'https://api.ouraring.com';
@@ -47,19 +50,24 @@ interface Taken extends Keys {
   person: string;
   device: Maker;
   lastSync: string | null;
+  /** Says that it is still this run that has the connection. */
+  claim: string;
 }
 class KeyRefused extends Error {}
 
 const secret = env('HEALTH_TOKEN_KEY');
-const lock = secret
-  ? crypto.subtle.importKey(
+let lock: Promise<CryptoKey> | undefined;
+/** A key written wrong is a fault of ours, not of who connected. */
+const locked = () =>
+  (lock ??= Promise.resolve().then(() =>
+    crypto.subtle.importKey(
       'raw',
-      Uint8Array.from(atob(secret), (c) => c.charCodeAt(0)),
+      Uint8Array.from(atob(secret!), (c) => c.charCodeAt(0)),
       'AES-GCM',
       false,
       ['encrypt', 'decrypt'],
-    )
-  : null;
+    ),
+  ));
 const text = new TextEncoder();
 const to64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
@@ -68,18 +76,24 @@ async function seal(device: Maker, value: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const box = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, additionalData: text.encode(device) },
-    (await lock)!,
+    await locked(),
     text.encode(value),
   );
   return to64(new Uint8Array([...iv, ...new Uint8Array(box)]));
 }
 async function open(device: Maker, sealed: string) {
+  const key = await locked();
   const bytes = Uint8Array.from(atob(sealed), (c) => c.charCodeAt(0));
-  const plain = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: text.encode(device) },
-    (await lock)!,
-    bytes.slice(12),
-  );
+  const plain = await crypto.subtle
+    .decrypt(
+      { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: text.encode(device) },
+      key,
+      bytes.slice(12),
+    )
+    // Closed with a key that is no more: only connecting again helps.
+    .catch(() => {
+      throw new KeyRefused(device);
+    });
   return new TextDecoder().decode(plain);
 }
 
@@ -93,9 +107,10 @@ async function askKeys(device: Maker, body: Record<string, string>): Promise<Key
     body: new URLSearchParams({ ...body, client_id: id!, client_secret: password! }),
     signal: AbortSignal.timeout(15_000),
   });
-  if (response.status === 400 || response.status === 401) throw new KeyRefused(device);
+  const keys = await response.json().catch(() => ({}));
+  // Anything else, such as a wrong password of ours, is not a reason to disconnect anybody.
+  if (keys.error === 'invalid_grant') throw new KeyRefused(device);
   if (!response.ok) throw new Error(`${device} token: ${response.status}`);
-  const keys = await response.json();
   if (typeof keys.access_token !== 'string') throw new Error(`${device} token: no key`);
   return {
     access: keys.access_token,
@@ -109,7 +124,13 @@ const renew = (device: Maker, refresh: string) =>
     refresh_token: refresh,
     ...(device === 'whoop' ? { scope: 'offline' } : null),
   });
-const keep = async (person: string, device: Maker, keys: Keys, version: string | null) =>
+const keep = async (
+  person: string,
+  device: Maker,
+  keys: Keys,
+  version: string | null,
+  claim: string | null = null,
+) =>
   call('health_keep', {
     person,
     what: device,
@@ -117,6 +138,7 @@ const keep = async (person: string, device: Maker, keys: Keys, version: string |
     refresh_: keys.refresh && (await seal(device, keys.refresh)),
     expires: keys.expires,
     version,
+    claim,
   });
 
 /* ---------- Reading ---------- */
@@ -187,22 +209,27 @@ async function readOura(access: string, since: number) {
 }
 
 async function sync(taken: Taken) {
-  const { person, device } = taken;
-  let access = await open(device, taken.access);
-  const refresh = taken.refresh && (await open(device, taken.refresh));
+  const { person, device, claim } = taken;
+  let access = '';
+  let refresh: string | null = null;
   let isNew = false;
   const renewed = async () => {
     if (!refresh || isNew) throw new KeyRefused(device);
     const keys = await renew(device, refresh);
     // The old one is already worth nothing: it is kept before anything else.
-    await keep(person, device, keys, null);
+    await keep(person, device, keys, null, claim);
     isNew = true;
     access = keys.access;
   };
-  const days = taken.lastSync ? AGAIN_DAYS : FIRST_DAYS;
-  const since = Date.now() - days * DAY_MS;
+  const oldest = Date.now() - FIRST_DAYS * DAY_MS;
+  // After days without reading, it goes back to where it stopped.
+  const since = taken.lastSync
+    ? Math.max(oldest, Date.parse(taken.lastSync) - AGAIN_DAYS * DAY_MS)
+    : oldest;
   const read = (): Promise<Day[]> => (device === 'whoop' ? readWhoop : readOura)(access, since);
   try {
+    access = await open(device, taken.access);
+    refresh = taken.refresh && (await open(device, taken.refresh));
     if (taken.expires && Date.parse(taken.expires) < Date.now() + 120_000) await renewed();
     let found: Day[];
     try {
@@ -217,12 +244,13 @@ async function sync(taken: Taken) {
     await call('health_arrived', {
       person,
       what: device,
+      claim,
       since: from,
       days: found.filter(({ day }) => day >= from && day <= to),
     });
     return true;
   } catch (error) {
-    if (error instanceof KeyRefused) await call('health_broken', { person, what: device });
+    if (error instanceof KeyRefused) await call('health_broken', { person, what: device, claim });
     // Never what was read, nor whose it was.
     else console.error(`sync ${device}: ${error instanceof Error ? error.message : 'failed'}`);
     return false;
@@ -249,7 +277,12 @@ async function giveBack(device: Maker, sealed: Pick<Keys, 'access' | 'refresh'>)
   let status = await revoke(await open(device, sealed.access));
   if (status === 401 && sealed.refresh) {
     const keys = await renew(device, await open(device, sealed.refresh));
-    status = await revoke(keys.access);
+    // The old one is spent: this is the only chance of the new one.
+    for (let i = 0; i < 3; i++) {
+      status = await revoke(keys.access).catch(() => 503);
+      if (status < 500 && status !== 429) break;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
   }
   if (status >= 500 || status === 429) throw new Error(`revoke ${device}: ${status}`);
 }
@@ -257,9 +290,16 @@ async function giveBack(device: Maker, sealed: Pick<Keys, 'access' | 'refresh'>)
 async function chores() {
   if (!secret) return { read: 0 };
   let read = 0;
-  for (const taken of await call<Taken[]>('health_claim')) {
-    if (isReady(taken.device) && (await sync(taken))) read += 1;
-  }
+  const end = Date.now() + READ_MS;
+  const work = async () => {
+    while (Date.now() < end) {
+      const [taken] = await call<Taken[]>('health_claim');
+      if (!taken) return;
+      if (isReady(taken.device) && (await sync(taken))) read += 1;
+    }
+  };
+  // What fails here does not hold back the keys that have to be given back.
+  await Promise.allSettled(Array.from({ length: AT_ONCE }, work));
   const old =
     await call<{ id: number; device: Maker; access: string; refresh: string | null }[]>(
       'health_revocations',

@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import { value } from './bank';
@@ -126,4 +129,29 @@ test('a link that someone else began gives nothing', async ({ page, browser }) =
   await expect(duda.getByText('Este link não vale mais')).toBeVisible({ timeout: 20_000 });
   expect(value(`select count(*) from health.device_connections`)).toBe('0');
   await other.close();
+});
+
+test('disconnecting in the middle of a reading leaves no day behind', async ({ page }) => {
+  await newPerson(page, 'Eva Corrida');
+  await page.goto('/devices');
+  await connect(page, 'whoop');
+  await expect(page.getByTestId('devices-recovery')).toBeVisible({ timeout: 30_000 });
+  // A reading that takes three seconds to end, and the person who leaves meanwhile.
+  const reading = promisify(execFile)('docker', [
+    ...['exec', 'supabase_db_zella', 'psql', '-U', 'postgres', '-c'],
+    `begin; select app.save_health(user_id, 'whoop', current_date - 5, jsonb_build_array(jsonb_build_object('day', current_date - 1, 'recovery', 50)))
+     from health.device_connections; select pg_sleep(3); commit;`,
+  ]);
+  await expect
+    .poll(() =>
+      value(
+        `select count(*) from pg_stat_activity where query like '%pg_sleep(3)%' and pid <> pg_backend_pid()`,
+      ),
+    )
+    .toBe('1');
+  await page.getByTestId('disconnect-whoop').click();
+  await page.getByRole('button', { name: 'Desconectar', exact: true }).last().click();
+  await expect(page.getByTestId('connect-whoop')).toBeVisible();
+  await reading;
+  expect(value(`select count(*) from health.health_days`)).toBe('0');
 });

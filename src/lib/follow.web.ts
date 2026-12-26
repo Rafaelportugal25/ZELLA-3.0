@@ -10,10 +10,10 @@ const AWAKE = 'live';
 /** The browser stops with the screen off, so it keeps the screen on. */
 export const follow: typeof Native.follow = async () => {
   const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) return null;
+  if (!granted) return 'denied';
   void activateKeepAwakeAsync(AWAKE).catch(() => undefined);
   const watching = await Location.watchPositionAsync(
-    { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 5 },
+    { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 0 },
     ({ coords, timestamp }) =>
       live.moved({
         lat: coords.latitude,

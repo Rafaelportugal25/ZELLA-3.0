@@ -2578,6 +2578,7 @@ export type Database = {
       health: { Args: Record<PropertyKey, never>; Returns: Json };
       health_arrived: {
         Args: {
+          claim: string;
           days: Json;
           person: string;
           since: string;
@@ -2586,7 +2587,7 @@ export type Database = {
         Returns: undefined;
       };
       health_broken: {
-        Args: { person: string; what: Database['public']['Enums']['device_id'] };
+        Args: { claim: string; person: string; what: Database['public']['Enums']['device_id'] };
         Returns: undefined;
       };
       health_claim: {
@@ -2597,6 +2598,7 @@ export type Database = {
       health_keep: {
         Args: {
           access_: string;
+          claim?: string;
           expires: string;
           person: string;
           refresh_: string;

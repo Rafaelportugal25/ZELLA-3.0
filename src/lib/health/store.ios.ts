@@ -41,7 +41,7 @@ const SPORTS: Record<number, SportId> = {
 };
 
 const ALL = 0;
-const rounded = (value: number | undefined) => value && Math.round(value);
+const rounded = (value: number | undefined) => Math.round(value ?? 0) || undefined;
 
 export const phoneStore: PhoneStore | null = {
   id: 'apple_health',
@@ -61,6 +61,8 @@ export const phoneStore: PhoneStore | null = {
       at: startDate,
       value: quantity,
     });
+    // A "no" looks just like an empty store here.
+    if (sleep.length + hrv.length + resting.length === 0) return null;
     return phoneDays({
       asleep: sleep
         .filter(({ value }) => ASLEEP.has(Number(value)))
