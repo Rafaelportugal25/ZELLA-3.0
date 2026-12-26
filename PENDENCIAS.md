@@ -30,7 +30,7 @@ Situação em 26/12/2026. **FEITO**: real e testado. **AGUARDANDO**: pronto, fal
 | Pessoas reconhecíveis nas fotos                             | FEITO      | 9 marcadas no manifesto e em [CREDITS.md](CREDITS.md): fora de anúncio e das lojas             |
 | Mais fotos de beach tennis e futevôlei                      | AGUARDANDO | Os sites de foto não abriram deste ambiente                                                    |
 | Marcas                                                      | FEITO      | O símbolo só aparece quando dá para conectar. Strava saiu das contas reais                     |
-| Site no ar                                                  | AGUARDANDO | Permissão no Cloudflare                                                                        |
+| Site no ar | FEITO | https://zella.usezella.workers.dev. Roteiro no site publicado: 10 testes passaram; o check-in foi pulado porque precisa do relógio do banco |
 | Lojas                                                       | AGUARDANDO | Textos, respostas e imagens em `docs/lojas.md`. Contas e autorização para enviar               |
 
 ## Pontas pequenas, conhecidas

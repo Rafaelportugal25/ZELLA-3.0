@@ -1,7 +1,8 @@
 // Production web build: no development screens, the head tags filled in, and the headers that
 // Cloudflare sends (public addresses only: no key of the server ever gets here).
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const FILE = 'dist/index.html';
 const env = process.env;
@@ -30,6 +31,36 @@ const html = readFileSync(FILE, 'utf8')
 if (/__[A-Z_]+__/.test(html) || !html.includes(sha))
   throw new Error('index.html has unfilled tags');
 writeFileSync(FILE, html);
+
+// Cloudflare answers a name with "@", "+" or "[" with a redirect to the same name written in another
+// way, and the browser goes round in circles: no fonts, and some screens do not open.
+const files = () =>
+  readdirSync('dist', { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/').slice('dist'.length));
+const plain = (name: string) =>
+  name
+    .replace(/[^A-Za-z0-9._/-]/g, '_')
+    // The code changes with the names, so it cannot stay at an address that browsers keep for a year.
+    .replace('/_expo/static/js/web/', '/_expo/static/js/app/');
+const renamed = files().flatMap((from) => {
+  const to = plain(from);
+  return to === from ? [] : [{ from, to }];
+});
+if (new Set(files().map(plain)).size !== files().length) throw new Error('Two files, one name');
+for (const { from, to } of renamed) {
+  mkdirSync(dirname(`dist${to}`), { recursive: true });
+  renameSync(`dist${from}`, `dist${to}`);
+}
+rmSync('dist/assets/node_modules/@expo-google-fonts', { recursive: true, force: true });
+rmSync('dist/_expo/static/js/web', { recursive: true, force: true });
+for (const file of files().filter((name) => /\.(js|html|json|css)$/.test(name))) {
+  const before = readFileSync(`dist${file}`, 'utf8');
+  const after = renamed.reduce((text, { from, to }) => text.replaceAll(from, to), before);
+  if (renamed.some(({ from }) => after.includes(from.slice(1))))
+    throw new Error(`${file} still asks for an old name`);
+  if (after !== before) writeFileSync(`dist${file}`, after);
+}
 
 const server = env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 // The demo has no server, and says so. A real site must never turn into a demo by accident.
