@@ -70,12 +70,30 @@ Aparece primeiro na fila, como "Prioridade". **Minuta, falta o advogado aprovar.
 - Restaurar no Pro: Database › Backups › _Restore_. As fotos ficam no Storage e **não** entram nessa cópia.
 - Ensaio: `npm run db:start && scripts/restore-test.sh` copia o banco, abre a cópia em outro e compara linha a linha. Roda na CI a cada mudança. Falta repetir com a cópia do Supabase quando houver plano Pro.
 
+**Restaurar, passo a passo:** 1. avise que o app vai parar; 2. Database › Backups › escolher a cópia **anterior** ao problema › _Restore_; 3. espere o painel dizer que acabou; 4. abra `/health` e entre com a sua conta; 5. contas criadas e posts feitos depois da cópia se perdem, e pagamentos não: rode a conferência do Stripe (`docs/pagamentos.md`) antes de reabrir.
+
+## Trocar uma chave
+
+Crie a nova, cadastre, teste, e só então apague a antiga.
+
+| Chave                               | Onde trocar                                                                           | O que acontece                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Stripe, Anthropic, Expo, RevenueCat | Painel do serviço, depois Supabase › Edge Functions › Secrets                         | Nada, se a antiga só sair depois                                         |
+| Aviso do Stripe (`whsec_…`)         | Stripe › Webhooks › _Roll secret_, com 24 h de sobra                                  | Avisos perdidos são buscados pela rotina de hora em hora                 |
+| Chave secreta do Supabase           | Project Settings › API Keys                                                           | As funções recebem a nova sozinhas; nada no app muda                     |
+| Senha do banco, tokens do Deploy    | Supabase / Cloudflare, depois GitHub › Environments                                   | Só a publicação usa                                                      |
+| `HEALTH_TOKEN_KEY`                  | Supabase › Secrets                                                                    | Quem usa Whoop ou Oura precisa conectar de novo. O app avisa cada pessoa |
+| `functions.cron` (chave interna)    | `update app.secrets set value = extensions.gen_random_bytes(32) where name = 'cron';` | Nada                                                                     |
+
 ## Quando algo dá errado
 
-| Sinal                    | O que olhar                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Ninguém recebe e-mail    | SMTP ligado? Sem ele só a equipe do projeto recebe                                                             |
-| Site abre e nada carrega | `/health`; Supabase pausado; bloqueio na consola do navegador (CSP em `scripts/build-web.ts`)                  |
-| Fotos não abrem          | Bucket `posts` existe? Relógio do aparelho certo? O link vale 1 hora                                           |
-| Chave vazou              | Trocar no painel do serviço **primeiro**, depois procurar onde vazou                                           |
-| Suspeita de invasão      | Trocar chaves, _Sign out all users_, guardar os registros, chamar o advogado: a ANPD tem prazo de 3 dias úteis |
+| Sinal                      | O que olhar                                                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Ninguém recebe e-mail      | SMTP ligado? Sem ele só a equipe do projeto recebe                                                             |
+| Site abre e nada carrega   | `/health`; Supabase pausado; bloqueio na consola do navegador (CSP em `scripts/build-web.ts`)                  |
+| Fotos não abrem            | Bucket `posts` existe? Relógio do aparelho certo? O link vale 1 hora                                           |
+| Chave vazou                | Trocar no painel do serviço **primeiro**, depois procurar onde vazou                                           |
+| Avisos ou relógios parados | `/health` em `waiting`; `functions_url` cadastrado?; Edge Functions › Logs                                     |
+| Suspeita de invasão        | Trocar chaves, _Sign out all users_, guardar os registros, chamar o advogado: a ANPD tem prazo de 3 dias úteis |
+
+**Incidente, na ordem:** 1. pare o dano (suspender a conta, desligar a função ou pausar o projeto); 2. guarde os registros antes de mexer; 3. anote horário e o que foi visto; 4. conserte e teste no computador; 5. publique pela rotina normal; 6. conte a quem foi afetado e, se vazou dado pessoal, fale com o advogado no mesmo dia; 7. escreva um teste que pegaria o problema.

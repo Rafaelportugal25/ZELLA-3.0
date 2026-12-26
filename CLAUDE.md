@@ -1,9 +1,10 @@
 # ZELLA 3.0
 
-A rede social do atleta: o esporte inteiro num app só, com gente para treinar junto. App navegável com dados simulados.
+A rede social do atleta: o esporte inteiro num app só, com gente para treinar junto. Servidor real em Supabase, e uma demonstração que nunca chama a rede.
 
 - Visual, fotos e telas: [APP-3.0.md](APP-3.0.md). Comportamento, dados e regras: [APP.md](APP.md) (o 3.0 vence no que é visual).
 - Estado atual: [PROGRESS.md](PROGRESS.md). Decisões herdadas: [PROGRESS-2.0.md](PROGRESS-2.0.md). Leia antes de mudar algo.
+- Servidor: [docs/arquitetura.md](docs/arquitetura.md). Estado: [PROGRESS-BACKEND.md](PROGRESS-BACKEND.md) e [BLOQUEIOS.md](BLOQUEIOS.md).
 - Prioridade: nada quebrado e nenhum botão morto > fidelidade ao design > recursos novos.
 
 ## Stack
@@ -16,6 +17,7 @@ Dependências com `npx expo install`, nunca `npm install <pacote>`.
 - `npm run web`: app no navegador. `npm start`: QR code do Expo Go.
 - `npm run typecheck`, `npm run lint`, `npm test` (contraste + Jest).
 - `npm run e2e`: gera o build de teste e roda o Playwright. `npm run e2e:only` reaproveita `dist/`.
+- `npm run db:start`, `db:reset`, `db:test`, `db:types`, `db:perf`: o banco local (Docker). `npm run e2e:real`: contas reais contra ele.
 - `npm run shots`: capturas das telas nos dois temas em `/tmp/screens/`. Olhe as imagens antes de dizer que acabou.
 - `npm run build:web:prod`: build de publicação, sem as telas de desenvolvimento.
 - `npm run photos`: baixa e trata as fotos do manifesto. `npm run icons`: regera ícone, splash e favicon.
@@ -49,6 +51,16 @@ Dependências com `npx expo install`, nunca `npm install <pacote>`.
 - Mudou um seed? `tests/unit/seeds.test.ts` protege o contrato da demo (APP.md, 7.2).
 - Navegação por `useAppRouter()`, não `useRouter()`: ignora o toque duplo no mesmo link.
 - Shared values: use `.get()` e `.set()` (compatível com o React Compiler).
+
+## Regras do servidor
+
+- Banco só por migração nova em `supabase/migrations/`, testada do zero. Nunca à mão no projeto publicado, nunca editar uma que já foi publicada.
+- Função nova: corpo em `rpc` com `set search_path = ''`, `app.require_me()` primeiro, e `select app.expose();` no fim da migração. Regra interna em `app`.
+- RLS sempre ligada. Nada de `using (true)` em dado privado.
+- XP, pontos, Pro, vaga, preço e check-in: quem decide é o servidor.
+- Tabela nova com pessoa entra na exportação e na exclusão (`95_privacy.test.sql` confere).
+- Conta real não mostra pessoa, notícia, número ou resposta inventada. O que não existe some ou explica.
+- Segredo só nos Secrets do Supabase e do GitHub.
 
 ## Fluxo
 

@@ -1,54 +1,40 @@
 # Pendências
 
-O que falta para o ZELLA 3.0 sair da demonstração e ir a produção. Os pontos do código estão marcados com `// PENDENTE(backend)`: `grep -rn "PENDENTE(backend)" src app`.
+Situação em 26/12/2026. **FEITO**: real e testado. **AGUARDANDO**: pronto, falta algo de fora; o passo está em [BLOQUEIOS.md](BLOQUEIOS.md). A evidência de cada fase está em [PROGRESS-BACKEND.md](PROGRESS-BACKEND.md).
 
-## Autenticação
+"Testado" aqui quer dizer contra um Supabase de verdade no computador e na CI. **O site ainda não foi publicado e o app não rodou num celular.**
 
-- Trocar o login simulado por Supabase Auth: e-mail, Apple e Google. O passo a passo está em [src/services/supabase/README.md](src/services/supabase/README.md). Ponto no código: `src/services/mock/auth.ts`.
-- Recuperar senha, confirmar e-mail e excluir a conta dentro do app (a App Store exige).
+| Item                                                        | Situação   | Evidência ou o que falta                                                                       |
+| ----------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| Conta por e-mail, confirmar, recuperar senha, sair de todos | FEITO      | `tests/real/auth.spec.ts`. Para o público receber e-mail falta o serviço de envio              |
+| Entrar com Apple e Google                                   | AGUARDANDO | Credenciais. O botão não aparece em conta real até lá                                          |
+| Excluir a conta e baixar os dados                           | FEITO      | `auth.spec.ts`, `proof.spec.ts`                                                                |
+| Pessoas, posts, comentários, eventos, comunidades, desafios | FEITO      | `social.spec.ts`, `supabase/tests/`                                                            |
+| Mensagens e avisos em tempo real                            | FEITO      | `social.spec.ts`, `proof.spec.ts`                                                              |
+| Check-in com código e posição, conferido no servidor        | FEITO      | `20_actions.test.sql`, `social.spec.ts`                                                        |
+| Fotos da galeria e da câmera, em depósito fechado           | FEITO      | `social.spec.ts`, `70_storage.test.sql`. Câmera do celular: falta um aparelho                  |
+| Vídeo                                                       | Não existe | O app só aceita foto                                                                           |
+| Imagem de "Compartilhar" (cartão do atleta, ano, treino)    | FEITO      | Imagem gerada no aparelho. No celular, falta um aparelho                                       |
+| Avisos no celular                                           | AGUARDANDO | Conta Expo. Servidor e fila testados com serviço de mentira                                    |
+| ZELLA Pro e eventos pagos no site                           | AGUARDANDO | Chaves de teste do Stripe. Testados com Stripe de mentira                                      |
+| Pro no iPhone e no Android                                  | AGUARDANDO | Contas das lojas e RevenueCat. Falta também a tela de compra (`PENDENTE(backend)` em `pro.ts`) |
+| GPS com a tela apagada                                      | AGUARDANDO | Um celular                                                                                     |
+| Apple Saúde e Health Connect                                | AGUARDANDO | Um celular                                                                                     |
+| Whoop e Oura                                                | AGUARDANDO | Credenciais. Testados com fabricantes de mentira                                               |
+| Garmin                                                      | AGUARDANDO | Aprovação do programa, que pede empresa. Não há código                                         |
+| Coach com IA                                                | AGUARDANDO | Chave da Anthropic e revisão profissional. Sem ela, responde pelas regras e avisa              |
+| Denunciar, bloquear, fila da equipe, contestação            | FEITO      | `moderation.spec.ts`, `80_moderation.test.sql`. Falta dizer quem é a equipe                    |
+| Termos, política e prazos                                   | AGUARDANDO | Advogado. A minuta está no app                                                                 |
+| Idade mínima de 18 anos                                     | FEITO      | Conferida no servidor pela data digitada. O método que a lei pede falta escolher               |
+| Autoria das fotos                                           | AGUARDANDO | 69 de 85 sem nome confirmado: lista em `BLOQUEIOS.md`                                          |
+| Pessoas reconhecíveis nas fotos                             | FEITO      | 9 marcadas no manifesto e em [CREDITS.md](CREDITS.md): fora de anúncio e das lojas             |
+| Mais fotos de beach tennis e futevôlei                      | AGUARDANDO | Os sites de foto não abriram deste ambiente                                                    |
+| Marcas                                                      | FEITO      | O símbolo só aparece quando dá para conectar. Strava saiu das contas reais                     |
+| Site no ar                                                  | AGUARDANDO | Permissão no Cloudflare                                                                        |
+| Lojas                                                       | AGUARDANDO | Textos, respostas e imagens em `docs/lojas.md`. Contas e autorização para enviar               |
 
-## Banco e tempo real
+## Pontas pequenas, conhecidas
 
-- Servir usuários, posts, comentários, eventos, comunidades, desafios e mensagens de um Postgres, com regras de acesso por linha. As telas só falam com a interface `Services`, então dá para migrar um serviço de cada vez (`src/services/index.ts`).
-- Mensagens e notificações em tempo real. Hoje as respostas são simuladas.
-- Check-in com localização e QR conferidos no servidor (`app/(app)/event/[id]/checkin.tsx`).
-
-## Fotos e vídeos
-
-- Abrir a galeria e a câmera do aparelho e enviar para um armazenamento (`src/lib/photos.ts`). Hoje a galeria é simulada com fotos do próprio app.
-- Imagem de verdade para "Compartilhar" e "Salvar imagem" no cartão do atleta e em "Seu ano no ZELLA".
-
-## Notificações push
-
-- Registrar o aparelho e respeitar as preferências que já existem em Configurações (`app/(app)/settings/index.tsx`).
-
-## Pagamentos
-
-- Assinatura do ZELLA Pro pelas lojas, com o recibo conferido no servidor (`setPro` em `src/services/mock/index.ts`). O preço em `src/config/pro.ts` é de demonstração.
-- Inscrição paga em eventos, com reserva da vaga, reembolso e repasse ao organizador (`events.register`).
-
-## Relógios e saúde
-
-- Apple Saúde, Health Connect, Garmin, Whoop e Oura (`health` em `src/services/mock/index.ts`). Garmin e Whoop pedem aprovação como parceiro; comece cedo.
-- Treino ao vivo com GPS e frequência reais, também com a tela apagada (`src/lib/live.ts`).
-
-## IA
-
-- O Coach usa um modelo real pelo servidor, com travas, limites e reserva. Falta a chave e a revisão profissional (`BLOQUEIOS.md`). O plano continua com regras, de propósito: é previsível e testado.
-- Revisão das orientações por um profissional de educação física e um médico.
-
-## Moderação e LGPD
-
-- Denunciar, bloquear e fila de revisão (`feed.hide` só esconde no aparelho).
-- Termos e política escritos por advogado. Dado de saúde é dado sensível: pede consentimento próprio, exportação e exclusão.
-- Idade mínima conferida no cadastro.
-
-## Fotos do app
-
-- **Autoria:** 69 das 85 fotos não trazem o nome do fotógrafo no arquivo, e as páginas do Unsplash não abriram deste ambiente. A licença não exige o crédito, mas o ideal é completar `photographer` e `page` no manifesto antes do lançamento.
-- **Direito de imagem:** a licença do Unsplash não inclui autorização das pessoas retratadas. Para publicidade, troque por fotos próprias ou com autorização.
-- **Beach tennis e futevôlei** têm poucas fotos (`beach-01`, `rio-02`, `rio-04`): o esporte repete imagem antes dos outros.
-
-## Marcas
-
-- Os logos da Apple, Google, Garmin e Strava seguem as regras de cada empresa. Confira o uso antes de ir às lojas, porque a integração ainda não existe.
+- Evento criado no app não tem ponto no mapa: o check-in dele usa só o código, sem conferir a distância.
+- Links do site abrem no navegador, não direto no app, até existir o endereço definitivo e as contas das lojas.
+- Depois de registrar um treino, o app anuncia o XP previsto. Se o limite do dia já foi atingido, o servidor credita menos, e a tela de XP mostra o valor certo.

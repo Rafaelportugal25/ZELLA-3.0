@@ -11,36 +11,39 @@ export default defineConfig({
   use: {
     // The day of the server is the one of Brazil.
     timezoneId: 'America/Sao_Paulo',
-    baseURL: 'http://localhost:4174',
+    baseURL: process.env.PROOF_URL ?? 'http://localhost:4174',
     viewport: { width: 390, height: 844 },
     actionTimeout: 15_000,
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
-  webServer: [
-    {
-      command: 'npx serve dist-real -s -l 4174',
-      url: 'http://localhost:4174',
-      reuseExistingServer: true,
-    },
-    {
-      command: 'node tests/real/fake-stripe.mjs',
-      url: 'http://localhost:12111/test/state',
-      reuseExistingServer: true,
-    },
-    {
-      command: 'node tests/real/fake-claude.mjs',
-      url: 'http://localhost:12112/test/calls',
-      reuseExistingServer: true,
-    },
-    {
-      command: 'node tests/real/fake-expo.mjs',
-      url: 'http://localhost:12113/test/sent',
-      reuseExistingServer: true,
-    },
-    {
-      command: 'node tests/real/fake-makers.mjs',
-      url: 'http://localhost:12114/test/state',
-      reuseExistingServer: true,
-    },
-  ],
+  // The published site needs none of these.
+  webServer: process.env.PROOF_URL
+    ? undefined
+    : [
+        {
+          command: 'npx serve dist-real -s -l 4174',
+          url: 'http://localhost:4174',
+          reuseExistingServer: true,
+        },
+        {
+          command: 'node tests/real/fake-stripe.mjs',
+          url: 'http://localhost:12111/test/state',
+          reuseExistingServer: true,
+        },
+        {
+          command: 'node tests/real/fake-claude.mjs',
+          url: 'http://localhost:12112/test/calls',
+          reuseExistingServer: true,
+        },
+        {
+          command: 'node tests/real/fake-expo.mjs',
+          url: 'http://localhost:12113/test/sent',
+          reuseExistingServer: true,
+        },
+        {
+          command: 'node tests/real/fake-makers.mjs',
+          url: 'http://localhost:12114/test/state',
+          reuseExistingServer: true,
+        },
+      ],
 });
