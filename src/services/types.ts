@@ -438,6 +438,10 @@ export interface PlanService {
 export type ChangeStatus = 'pending' | 'applied' | 'kept' | 'undone' | 'expired';
 export type CoachMessageView = CoachMessage & { status: ChangeStatus | undefined };
 export interface CoachService {
+  /** Whether the person let the coach read the workouts and the recovery. */
+  hasConsent(): Promise<boolean>;
+  /** Taking it back erases the conversation and the health data. */
+  setConsent(on: boolean): Promise<void>;
   /** Oldest first. */
   messages(): Promise<CoachMessageView[]>;
   /** Answers with text and, when there is one, a new version of the plan. Reports each step. */

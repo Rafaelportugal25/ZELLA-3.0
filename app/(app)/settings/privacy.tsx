@@ -2,9 +2,27 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeOutLeft, LinearTransition } from 'react-native-reanimated';
 
+import { useConfirm } from '@/components/feature/create/use-leave-guard';
 import { LoadError } from '@/components/feature/LoadError';
-import { Avatar, Button, OptionChips, Screen, Skeleton, Text, useToast } from '@/components/ui';
-import { useMe, useMuted, useMuteUser, useUpdateProfile } from '@/hooks/queries';
+import {
+  Avatar,
+  Button,
+  OptionChips,
+  Screen,
+  Skeleton,
+  SwitchRow,
+  Text,
+  useToast,
+} from '@/components/ui';
+import {
+  useCoachConsent,
+  useMe,
+  useMuted,
+  useMuteUser,
+  useSetCoachConsent,
+  useUpdateProfile,
+} from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
@@ -20,6 +38,7 @@ const VISIBILITIES = ['public', 'connections', 'private'] satisfies Visibility[]
 export default function SettingsPrivacyScreen() {
   const goBack = useGoBack('/settings');
   const me = useMe();
+  const isReal = useIsReal();
   return (
     <Screen
       name="settings-privacy"
@@ -29,6 +48,7 @@ export default function SettingsPrivacyScreen() {
       {me.data ? (
         <>
           <Sections me={me.data} />
+          {isReal ? <Health /> : null}
           <Muted />
         </>
       ) : me.isError ? (
@@ -69,6 +89,56 @@ function Sections({ me }: { me: UserView }) {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/** The yes to the coach reading workouts and recovery, and the way to take it back. */
+function Health() {
+  const consent = useCoachConsent();
+  const confirm = useConfirm();
+  const { showToast } = useToast();
+  const { mutateAsync: save } = useSetCoachConsent();
+  const change = (on: boolean, done?: string) =>
+    void save(on).then(
+      () => (done ? showToast(done) : undefined),
+      (error: unknown) => showToast(errorText(error), 'error'),
+    );
+  return (
+    <View style={styles.muted}>
+      <Text variant="headline" accessibilityRole="header">
+        {t.health}
+      </Text>
+      {consent.isError ? (
+        <LoadError onRetry={() => consent.refetch()} />
+      ) : consent.data === undefined ? (
+        <Skeleton height={64} />
+      ) : (
+        <>
+          <SwitchRow
+            label={t.coach}
+            text={t.coachText}
+            value={consent.data}
+            testID="privacy-coach"
+            onChange={(on) =>
+              on
+                ? change(true)
+                : confirm({
+                    title: t.coachOffTitle,
+                    text: t.coachOffText,
+                    action: t.coachOff,
+                    cancel: t.coachKeep,
+                    onConfirm: () => change(false, t.coachIsOff),
+                  })
+            }
+          />
+          {copy.coach.consent.points.map((point) => (
+            <Text key={point} variant="callout" color="muted">
+              {point}
+            </Text>
+          ))}
+        </>
+      )}
     </View>
   );
 }

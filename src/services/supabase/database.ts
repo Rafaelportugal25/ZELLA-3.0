@@ -325,29 +325,38 @@ export type Database = {
       };
       coach_messages: {
         Row: {
+          basis: string | null;
           change: Json | null;
+          changed_at: string;
           created_at: string;
           id: string;
           is_mine: boolean;
+          source: string | null;
           state: string | null;
           text: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          basis?: string | null;
           change?: Json | null;
+          changed_at?: string;
           created_at?: string;
           id?: string;
           is_mine: boolean;
+          source?: string | null;
           state?: string | null;
           text: string;
           user_id: string;
         };
         Update: {
+          basis?: string | null;
           change?: Json | null;
+          changed_at?: string;
           created_at?: string;
           id?: string;
           is_mine?: boolean;
+          source?: string | null;
           state?: string | null;
           text?: string;
           user_id?: string;
@@ -705,6 +714,7 @@ export type Database = {
           external_id: string;
           id: string;
           is_active: boolean;
+          on_hold: boolean;
           plan: string | null;
           provider: string;
           seen_at: string;
@@ -719,6 +729,7 @@ export type Database = {
           external_id: string;
           id?: string;
           is_active?: boolean;
+          on_hold?: boolean;
           plan?: string | null;
           provider: string;
           seen_at?: string;
@@ -732,6 +743,7 @@ export type Database = {
           external_id?: string;
           id?: string;
           is_active?: boolean;
+          on_hold?: boolean;
           plan?: string | null;
           provider?: string;
           seen_at?: string;
@@ -830,7 +842,9 @@ export type Database = {
       };
       event_orders: {
         Row: {
+          attempts: number;
           created_at: string;
+          event_ended_at: string | null;
           event_id: string | null;
           event_name: string;
           fee_cents: number;
@@ -848,12 +862,16 @@ export type Database = {
           stripe_payment_intent_id: string | null;
           stripe_session_id: string | null;
           stripe_transfer_id: string | null;
+          transfer_claimed_at: string | null;
+          tried_at: string | null;
           updated_at: string;
           user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           created_at?: string;
+          event_ended_at?: string | null;
           event_id?: string | null;
           event_name?: string;
           fee_cents: number;
@@ -871,11 +889,15 @@ export type Database = {
           stripe_payment_intent_id?: string | null;
           stripe_session_id?: string | null;
           stripe_transfer_id?: string | null;
+          transfer_claimed_at?: string | null;
+          tried_at?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
         Update: {
+          attempts?: number;
           created_at?: string;
+          event_ended_at?: string | null;
           event_id?: string | null;
           event_name?: string;
           fee_cents?: number;
@@ -893,6 +915,8 @@ export type Database = {
           stripe_payment_intent_id?: string | null;
           stripe_session_id?: string | null;
           stripe_transfer_id?: string | null;
+          transfer_claimed_at?: string | null;
+          tried_at?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -2466,6 +2490,26 @@ export type Database = {
       checkin_code: { Args: { event: string }; Returns: Json };
       city_ranking: { Args: { city: Database['public']['Enums']['city_id'] }; Returns: Json };
       claim_due_paywall: { Args: { triggers: string[] }; Returns: string };
+      claim_transfer: { Args: { order_: string }; Returns: boolean };
+      clear_transfer: { Args: { order_: string }; Returns: undefined };
+      close_checkout: { Args: { session: string }; Returns: undefined };
+      coach_answer: {
+        Args: {
+          answer: string;
+          change: Json;
+          person: string;
+          question: string;
+          source: string;
+          usage: Json;
+        };
+        Returns: undefined;
+      };
+      coach_apply: { Args: { message: string }; Returns: undefined };
+      coach_ask: { Args: { message: string }; Returns: Json };
+      coach_clear: { Args: Record<PropertyKey, never>; Returns: undefined };
+      coach_messages: { Args: Record<PropertyKey, never>; Returns: Json };
+      coach_say: { Args: { message: string; person: string }; Returns: string };
+      coach_undo: { Args: { message: string }; Returns: undefined };
       comments: { Args: { after?: string; max_rows?: number; post: string }; Returns: Json };
       communities: {
         Args: {
@@ -2512,6 +2556,7 @@ export type Database = {
         Args: { error?: string; id: string; provider: string };
         Returns: undefined;
       };
+      forget_customer: { Args: { person: string }; Returns: undefined };
       get_activity: { Args: { id: string }; Returns: Json };
       get_challenge: { Args: { id: string }; Returns: Json };
       get_community: { Args: { id: string }; Returns: Json };
@@ -2520,7 +2565,9 @@ export type Database = {
       get_post: { Args: { id: string }; Returns: Json };
       get_thread: { Args: { id: string }; Returns: Json };
       get_user: { Args: { person?: string }; Returns: Json };
+      has_consent: { Args: { kind: string }; Returns: boolean };
       health: { Args: Record<PropertyKey, never>; Returns: Json };
+      hold_entitlement: { Args: { external_id: string; is_held: boolean }; Returns: undefined };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_story_seen: { Args: { person: string }; Returns: undefined };
@@ -2544,6 +2591,7 @@ export type Database = {
       my_streak: { Args: Record<PropertyKey, never>; Returns: number };
       my_subscription: { Args: Record<PropertyKey, never>; Returns: Json };
       my_xp: { Args: Record<PropertyKey, never>; Returns: Json };
+      note_attempt: { Args: { order_: string }; Returns: undefined };
       notifications: { Args: { before?: string; max_rows?: number }; Returns: Json };
       orphan_files: {
         Args: Record<PropertyKey, never>;
@@ -2552,8 +2600,10 @@ export type Database = {
           path: string;
         }[];
       };
+      pay_door: { Args: { buying: boolean }; Returns: undefined };
       payer: { Args: { person: string }; Returns: Json };
       payment_chores: { Args: Record<PropertyKey, never>; Returns: Json };
+      peers: { Args: Record<PropertyKey, never>; Returns: Json };
       posts_by: { Args: { community?: string; person?: string; saved?: boolean }; Returns: Json };
       pro_offer: { Args: Record<PropertyKey, never>; Returns: Json };
       publish_activity: { Args: { id: string; input: Json }; Returns: Json };
@@ -2561,7 +2611,8 @@ export type Database = {
       pulse: { Args: Record<PropertyKey, never>; Returns: Json };
       react_to_message: { Args: { message: string; reaction?: string }; Returns: undefined };
       recommend: { Args: { body: string; person: string }; Returns: undefined };
-      refund_before_leaving: { Args: { person: string }; Returns: undefined };
+      refund_before_leaving: { Args: { person: string }; Returns: Json };
+      refund_of: { Args: { order_: string }; Returns: Json };
       register_free: { Args: { event: string; lot: string }; Returns: undefined };
       remember_search: { Args: { query: string }; Returns: undefined };
       remove_connection: { Args: { person: string }; Returns: undefined };
@@ -2582,6 +2633,7 @@ export type Database = {
       };
       request_connection: { Args: { person: string }; Returns: undefined };
       reserve_seat: { Args: { event: string; lot: string }; Returns: Json };
+      save_checkout: { Args: { person: string; session: string }; Returns: undefined };
       save_customer: { Args: { person: string; stripe_id: string }; Returns: string };
       save_entitlement: {
         Args: {
@@ -2600,7 +2652,7 @@ export type Database = {
       save_news: { Args: { id: string; news: Json }; Returns: undefined };
       save_route: { Args: { activity: string; points: Json }; Returns: undefined };
       save_seller: { Args: { account: string; person: string; ready: boolean }; Returns: string };
-      save_transfer: { Args: { order_: string; transfer: string }; Returns: undefined };
+      save_transfer: { Args: { order_: string; transfer: string }; Returns: boolean };
       search: {
         Args: { query: string; sports?: Database['public']['Enums']['sport_id'][] };
         Returns: Json;

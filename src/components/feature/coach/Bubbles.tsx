@@ -15,10 +15,13 @@ const t = copy.coach;
 export function CoachBubble({
   text,
   isMine = false,
+  note,
   children,
 }: {
   text: string;
   isMine?: boolean;
+  /** Small print below the words. */
+  note?: string;
   children?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -35,6 +38,11 @@ export function CoachBubble({
       >
         <Text>{text}</Text>
       </View>
+      {note ? (
+        <Text variant="callout" color="muted">
+          {note}
+        </Text>
+      ) : null}
       {children}
     </View>
   );

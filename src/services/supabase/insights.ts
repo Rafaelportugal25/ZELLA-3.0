@@ -1,6 +1,6 @@
 import { subDays } from 'date-fns';
 
-import { advancedInsights, summarize } from '@/lib/insights';
+import { advancedInsights, summarize, type Peers } from '@/lib/insights';
 import type { InsightsService } from '@/services/types';
 import type { Activity, User } from '@/types/models';
 
@@ -13,6 +13,42 @@ import { loadMe } from './user';
 import { z } from './views';
 
 const YEAR = 365;
+
+const Alike = z
+  .object({
+    count: z.number(),
+    isLocal: z.boolean(),
+    position: z.number(),
+    workouts: z.number(),
+    hours: z.number(),
+    km: z.number(),
+    tenK: z.number().nullable(),
+  })
+  .nullable();
+const WEEKS_A_YEAR = 52;
+
+/** The server only tells averages of a big enough group. What is mine comes from my workouts. */
+async function peersOf(me: User): Promise<Peers | null> {
+  const alike = await load(Alike, 'peers');
+  if (!alike) return null;
+  const { count, isLocal, tenK } = alike;
+  const mine = me.records.find((r) => r.sport === 'run' && r.label === '10 km')?.value;
+  return {
+    count,
+    isLocal,
+    position: null,
+    rows: [
+      ...(['workouts', 'hours', 'km'] as const).map((metric) => ({
+        metric,
+        mine: me.stats[metric] / WEEKS_A_YEAR,
+        theirs: alike[metric] / WEEKS_A_YEAR,
+      })),
+      ...(mine !== undefined && tenK !== null
+        ? [{ metric: 'tenK' as const, mine, theirs: tenK }]
+        : []),
+    ],
+  };
+}
 
 /** Everything is known, so the totals come from the workouts and nothing is estimated. */
 const withTotals = (me: User, activities: Activity[]): User => ({
@@ -44,12 +80,10 @@ export const insights: InsightsService = {
       myActivities(subDays(now, YEAR)),
       healthHistory(84),
     ]);
-    return advancedInsights({
-      now,
-      me: withTotals(me, activities),
-      others: [],
-      activities,
-      health,
-    });
+    const mine = withTotals(me, activities);
+    return {
+      ...advancedInsights({ now, me: mine, others: [], activities, health }),
+      peers: await peersOf(mine),
+    };
   },
 };

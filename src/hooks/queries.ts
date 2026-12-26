@@ -205,6 +205,8 @@ export const usePlanOverview = () =>
   useQuery({ queryKey: ['planOverview'], queryFn: services.plan.overview });
 export const useCoachMessages = () =>
   useQuery({ queryKey: ['coach'], queryFn: services.coach.messages });
+export const useCoachConsent = () =>
+  useQuery({ queryKey: ['coach-consent'], queryFn: services.coach.hasConsent });
 export const useDevices = () =>
   useQuery({ queryKey: ['devices'], queryFn: services.health.devices });
 export const useHealth = (days: number) =>
@@ -673,6 +675,7 @@ export const useUpdateDay = () =>
   );
 export const useApplyChange = () => useAction(services.coach.apply);
 export const useUndoChange = () => useAction(services.coach.undo);
+export const useSetCoachConsent = () => useAction(services.coach.setConsent);
 export const useClearCoach = () => useAction(services.coach.clear);
 export const useSimulateRecovery = () => useAction(services.health.simulateRecovery);
 

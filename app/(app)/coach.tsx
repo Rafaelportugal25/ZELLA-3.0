@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { COACH_EXAMPLES } from '@/ai';
+import { DANGER_TEXT, dangerIn, type Danger } from '@/ai/safety';
 import { CoachBubble, Thinking } from '@/components/feature/coach/Bubbles';
+import { CoachConsent } from '@/components/feature/coach/CoachConsent';
 import { ChangeCard } from '@/components/feature/coach/ChangeCard';
 import { CoachPreview } from '@/components/feature/coach/CoachPreview';
 import { useConfirm } from '@/components/feature/create/use-leave-guard';
@@ -22,10 +24,12 @@ import {
 import {
   useAskCoach,
   useClearCoach,
+  useCoachConsent,
   useCoachMessages,
   useMe,
   usePlanOverview,
 } from '@/hooks/queries';
+import { useIsReal } from '@/hooks/use-auth';
 import { useFollowEnd } from '@/hooks/use-follow-end';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
@@ -41,16 +45,27 @@ export default function CoachScreen() {
   const { draft } = useLocalSearchParams<{ draft?: string }>();
   /** Text a mission started for the person to finish. */
   const [started, setStarted] = useState({ text: draft, count: 0 });
+  const isReal = useIsReal();
   const me = useMe();
   const overview = usePlanOverview();
   const messages = useCoachMessages();
-  const { steps, ask } = useAskCoach();
+  const consent = useCoachConsent();
+  const { steps, ask: send } = useAskCoach();
+  /** Help that must show even with no connection. */
+  const [danger, setDanger] = useState<Danger | null>(null);
+  const ask = (text: string) => {
+    setDanger(null);
+    return send(text).catch((error: unknown) => {
+      setDanger(dangerIn(text));
+      throw error;
+    });
+  };
   const { mutateAsync: clear } = useClearCoach();
   const { scroller, follow } = useFollowEnd(`${messages.data?.at(-1)?.id}:${steps !== null}`);
 
   const isPro = me.data?.isPro;
-  const failed = me.isError || overview.isError || messages.isError;
-  const isReady = isPro === true && messages.data !== undefined;
+  const failed = me.isError || overview.isError || messages.isError || consent.isError;
+  const isReady = isPro === true && messages.data !== undefined && consent.data === true;
 
   return (
     <Screen
@@ -101,6 +116,7 @@ export default function CoachScreen() {
             void me.refetch();
             void overview.refetch();
             void messages.refetch();
+            void consent.refetch();
           }}
         />
       ) : isReady ? (
@@ -114,15 +130,28 @@ export default function CoachScreen() {
               onDraft={(text) => setStarted((now) => ({ text, count: now.count + 1 }))}
             />
           ) : null}
-          {messages.data.map(({ id, isMine, text, change, status }) => (
-            <CoachBubble key={id} text={text} isMine={isMine}>
+          {messages.data.map(({ id, isMine, text, change, status, source }) => (
+            <CoachBubble
+              key={id}
+              text={text}
+              isMine={isMine}
+              note={source === 'rules' ? t.rulesNote : undefined}
+            >
               {change && status ? (
                 <ChangeCard change={change} status={status} messageId={id} />
               ) : null}
             </CoachBubble>
           ))}
+          {danger ? <CoachBubble text={DANGER_TEXT[danger]} /> : null}
           {steps ? <Thinking steps={steps} /> : null}
+          {isReal ? (
+            <Text variant="callout" color="subtle">
+              {t.isAi}
+            </Text>
+          ) : null}
         </>
+      ) : isPro && consent.data === false ? (
+        <CoachConsent />
       ) : isPro === false && overview.data ? (
         <CoachPreview overview={overview.data} />
       ) : (
@@ -186,10 +215,10 @@ function Composer({ draft = '', isBusy, onAsk }: ComposerProps) {
   const send = (message: string) => {
     if (isBusy) return;
     setText('');
-    onAsk(message).catch(() => {
+    onAsk(message).catch((error: unknown) => {
       // Nothing typed is lost.
       setText((now) => now || message);
-      showToast(copy.common.error, 'error');
+      showToast(errorText(error), 'error');
     });
   };
   return (

@@ -2,3 +2,4 @@ node_modules
 dist
 .expo
 APP.md
+supabase/functions/_shared/coach-brain.js

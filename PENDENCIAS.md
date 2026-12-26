@@ -34,7 +34,7 @@ O que falta para o ZELLA 3.0 sair da demonstração e ir a produção. Os pontos
 
 ## IA
 
-- O plano e o Coach rodam no aparelho, com regras. Levar o Coach para um modelo de linguagem no servidor, com as travas de dor, tontura e emergência que já existem (`src/ai/coach.ts`).
+- O Coach usa um modelo real pelo servidor, com travas, limites e reserva. Falta a chave e a revisão profissional (`BLOQUEIOS.md`). O plano continua com regras, de propósito: é previsível e testado.
 - Revisão das orientações por um profissional de educação física e um médico.
 
 ## Moderação e LGPD

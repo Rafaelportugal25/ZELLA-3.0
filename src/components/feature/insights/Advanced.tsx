@@ -183,9 +183,11 @@ function Compared({ peers }: { peers: NonNullable<AdvancedInsights['peers']> }) 
   const { colors } = useTheme();
   return (
     <View style={styles.trend}>
-      <Text variant="headline" accessibilityRole="header">
-        {t.position(peers.position, peers.count + 1)}
-      </Text>
+      {peers.position === null ? null : (
+        <Text variant="headline" accessibilityRole="header">
+          {t.position(peers.position, peers.count + 1)}
+        </Text>
+      )}
       {peers.rows.map(({ metric, mine, theirs }) => {
         const top = Math.max(mine, theirs, 0.1);
         // The better number has the longer bar, also when it is a time.

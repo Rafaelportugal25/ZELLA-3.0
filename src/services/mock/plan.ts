@@ -99,6 +99,9 @@ export function createPlanServices(healthToday: () => HealthDay | undefined): {
   };
 
   const coach: CoachService = {
+    // Nothing leaves the device here.
+    hasConsent: async () => true,
+    setConsent: async () => undefined,
     messages: () => read(viewMessages),
     send: async (text, onStep) => {
       const asked = await write(() => {

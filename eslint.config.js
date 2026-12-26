@@ -8,7 +8,7 @@ module.exports = defineConfig([
   { files: ['**/*.ts', '**/*.tsx'], rules: { '@typescript-eslint/no-explicit-any': 'error' } },
   {
     // Zod schemas share the name with their type. TypeScript still catches real redeclarations.
-    files: ['src/types/models.ts'],
+    files: ['src/types/models.ts', 'src/ai/server.ts'],
     rules: { '@typescript-eslint/no-redeclare': 'off' },
   },
   {
