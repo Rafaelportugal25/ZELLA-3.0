@@ -11,10 +11,12 @@ const t = copy.editor;
 export interface Confirm {
   title: string;
   text: string;
-  /** Does the thing that cannot be undone. */
+  /** Does it. Red, unless `isSafe`. */
   action: string;
   cancel: string;
   onConfirm: () => void;
+  /** Nothing is lost: the action is what the person came for. */
+  isSafe?: boolean;
   /** Runs when the question goes away, whatever the answer. */
   onClosed?: () => void;
 }
@@ -22,19 +24,30 @@ export interface Confirm {
 /** Asks before something is lost. */
 export function useConfirm() {
   const { openSheet, closeSheet } = useSheet();
-  return ({ title, text, action, cancel, onConfirm, onClosed }: Confirm) =>
+  return ({ title, text, action, cancel, onConfirm, onClosed, isSafe }: Confirm) =>
     openSheet(
       <View style={styles.sheet}>
         <Text color="muted">{text}</Text>
+        {isSafe ? (
+          <Button
+            full
+            size="lg"
+            label={action}
+            testID="confirm"
+            onPress={() => closeSheet(onConfirm)}
+          />
+        ) : null}
         <Button full size="lg" variant="secondary" label={cancel} onPress={() => closeSheet()} />
-        <Button
-          full
-          size="lg"
-          variant="danger"
-          label={action}
-          testID="confirm"
-          onPress={() => closeSheet(onConfirm)}
-        />
+        {isSafe ? null : (
+          <Button
+            full
+            size="lg"
+            variant="danger"
+            label={action}
+            testID="confirm"
+            onPress={() => closeSheet(onConfirm)}
+          />
+        )}
       </View>,
       { title, onClosed },
     );

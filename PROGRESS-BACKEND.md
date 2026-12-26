@@ -111,3 +111,19 @@ FEITO em teste local, com a função de verdade e uma IA de mentira. Evidência:
 **Revisão de segurança:** 2 achados críticos, 6 importantes e 8 médios, todos corrigidos. Os críticos: 93 de 158 frases de perigo escritas pela revisão passavam pela lista, e um alerta do próprio modelo era ignorado. Também: 10% de carga somava a cada mudança aplicada, dor contada na mensagem anterior era esquecida, e a média de atletas podia revelar treinos privados.
 
 PRONTO, AGUARDANDO (`BLOQUEIOS.md`): a chave da Anthropic, para avaliar o modelo de verdade e **medir** o custo por conversa; e a revisão do educador físico e do médico.
+
+## Fase 9. Celular: avisos, GPS e relógios
+
+| Parte                                                                             | Estado                                                  | Evidência                                                                                |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Avisos: fila no servidor, silêncio, bloqueio, horário da noite, aparelho que some | FEITO no servidor, com um serviço de mentira            | `supabase/tests/97_push.test.sql`, `tests/real/push.spec.ts`                             |
+| Aviso chegando num celular                                                        | PRONTO, AGUARDANDO conta Expo                           | `BLOQUEIOS.md`                                                                           |
+| GPS com a tela apagada, pausa, subida, pontos ruins fora                          | PRONTO, AGUARDANDO um celular                           | Conta testada em `tests/unit/track.test.ts`                                              |
+| Whoop e Oura                                                                      | FEITO com fabricantes de mentira; AGUARDANDO credencial | `tests/real/health.spec.ts`, `supabase/tests/98_health.test.sql`                         |
+| Apple Saúde e Health Connect                                                      | PRONTO, AGUARDANDO um celular                           | Conta testada em `tests/unit/health.test.ts`; permissões conferidas nos projetos nativos |
+| Garmin                                                                            | FORA DO CÓDIGO: depende de aprovação                    | "Em breve" no app                                                                        |
+
+- A tela apagada não mostra mensagem nem dado de saúde, a não ser que a pessoa escolha.
+- O que o relógio não mede aparece vazio. A recuperação calculada aqui se chama estimativa e só aparece depois de 7 noites.
+- O app do iPhone e o do Android compilam o código (`expo export`) e os projetos nativos são gerados sem erro. **Nenhum dos dois rodou num aparelho.**
+- O Android deixou de pedir acesso à galeria inteira, a músicas e a "desenhar sobre outros apps".

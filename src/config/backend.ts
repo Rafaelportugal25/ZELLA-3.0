@@ -11,6 +11,12 @@ export const AUTH_PROVIDERS = providers
   .split(',')
   .filter((id): id is 'apple' | 'google' => id === 'apple' || id === 'google');
 
+/** Whoop and Oura stay as "soon" until the server has their keys (BLOQUEIOS.md). E.g. "whoop,oura". */
+const wearables: string = process.env.EXPO_PUBLIC_WEARABLES ?? '';
+export const WEARABLES = wearables
+  .split(',')
+  .filter((id): id is 'whoop' | 'oura' => id === 'whoop' || id === 'oura');
+
 /** Cloudflare Turnstile. Empty turns the check off. */
 export const TURNSTILE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 

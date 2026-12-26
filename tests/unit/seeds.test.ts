@@ -221,7 +221,7 @@ describe.each(DATES)('seed on %s', (now) => {
       expect(today.recovery).toBe(87);
       const average = (from: number, to: number) => {
         const days = seed.health.slice(from, to);
-        return days.reduce((sum, d) => sum + d.recovery, 0) / days.length;
+        return days.reduce((sum, d) => sum + (d.recovery ?? 0), 0) / days.length;
       };
       expect(average(60, 64)).toBeLessThan(average(45, 59) - 20);
       expect(average(75, 90)).toBeGreaterThan(average(60, 64) + 20);

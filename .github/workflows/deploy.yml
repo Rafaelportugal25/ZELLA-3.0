@@ -41,6 +41,7 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT }}.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          EXPO_PUBLIC_WEARABLES: ${{ vars.WEARABLES }}
       - name: Database
         run: npx supabase db push --remote="$SUPABASE_PROJECT" --include-all --yes
       - name: Functions of the server

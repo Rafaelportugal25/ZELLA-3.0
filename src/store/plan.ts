@@ -3,7 +3,20 @@ import type { DeviceId, Goal, PlanChange, PlannedWorkout } from '@/types/models'
 
 import { createPersisted } from './persisted';
 
-export type DeviceStatus = 'disconnected' | 'connecting' | 'importing' | 'connected';
+export type DeviceStatus =
+  | 'disconnected'
+  | 'connecting'
+  | 'importing'
+  | 'connected'
+  /** The maker no longer accepts the connection: only the person can redo it. */
+  | 'broken'
+  /** Not in this version yet. */
+  | 'soon'
+  /** Only the app of the phone reads it. */
+  | 'phone'
+  /** The phone does not have it, or has an old one. */
+  | 'missing'
+  | 'update';
 
 /** What the person or the coach changed in one day, on top of the generated plan. */
 export interface DayEdit {

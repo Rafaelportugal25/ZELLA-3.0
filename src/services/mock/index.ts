@@ -918,6 +918,9 @@ export const mockServices: Services = {
           devices: { ...s.devices, [id]: 'disconnected' as const },
         })),
       ),
+    // Only a real connection leaves the app and comes back.
+    finishConnect: () => Promise.reject(new ServiceError('not_allowed')),
+    sync: async () => false,
     workouts: () =>
       read(() => {
         if (!DEVICES.some(isConnected)) return null;

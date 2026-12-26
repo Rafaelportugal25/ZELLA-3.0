@@ -2523,6 +2523,10 @@ export type Database = {
       community_people: { Args: { community: string; wanted?: string }; Returns: Json };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: undefined };
       confirm_age: { Args: { birth: string; method: string; person: string }; Returns: undefined };
+      connect_health: {
+        Args: { device: Database['public']['Enums']['device_id']; version: string };
+        Returns: undefined;
+      };
       create_challenge: { Args: { id: string; input: Json }; Returns: string };
       create_community: { Args: { id: string; input: Json }; Returns: string };
       create_event: { Args: { id: string; input: Json }; Returns: string };
@@ -2530,6 +2534,10 @@ export type Database = {
       delete_comment: { Args: { id: string }; Returns: undefined };
       delete_message: { Args: { id: string }; Returns: undefined };
       delete_post: { Args: { id: string }; Returns: undefined };
+      disconnect_health: {
+        Args: { device: Database['public']['Enums']['device_id'] };
+        Returns: undefined;
+      };
       edit_comment: { Args: { body: string; id: string }; Returns: undefined };
       edit_post: { Args: { body: string; id: string }; Returns: undefined };
       event_people: { Args: { event: string }; Returns: Json };
@@ -2568,6 +2576,48 @@ export type Database = {
       get_user: { Args: { person?: string }; Returns: Json };
       has_consent: { Args: { kind: string }; Returns: boolean };
       health: { Args: Record<PropertyKey, never>; Returns: Json };
+      health_arrived: {
+        Args: {
+          days: Json;
+          person: string;
+          since: string;
+          what: Database['public']['Enums']['device_id'];
+        };
+        Returns: undefined;
+      };
+      health_broken: {
+        Args: { person: string; what: Database['public']['Enums']['device_id'] };
+        Returns: undefined;
+      };
+      health_claim: {
+        Args: { only_device?: Database['public']['Enums']['device_id']; only_for?: string };
+        Returns: Json;
+      };
+      health_history: { Args: { days: number }; Returns: Json };
+      health_keep: {
+        Args: {
+          access_: string;
+          expires: string;
+          person: string;
+          refresh_: string;
+          version: string;
+          what: Database['public']['Enums']['device_id'];
+        };
+        Returns: undefined;
+      };
+      health_link: {
+        Args: {
+          back: string;
+          person: string;
+          state: string;
+          version: string;
+          what: Database['public']['Enums']['device_id'];
+        };
+        Returns: undefined;
+      };
+      health_link_back: { Args: { state: string }; Returns: string };
+      health_link_take: { Args: { person: string; state: string }; Returns: Json };
+      health_revocations: { Args: { again?: number[]; done?: number[] }; Returns: Json };
       hold_entitlement: { Args: { external_id: string; is_held: boolean }; Returns: undefined };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -2587,6 +2637,7 @@ export type Database = {
       moderation_log: { Args: Record<PropertyKey, never>; Returns: Json };
       moderation_queue: { Args: Record<PropertyKey, never>; Returns: Json };
       my_decisions: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_devices: { Args: Record<PropertyKey, never>; Returns: Json };
       my_followers: { Args: Record<PropertyKey, never>; Returns: Json };
       my_network: { Args: { wanted: string }; Returns: Json };
       my_streak: { Args: Record<PropertyKey, never>; Returns: number };
@@ -2656,6 +2707,10 @@ export type Database = {
           seen_at: string;
           status: string;
         };
+        Returns: undefined;
+      };
+      save_health: {
+        Args: { days: Json; device: Database['public']['Enums']['device_id']; since: string };
         Returns: undefined;
       };
       save_news: { Args: { id: string; news: Json }; Returns: undefined };

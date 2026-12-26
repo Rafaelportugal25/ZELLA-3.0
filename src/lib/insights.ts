@@ -207,6 +207,8 @@ export interface AdvancedInsights {
   /** Hours of each of the last 12 weeks, oldest first. */
   load: number[];
   /** Oldest first. Empty without a device. */
+  /** False with no device: there is nothing to draw, and something to connect. */
+  hasWatch: boolean;
   recovery: number[];
   sleep: number[];
   /** Hours in the last four weeks against the four before. */
@@ -278,8 +280,10 @@ export function advancedInsights({
   const all = [...new Set([...recent, ...before].map(({ sport }) => sport))];
   const inWeeks = (metric: 'recovery' | 'sleepHours') =>
     Array.from({ length: Math.ceil(health.length / WEEK_DAYS) }, (_, i) =>
-      mean(health.slice(i * WEEK_DAYS, (i + 1) * WEEK_DAYS).map((day) => day[metric])),
-    );
+      health.slice(i * WEEK_DAYS, (i + 1) * WEEK_DAYS).flatMap((day) => day[metric] ?? []),
+    )
+      .filter((week) => week.length > 0)
+      .map(mean);
   const find = (list: SportShare[], sport: SportId) =>
     list.find((s) => s.sport === sport)?.hours ?? 0;
   return {
@@ -287,6 +291,7 @@ export function advancedInsights({
       const from = (HEAT_WEEKS - 1 - i) * WEEK_DAYS;
       return hoursOf(from, from + WEEK_DAYS);
     }),
+    hasWatch: health.length > 0,
     recovery: inWeeks('recovery'),
     sleep: inWeeks('sleepHours'),
     sports: all.map((sport) => ({

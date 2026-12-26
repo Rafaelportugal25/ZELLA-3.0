@@ -738,4 +738,8 @@ export function useConnectDevice() {
   };
   return { progress, connect };
 }
+export const useFinishDevice = () =>
+  useAction((link: { code: string; state: string }) =>
+    services.health.finishConnect(link.code, link.state),
+  );
 export const useDisconnectDevice = () => useAction(services.health.disconnect);

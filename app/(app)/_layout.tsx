@@ -5,6 +5,7 @@ import { demoAvatars } from '@/lib/photos';
 import { useIncomingMessages, useMe } from '@/hooks/queries';
 import { useIsReal } from '@/hooks/use-auth';
 import { useEntryRoute } from '@/hooks/use-entry-route';
+import { useHealthSync } from '@/hooks/use-health-sync';
 import { useOfflineCopy } from '@/hooks/use-offline-copy';
 import { usePrefsSync } from '@/hooks/use-prefs-sync';
 import { usePush } from '@/hooks/use-push';
@@ -22,6 +23,7 @@ export default function AppLayout() {
   useOfflineCopy();
   useTracking();
   usePush();
+  useHealthSync();
   const isReal = useIsReal();
   const me = useMe().data;
   if (entry !== '/home') return <Redirect href={entry} />;

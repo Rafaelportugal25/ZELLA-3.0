@@ -17,6 +17,7 @@ const t = copy.insights;
 /** Shown dimmed behind the lock. Nobody's real numbers. */
 const SAMPLE: AdvancedInsights = {
   load: [4, 4.6, 5, 3.8, 5.2, 5.8, 6, 4.4, 5.9, 6.3, 6.6, 6.2],
+  hasWatch: true,
   recovery: [62, 66, 61, 70, 68, 72, 71, 75, 73, 78, 76, 80],
   sleep: [6.8, 7, 6.9, 7.1, 7.3, 7.2, 7.4, 7.3, 7.6, 7.4, 7.7, 7.8],
   sports: [
@@ -132,7 +133,7 @@ function Trends({ data }: { data: AdvancedInsights }) {
           </View>
         );
       })}
-      {recovery.length === 0 ? (
+      {!data.hasWatch ? (
         <View style={styles.trend}>
           <Text color="muted">{t.noDevice}</Text>
           <Button

@@ -9,6 +9,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-real' }]],
   use: {
+    // The day of the server is the one of Brazil.
+    timezoneId: 'America/Sao_Paulo',
     baseURL: 'http://localhost:4174',
     viewport: { width: 390, height: 844 },
     actionTimeout: 15_000,
@@ -33,6 +35,11 @@ export default defineConfig({
     {
       command: 'node tests/real/fake-expo.mjs',
       url: 'http://localhost:12113/test/sent',
+      reuseExistingServer: true,
+    },
+    {
+      command: 'node tests/real/fake-makers.mjs',
+      url: 'http://localhost:12114/test/state',
       reuseExistingServer: true,
     },
   ],

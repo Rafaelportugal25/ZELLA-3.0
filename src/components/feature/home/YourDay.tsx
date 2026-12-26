@@ -102,26 +102,40 @@ function Recovery() {
       </Card>
     );
   }
-  const band = t.bands[recoveryBand(today.recovery)];
+  const open = () =>
+    router.push({ pathname: '/plan', params: { view: 'recovery', at: Date.now() } });
+  const { recovery } = today;
+  if (recovery === undefined) {
+    const { unknown } = copy.plan.recovery;
+    return (
+      <MetricTile
+        testID="day-recovery"
+        label={t.recovery}
+        value="–"
+        note={unknown}
+        accessibilityLabel={`${t.recovery}: ${unknown}`}
+        onPress={open}
+      />
+    );
+  }
+  const band = t.bands[recoveryBand(recovery)];
   return (
     <MetricTile
       testID="day-recovery"
       label={t.recovery}
-      value={today.recovery}
+      value={recovery}
       unit="%"
       note={band}
       mark={
         <RingGauge
           bare
           size={28}
-          value={today.recovery}
-          accessibilityLabel={`${t.recovery}: ${today.recovery}%`}
+          value={recovery}
+          accessibilityLabel={`${t.recovery}: ${recovery}%`}
         />
       }
-      accessibilityLabel={`${t.recovery}: ${today.recovery}%. ${band}`}
-      onPress={() =>
-        router.push({ pathname: '/plan', params: { view: 'recovery', at: Date.now() } })
-      }
+      accessibilityLabel={`${t.recovery}: ${recovery}%. ${band}`}
+      onPress={open}
     />
   );
 }
@@ -178,7 +192,7 @@ function TodayWorkout() {
           {t.done}
         </Text>
       ) : null}
-      {workout && health?.length ? (
+      {workout && health?.at(-1)?.recovery !== undefined ? (
         <View style={[styles.why, { borderTopColor: colors.line }]}>
           <ProGate
             isPro={isPro}

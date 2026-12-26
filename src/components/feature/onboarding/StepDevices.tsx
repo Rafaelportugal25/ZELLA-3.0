@@ -13,11 +13,11 @@ export function StepDevices() {
     <StepLayout
       step={5}
       title={t.title}
-      text={`${t.text} ${isReal ? t.soon : t.demo}`}
+      text={`${t.text} ${isReal ? t.real : t.demo}`}
       onSkip={next}
       onNext={next}
     >
-      <DeviceList />
+      <DeviceList isFirstRun />
     </StepLayout>
   );
 }

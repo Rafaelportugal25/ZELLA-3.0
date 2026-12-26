@@ -86,7 +86,7 @@ function PhoneNotices() {
   if (!isReal || !state) return null;
   if (state === 'missing') {
     return (
-      <Text variant="callout" color="muted" testID="push-missing">
+      <Text variant="callout" color="muted" style={styles.missing} testID="push-missing">
         {copy.push.onlyPhone}
       </Text>
     );
@@ -454,5 +454,6 @@ const styles = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   text: { flex: 1, gap: space.xs },
   help: { gap: space.xl },
+  missing: { paddingVertical: space.md },
   version: { minHeight: layout.minTouch, justifyContent: 'center' },
 });

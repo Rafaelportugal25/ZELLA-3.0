@@ -1,0 +1,375 @@
+// Whoop and Oura. The person says yes at the maker, and the keys stay here, encrypted: the app never
+// sees them. Every two hours the days that changed are read again.
+//
+// The maker sends the browser back here with a code, and here it only goes on to the app: the code is
+// spent by who is signed in and began the connection, so a link sent to someone else gives nothing.
+import { call, isCron, personOf, Refusal } from '../_shared/admin.ts';
+import { answer, corsFor, siteOf } from '../_shared/http.ts';
+import { type Day, type Maker, ouraDays, whoopDays } from '../_shared/makers.ts';
+
+const env = (name: string) => Deno.env.get(name) || undefined;
+const CALLBACK = env('WEARABLES_CALLBACK') ?? `${env('SUPABASE_URL')}/functions/v1/wearables`;
+const PHONE = 'zella://devices';
+const DAY_MS = 86_400_000;
+const FIRST_DAYS = 90;
+/** A score may arrive, or change, a few days later. */
+const AGAIN_DAYS = 4;
+const MAX_PAGES = 30;
+
+const WHOOP = env('WHOOP_URL') ?? 'https://api.prod.whoop.com';
+const OURA = env('OURA_URL') ?? 'https://api.ouraring.com';
+const makers = {
+  whoop: {
+    id: env('WHOOP_CLIENT_ID'),
+    secret: env('WHOOP_CLIENT_SECRET'),
+    authorize: `${WHOOP}/oauth/oauth2/auth`,
+    token: `${WHOOP}/oauth/oauth2/token`,
+    // `offline` is what gives the key that renews.
+    scope: 'offline read:recovery read:sleep read:cycles',
+  },
+  oura: {
+    id: env('OURA_CLIENT_ID'),
+    secret: env('OURA_CLIENT_SECRET'),
+    authorize: `${env('OURA_URL') ?? 'https://cloud.ouraring.com'}/oauth/authorize`,
+    token: `${OURA}/oauth/token`,
+    scope: 'daily',
+  },
+} satisfies Record<Maker, unknown>;
+
+/* ---------- Keys ---------- */
+
+interface Keys {
+  access: string;
+  refresh: string | null;
+  expires: string | null;
+}
+interface Taken extends Keys {
+  person: string;
+  device: Maker;
+  lastSync: string | null;
+}
+class KeyRefused extends Error {}
+
+const secret = env('HEALTH_TOKEN_KEY');
+const lock = secret
+  ? crypto.subtle.importKey(
+      'raw',
+      Uint8Array.from(atob(secret), (c) => c.charCodeAt(0)),
+      'AES-GCM',
+      false,
+      ['encrypt', 'decrypt'],
+    )
+  : null;
+const text = new TextEncoder();
+const to64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
+/** Twelve random bytes, then the text. It only opens as a key of the same maker. */
+async function seal(device: Maker, value: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const box = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: text.encode(device) },
+    (await lock)!,
+    text.encode(value),
+  );
+  return to64(new Uint8Array([...iv, ...new Uint8Array(box)]));
+}
+async function open(device: Maker, sealed: string) {
+  const bytes = Uint8Array.from(atob(sealed), (c) => c.charCodeAt(0));
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: text.encode(device) },
+    (await lock)!,
+    bytes.slice(12),
+  );
+  return new TextDecoder().decode(plain);
+}
+
+const isReady = (device: Maker) => Boolean(secret && makers[device].id && makers[device].secret);
+
+async function askKeys(device: Maker, body: Record<string, string>): Promise<Keys> {
+  const { id, secret: password, token } = makers[device];
+  const response = await fetch(token, {
+    method: 'POST',
+    headers: { accept: 'application/json' },
+    body: new URLSearchParams({ ...body, client_id: id!, client_secret: password! }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status === 400 || response.status === 401) throw new KeyRefused(device);
+  if (!response.ok) throw new Error(`${device} token: ${response.status}`);
+  const keys = await response.json();
+  if (typeof keys.access_token !== 'string') throw new Error(`${device} token: no key`);
+  return {
+    access: keys.access_token,
+    refresh: keys.refresh_token ?? null,
+    expires: keys.expires_in ? new Date(Date.now() + keys.expires_in * 1000).toISOString() : null,
+  };
+}
+const renew = (device: Maker, refresh: string) =>
+  askKeys(device, {
+    grant_type: 'refresh_token',
+    refresh_token: refresh,
+    ...(device === 'whoop' ? { scope: 'offline' } : null),
+  });
+const keep = async (person: string, device: Maker, keys: Keys, version: string | null) =>
+  call('health_keep', {
+    person,
+    what: device,
+    access_: await seal(device, keys.access),
+    refresh_: keys.refresh && (await seal(device, keys.refresh)),
+    expires: keys.expires,
+    version,
+  });
+
+/* ---------- Reading ---------- */
+
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+async function get(url: string, access: string) {
+  const response = await fetch(url, {
+    headers: { authorization: `Bearer ${access}`, accept: 'application/json' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 401) throw new KeyRefused();
+  if (!response.ok) throw new Error(`read: ${response.status}`);
+  return await response.json();
+}
+
+async function readWhoop(access: string, since: number) {
+  // deno-lint-ignore no-explicit-any
+  const all = async (path: string): Promise<any[]> => {
+    const records = [];
+    let next: string | undefined;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const query = new URLSearchParams({
+        limit: '25',
+        // The night of the first day began the day before.
+        start: new Date(since - DAY_MS).toISOString(),
+        ...(next ? { nextToken: next } : null),
+      });
+      const body = await get(`${WHOOP}/developer/v2/${path}?${query}`, access);
+      records.push(...(body.records ?? []));
+      next = body.next_token || undefined;
+      if (!next) return records;
+    }
+    throw new Error('whoop: too many pages');
+  };
+  const [recoveries, sleeps, cycles] = await Promise.all([
+    all('recovery'),
+    all('activity/sleep'),
+    all('cycle'),
+  ]);
+  return whoopDays({ recoveries, sleeps, cycles });
+}
+
+async function readOura(access: string, since: number) {
+  // deno-lint-ignore no-explicit-any
+  const all = async (path: string): Promise<any[]> => {
+    const records = [];
+    let next: string | undefined;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const query = new URLSearchParams({
+        start_date: dayOf(since - DAY_MS),
+        end_date: dayOf(Date.now() + DAY_MS),
+        ...(next ? { next_token: next } : null),
+      });
+      const body = await get(`${OURA}/v2/usercollection/${path}?${query}`, access);
+      records.push(...(body.data ?? []));
+      next = body.next_token || undefined;
+      if (!next) return records;
+    }
+    throw new Error('oura: too many pages');
+  };
+  const [sleeps, readiness, scores] = await Promise.all([
+    all('sleep'),
+    all('daily_readiness'),
+    all('daily_sleep'),
+  ]);
+  return ouraDays({ sleeps, readiness, scores });
+}
+
+async function sync(taken: Taken) {
+  const { person, device } = taken;
+  let access = await open(device, taken.access);
+  const refresh = taken.refresh && (await open(device, taken.refresh));
+  let isNew = false;
+  const renewed = async () => {
+    if (!refresh || isNew) throw new KeyRefused(device);
+    const keys = await renew(device, refresh);
+    // The old one is already worth nothing: it is kept before anything else.
+    await keep(person, device, keys, null);
+    isNew = true;
+    access = keys.access;
+  };
+  const days = taken.lastSync ? AGAIN_DAYS : FIRST_DAYS;
+  const since = Date.now() - days * DAY_MS;
+  const read = (): Promise<Day[]> => (device === 'whoop' ? readWhoop : readOura)(access, since);
+  try {
+    if (taken.expires && Date.parse(taken.expires) < Date.now() + 120_000) await renewed();
+    let found: Day[];
+    try {
+      found = await read();
+    } catch (error) {
+      if (!(error instanceof KeyRefused)) throw error;
+      await renewed();
+      found = await read();
+    }
+    const from = dayOf(since);
+    const to = dayOf(Date.now() + DAY_MS);
+    await call('health_arrived', {
+      person,
+      what: device,
+      since: from,
+      days: found.filter(({ day }) => day >= from && day <= to),
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof KeyRefused) await call('health_broken', { person, what: device });
+    // Never what was read, nor whose it was.
+    else console.error(`sync ${device}: ${error instanceof Error ? error.message : 'failed'}`);
+    return false;
+  }
+}
+
+/** Gives a key back to its maker. True when there is nothing left to do. */
+async function giveBack(device: Maker, sealed: Pick<Keys, 'access' | 'refresh'>) {
+  const revoke = async (access: string) => {
+    const response =
+      device === 'whoop'
+        ? await fetch(`${WHOOP}/developer/v2/user/access`, {
+            method: 'DELETE',
+            headers: { authorization: `Bearer ${access}` },
+            signal: AbortSignal.timeout(15_000),
+          })
+        : await fetch(`${OURA}/oauth/revoke?${new URLSearchParams({ access_token: access })}`, {
+            method: 'POST',
+            signal: AbortSignal.timeout(15_000),
+          });
+    await response.body?.cancel();
+    return response.status;
+  };
+  let status = await revoke(await open(device, sealed.access));
+  if (status === 401 && sealed.refresh) {
+    const keys = await renew(device, await open(device, sealed.refresh));
+    status = await revoke(keys.access);
+  }
+  if (status >= 500 || status === 429) throw new Error(`revoke ${device}: ${status}`);
+}
+
+async function chores() {
+  if (!secret) return { read: 0 };
+  let read = 0;
+  for (const taken of await call<Taken[]>('health_claim')) {
+    if (isReady(taken.device) && (await sync(taken))) read += 1;
+  }
+  const old =
+    await call<{ id: number; device: Maker; access: string; refresh: string | null }[]>(
+      'health_revocations',
+    );
+  const done: number[] = [];
+  const again: number[] = [];
+  for (const { id, device, ...sealed } of old) {
+    try {
+      await giveBack(device, sealed);
+      done.push(id);
+    } catch (error) {
+      (error instanceof KeyRefused ? done : again).push(id);
+    }
+  }
+  if (old.length > 0) await call('health_revocations', { done, again });
+  return { read };
+}
+
+/* ---------- The person ---------- */
+
+const makerOf = (value: unknown): Maker => {
+  if (value !== 'whoop' && value !== 'oura') throw new Refusal('not_found');
+  if (!isReady(value)) throw new Refusal('not_allowed');
+  return value;
+};
+
+async function start(request: Request, person: string, body: Record<string, unknown>) {
+  const device = makerOf(body.device);
+  const state = to64(crypto.getRandomValues(new Uint8Array(24))).replace(/[+/=]/g, '-');
+  await call('health_link', {
+    person,
+    what: device,
+    state,
+    back: body.isPhone === true ? PHONE : `${siteOf(request)}/devices`,
+    version: typeof body.version === 'string' ? body.version : '',
+  });
+  const { authorize, id, scope } = makers[device];
+  return {
+    url: `${authorize}?${new URLSearchParams({
+      response_type: 'code',
+      client_id: id!,
+      redirect_uri: CALLBACK,
+      scope,
+      state,
+    })}`,
+  };
+}
+
+async function finish(person: string, body: Record<string, unknown>) {
+  if (typeof body.code !== 'string' || typeof body.state !== 'string') throw new Refusal('invalid');
+  const link = await call<{ device: Maker; version: string } | null>('health_link_take', {
+    person,
+    state: body.state,
+  });
+  if (!link) throw new Refusal('link_expired');
+  const { device, version } = link;
+  let keys: Keys;
+  try {
+    keys = await askKeys(device, {
+      grant_type: 'authorization_code',
+      code: body.code,
+      redirect_uri: CALLBACK,
+    });
+  } catch (error) {
+    throw error instanceof KeyRefused ? new Refusal('link_expired') : error;
+  }
+  await keep(person, device, keys, version);
+  const [taken] = await call<Taken[]>('health_claim', { only_for: person, only_device: device });
+  // A first reading that fails is tried again in ten minutes.
+  return { device, isRead: taken ? await sync(taken) : false };
+}
+
+/** From the maker to the app, with the code under a name that the sign-in does not look at. */
+async function bounce(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const state = params.get('state') ?? '';
+  const back = state && (await call<string | null>('health_link_back', { state }));
+  if (!back)
+    return new Response('Link expirado. Volte ao ZELLA e conecte de novo.', { status: 400 });
+  const code = params.get('code');
+  const query = new URLSearchParams(
+    code ? { watch_code: code, watch_state: state } : { watch_error: '1' },
+  );
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: `${back}?${query}`,
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer',
+    },
+  });
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsFor(request) });
+  try {
+    if (request.method === 'GET') return await bounce(request);
+    if (request.method !== 'POST') return answer(request, 405, { error: 'method' });
+    if (request.headers.has('x-cron-key')) {
+      if (!(await isCron(request))) return answer(request, 401, { error: 'signed_out' });
+      return answer(request, 200, await chores());
+    }
+    const { user } = await personOf(request);
+    const body = await request.json().catch(() => ({}));
+    if (body.action === 'start') return answer(request, 200, await start(request, user.id, body));
+    if (body.action === 'finish') return answer(request, 200, await finish(user.id, body));
+    throw new Refusal('invalid');
+  } catch (error) {
+    if (error instanceof Refusal) return answer(request, error.status, { error: error.code });
+    console.error(`wearables: ${error instanceof Error ? error.message : 'failed'}`);
+    return answer(request, 500, { error: 'unknown' });
+  }
+});
