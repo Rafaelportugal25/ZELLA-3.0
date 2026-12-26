@@ -93,3 +93,8 @@ Arquivo gerado por `npm run photos`. O traço em "Fotógrafo" indica que o arqui
 | `avatar-2` | Atleta de costas, treinando | Scott Webb | Nikon D300 | 2015-06-19 | [Unsplash](https://images.unsplash.com/photo-1434682881908-b43d0467b798) |
 | `avatar-3` | Atleta de costas com a barra | — | — | 2020-11-13 | [Unsplash](https://images.unsplash.com/photo-1605296867424-35fc25c9212a) |
 | `avatar-4` | Mão na barra e tênis | — | Canon EOS 6D | 2019-02-01 | [Unsplash](https://images.unsplash.com/photo-1549060279-7e168fcee0c2) |
+
+## Com pessoa que pode ser reconhecida
+
+A licença não inclui autorização de quem aparece. Não use em anúncio nem nas lojas:
+`bike-03`, `bike-04`, `swim-open`, `swim-pool`, `swim-02`, `sled`, `ropes-01`, `ropes-03`, `squat-01`.

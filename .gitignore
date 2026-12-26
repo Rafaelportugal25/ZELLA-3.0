@@ -58,3 +58,4 @@ design-refs-v3/
 dist-real/
 playwright-report-real/
 .wrangler/
+/store

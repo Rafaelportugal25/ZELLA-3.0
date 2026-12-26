@@ -15,6 +15,8 @@ interface Item {
   published: string;
   camera: string | null;
   license: string;
+  /** Somebody could be recognized: not for ads or stores without a yes of that person. */
+  recognizable?: boolean;
   sports: string[];
   tags: string[];
 }
@@ -132,6 +134,14 @@ ${photos
       `| \`${p.slot}\` | ${p.description} | ${cell(p.photographer)} | ${cell(p.camera)} | ${p.published} | [Unsplash](${p.page ?? p.download}) |`,
   )
   .join('\n')}
+
+## Com pessoa que pode ser reconhecida
+
+A licença não inclui autorização de quem aparece. Não use em anúncio nem nas lojas:
+${photos
+  .filter((p) => p.recognizable)
+  .map((p) => `\`${p.slot}\``)
+  .join(', ')}.
 `,
   );
   const total = photos

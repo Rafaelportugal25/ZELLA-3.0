@@ -23,6 +23,7 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LegalText } from '@/components/feature/AuthParts';
+import { SupportButton } from '@/components/feature/SupportButton';
 import { useConfirm } from '@/components/feature/create/use-leave-guard';
 import { LoadError } from '@/components/feature/LoadError';
 import { Group, SettingRow } from '@/components/feature/settings/Rows';
@@ -416,6 +417,7 @@ function Help() {
           <Text color="muted">{answer}</Text>
         </View>
       ))}
+      <SupportButton />
     </View>
   );
 }

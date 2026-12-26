@@ -58,7 +58,14 @@ export function DeviceList({ isFirstRun = false }: { isFirstRun?: boolean }) {
 
   const start = (id: DeviceId) =>
     void connect(id).catch((error: unknown) =>
-      showToast(isServiceError(error, 'not_allowed') ? t.refused : errorText(error), 'error'),
+      showToast(
+        isServiceError(error, 'not_allowed')
+          ? id === 'health_connect'
+            ? t.refusedAndroid
+            : t.refused
+          : errorText(error),
+        'error',
+      ),
     );
   /** The demo reads nothing of anybody, so it has nothing to ask. */
   const ask = (id: DeviceId) => {
@@ -116,7 +123,8 @@ export function DeviceList({ isFirstRun = false }: { isFirstRun?: boolean }) {
             <Row
               key={id}
               icon={icons[id]}
-              brand={brands[id]}
+              // The mark of a company only shows where it really connects.
+              brand={canConnect || busy || status === 'connected' ? brands[id] : undefined}
               name={t.names[id]}
               status={text}
               testID={`device-${id}`}
@@ -153,13 +161,7 @@ export function DeviceList({ isFirstRun = false }: { isFirstRun?: boolean }) {
           );
         })}
       {hasStrava ? (
-        <Row
-          icon={Activity}
-          brand="strava"
-          name={t.names.strava}
-          status={t.status.soon}
-          testID="device-strava"
-        />
+        <Row icon={Activity} name={t.names.strava} status={t.status.soon} testID="device-strava" />
       ) : null}
     </View>
   );

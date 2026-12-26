@@ -17,6 +17,9 @@ export const WEARABLES = wearables
   .split(',')
   .filter((id): id is 'whoop' | 'oura' => id === 'whoop' || id === 'oura');
 
+/** Where people ask for help. Empty until somebody reads that mailbox. */
+export const SUPPORT_EMAIL: string = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '';
+
 /** Cloudflare Turnstile. Empty turns the check off. */
 export const TURNSTILE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 

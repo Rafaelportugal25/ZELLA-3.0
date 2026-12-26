@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "rules": "Fotos reais, licença gratuita do Unsplash, nenhuma imagem de IA (APP-3.0.md, 7). `published` vem do id do arquivo; `camera` e `photographer`, do EXIF. `photographer` nulo: o arquivo não traz o nome e a página ainda não foi conferida.",
+  "rules": "Fotos reais, licença gratuita do Unsplash, nenhuma imagem de IA (APP-3.0.md, 7). `published` vem do id do arquivo; `camera` e `photographer`, do EXIF. `photographer` nulo: o arquivo não traz o nome e a página ainda não foi conferida. `recognizable`: dá para reconhecer alguém; não usar em anúncio nem nas lojas sem autorização da pessoa.",
   "photos": [
     {
       "slot": "hero-running",
@@ -293,7 +293,8 @@
         "cycling",
         "triathlon"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "bike-04",
@@ -309,7 +310,8 @@
       "sports": [
         "cycling"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "bike-05",
@@ -408,7 +410,8 @@
         "swim",
         "triathlon"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "swim-pool",
@@ -425,7 +428,8 @@
         "swim",
         "triathlon"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "swim-02",
@@ -442,7 +446,8 @@
         "swim",
         "triathlon"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "swim-03",
@@ -475,7 +480,8 @@
         "hyrox",
         "crossfit"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "ropes-01",
@@ -492,7 +498,8 @@
         "hyrox",
         "crossfit"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "ropes-02",
@@ -526,7 +533,8 @@
         "hyrox",
         "crossfit"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "row",
@@ -595,7 +603,8 @@
         "strength",
         "hyrox"
       ],
-      "tags": []
+      "tags": [],
+      "recognizable": true
     },
     {
       "slot": "barbell-01",
