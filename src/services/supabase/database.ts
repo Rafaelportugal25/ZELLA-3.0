@@ -2556,6 +2556,14 @@ export type Database = {
       };
       export_data: { Args: Record<PropertyKey, never>; Returns: Json };
       feed: { Args: { after?: string; tab?: string }; Returns: Json };
+      files_to_check: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket: string;
+          id: string;
+          path: string;
+        }[];
+      };
       find_payment: {
         Args: { customer?: string; payment_intent?: string; session?: string };
         Returns: Json;
@@ -2623,6 +2631,7 @@ export type Database = {
       hold_entitlement: { Args: { external_id: string; is_held: boolean }; Returns: undefined };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mark_checked: { Args: { files: string[] }; Returns: undefined };
       mark_story_seen: { Args: { person: string }; Returns: undefined };
       mark_thread_read: { Args: { thread: string }; Returns: undefined };
       messages: { Args: { before?: string; max_rows?: number; thread: string }; Returns: Json };

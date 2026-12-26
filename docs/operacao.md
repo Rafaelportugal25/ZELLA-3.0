@@ -26,13 +26,13 @@
 
 ## Depois de criar ou trocar o projeto do Supabase
 
-| O quê                  | Onde                                                                                                                        |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Endereços aceitos      | Authentication › URL Configuration: `Site URL` = o site; `Redirect URLs` = `<site>/auth/callback` e `zella://auth/callback` |
-| Senha                  | Authentication › Sign In: mínimo 8, _Require current password_ ligado                                                       |
-| E-mail                 | Authentication › SMTP, com o domínio do ZELLA. Textos em `supabase/templates/`                                              |
-| Funções                | Edge Functions › Secrets: `APP_ORIGINS` = endereço do site                                                                  |
-| Banco chama as funções | SQL: `insert into app.settings values ('functions_url', '"https://<projeto>.supabase.co/functions/v1"')`                    |
+| O quê                  | Onde                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Endereços aceitos      | Authentication › URL Configuration: `Site URL` = o site; `Redirect URLs` = `<site>/auth/callback` e `zella://auth/callback`  |
+| Senha                  | Authentication › Sign In: mínimo 8, _Require current password_ ligado                                                        |
+| E-mail                 | Authentication › SMTP, com o domínio do ZELLA. Textos em `supabase/templates/`                                               |
+| Funções                | Edge Functions › Secrets: `APP_ORIGINS` = `https://zellasports.com,https://zella.usezella.workers.dev`, o principal primeiro |
+| Banco chama as funções | SQL: `insert into app.settings values ('functions_url', '"https://<projeto>.supabase.co/functions/v1"')`                     |
 
 ## Equipe de moderação
 

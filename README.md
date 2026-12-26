@@ -8,12 +8,12 @@ A rede social do atleta: treinos, eventos, comunidades, plano e Coach IA num app
 
 > O link entra no ar depois que o GitHub Pages for ligado, uma vez só: Settings > Pages > Source: GitHub Actions. Em seguida, rode o workflow Preview (ou faça um push).
 
-| Boas-vindas | Início | Post |
-|---|---|---|
+| Boas-vindas                              | Início                           | Post                                     |
+| ---------------------------------------- | -------------------------------- | ---------------------------------------- |
 | ![Boas-vindas](docs/screens/welcome.jpg) | ![Início](docs/screens/home.jpg) | ![Post de treino](docs/screens/post.jpg) |
 
-| Evento | Desafio | Perfil |
-|---|---|---|
+| Evento                            | Desafio                                | Perfil                              |
+| --------------------------------- | -------------------------------------- | ----------------------------------- |
 | ![Evento](docs/screens/event.jpg) | ![Desafio](docs/screens/challenge.jpg) | ![Perfil](docs/screens/profile.jpg) |
 
 O 3.0 refaz o visual do 2.0: preto, branco e um azul só, fotos reais e uma ação principal por tela. O comportamento é o mesmo.
@@ -50,15 +50,15 @@ Para usar o app assim, copie `.env.example` para `.env` e preencha com o que `np
 
 ## Comandos
 
-| Comando | O que faz |
-|---|---|
-| `npm run web` / `npm start` | App no navegador / QR code do Expo Go |
-| `npm run typecheck` | TypeScript |
-| `npm run lint` | ESLint, com as regras contra botão morto e cor fora dos tokens |
-| `npm test` | Contraste das cores e testes de unidade |
-| `npm run e2e` | Gera o build web e abre todas as rotas e fluxos no Playwright |
-| `npm run build:web:prod` | Build web para publicar. Não use `build:web`, que inclui as telas de desenvolvimento |
-| `npm run shots` | Capturas de todas as telas, nos dois temas, em `/tmp/screens/` |
+| Comando                     | O que faz                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run web` / `npm start` | App no navegador / QR code do Expo Go                                                |
+| `npm run typecheck`         | TypeScript                                                                           |
+| `npm run lint`              | ESLint, com as regras contra botão morto e cor fora dos tokens                       |
+| `npm test`                  | Contraste das cores e testes de unidade                                              |
+| `npm run e2e`               | Gera o build web e abre todas as rotas e fluxos no Playwright                        |
+| `npm run build:web:prod`    | Build web para publicar. Não use `build:web`, que inclui as telas de desenvolvimento |
+| `npm run shots`             | Capturas de todas as telas, nos dois temas, em `/tmp/screens/`                       |
 
 ## Estrutura
 

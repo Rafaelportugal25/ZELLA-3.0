@@ -2,6 +2,7 @@ import type { CityId, ProfileSection, SportId, User, Visibility } from '@/types/
 
 import { copy } from './copy';
 import { PROFILE_SECTIONS, visibilityOf } from './profile';
+import { isFreeName } from './names';
 
 const e = copy.profileForm.errors;
 export const MAX_LINKS = 3;
@@ -56,6 +57,7 @@ export function readProfile(form: ProfileForm): {
   const links = linksOf(form.links);
   const errors: ProfileErrors = {};
   if (name.length < 2) errors.name = e.name;
+  else if (!isFreeName(name)) errors.name = copy.errors.name_reserved;
   if (form.sports.length === 0) errors.sports = e.sports;
   if (links.length > MAX_LINKS) errors.links = e.manyLinks(MAX_LINKS);
   else if (!links.every(isAddress)) errors.links = e.link;

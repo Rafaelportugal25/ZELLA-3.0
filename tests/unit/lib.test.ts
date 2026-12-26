@@ -90,13 +90,19 @@ it('validates the login and signup forms', () => {
     name: 'Nina',
     email: 'n@x.com',
     birthDate: '25/03/1994',
-    password: '12345678',
+    password: 'maré-alta-9',
     terms: true,
   };
   expect(SignupForm.parse(filled).birthDate).toBe('1994-03-25');
-  expect(formErrors(NewPasswordForm, { current: '', next: '12345678', repeat: '1234567' })).toEqual(
+  expect(
+    formErrors(NewPasswordForm, { current: '', next: 'maré-alta-9', repeat: 'maré-alta' }),
+  ).toEqual({
+    repeat: copy.auth.errors.repeat,
+  });
+  expect(formErrors(SignupForm, { ...filled, password: '12345678', name: 'Equipe ZELLA' })).toEqual(
     {
-      repeat: copy.auth.errors.repeat,
+      password: copy.errors.weak_password,
+      name: copy.errors.name_reserved,
     },
   );
 });

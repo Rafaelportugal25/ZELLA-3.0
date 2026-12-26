@@ -4,12 +4,17 @@ import { MIN_AGE } from '@/config/backend';
 
 import { copy } from './copy';
 import { ageOn, parseBirthDate } from './dates';
+import { isCommonPassword, isFreeName } from './names';
 
 const errors = copy.auth.errors;
 
 const email = z.string().trim().toLowerCase().pipe(z.email(errors.email));
 // 72 is where the server stops reading.
-const password = z.string().min(8, errors.password).max(72, errors.password);
+const password = z
+  .string()
+  .min(8, errors.password)
+  .max(72, errors.password)
+  .refine((text) => !isCommonPassword(text), copy.errors.weak_password);
 /** Typed as dd/mm/yyyy; comes out as yyyy-mm-dd. */
 const birthDate = z.string().transform((text, context) => {
   const date = parseBirthDate(text);
@@ -23,7 +28,11 @@ export const isUnderage = (date: string) => ageOn(date) < MIN_AGE;
 // An old password may be shorter than what is asked now.
 export const LoginForm = z.object({ email, password: z.string().min(1, errors.passwordEmpty) });
 export const SignupForm = z.object({
-  name: z.string().trim().min(2, errors.name),
+  name: z
+    .string()
+    .trim()
+    .min(2, errors.name)
+    .refine((name) => isFreeName(name), copy.errors.name_reserved),
   email,
   birthDate,
   password,

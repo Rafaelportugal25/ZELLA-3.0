@@ -11,6 +11,7 @@ export const copy = {
     email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
     invalid_credentials: 'E-mail ou senha incorretos.',
     weak_password: 'Essa senha é fácil de adivinhar. Escolha outra.',
+    name_reserved: 'Esse nome não pode ser usado. Escolha outro.',
     same_password: 'Essa já é a sua senha. Escolha outra.',
     underage: 'O ZELLA é só para maiores de 18 anos.',
     link_expired: 'Este link não vale mais. Peça outro.',

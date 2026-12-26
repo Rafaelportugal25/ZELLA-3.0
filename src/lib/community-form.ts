@@ -11,6 +11,7 @@ import type {
 
 import { coverOf, daysLeft } from './communities';
 import { copy } from './copy';
+import { isFreeName } from './names';
 
 const e = copy.communityForm.errors;
 export const MAX_RULES = 8;
@@ -90,6 +91,7 @@ export function readCommunity(
   const errors: CommunityErrors = {};
   const [name, description] = [form.name.trim(), form.description.trim()];
   if (name.length < 3) errors.name = e.name;
+  else if (!isFreeName(name, 'group')) errors.name = copy.errors.name_reserved;
   if (!description) errors.description = e.description;
   if (form.sports.length === 0) errors.sports = e.sports;
   if (Object.keys(errors).length > 0) return { errors, community: null };
