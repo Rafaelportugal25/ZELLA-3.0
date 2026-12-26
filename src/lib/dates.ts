@@ -28,6 +28,9 @@ export const shortWeekday = (date: Date) => WEEKDAYS[date.getDay()];
 export const formatTime = (date: Date | string) => inPtBr(date, 'HH:mm');
 
 /** "outubro" */
+/** "25 de dezembro de 2026" */
+export const longDate = (date: Date | string) => inPtBr(date, "d 'de' MMMM 'de' yyyy");
+
 export const monthName = (date: Date | string) => inPtBr(date, 'MMMM');
 
 /** "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias", then the date. */

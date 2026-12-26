@@ -134,7 +134,8 @@ export function suggestedTitle(sport: SportId, startedAt: Date): string {
 function startOf(form: WorkoutForm, now: Date): Date {
   if (form.base) return new Date(form.base.startedAt);
   const start = new Date(subDays(now, form.daysAgo).getTime() - secondsOf(form.duration) * 1000);
-  // Registered right after midnight, it still belongs to the chosen day.
+  // One that just ended after midnight began yesterday. On another day, it stays in the chosen one.
+  if (form.daysAgo === 0) return start;
   const day = startOfDay(subDays(now, form.daysAgo));
   return start < day ? day : start;
 }

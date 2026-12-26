@@ -55,6 +55,7 @@ export const routes: { path: string; screen: string }[] = [
   { path: '/coach', screen: 'coach' },
   { path: '/devices', screen: 'devices' },
   { path: '/pro', screen: 'pro' },
+  { path: '/sell', screen: 'sell' },
   { path: '/notifications', screen: 'notifications' },
   { path: '/search', screen: 'search' },
   { path: '/settings', screen: 'settings' },

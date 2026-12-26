@@ -6,18 +6,26 @@ import { Editor, Field, WithMe } from '@/components/feature/create/Editor';
 import { SportPicker } from '@/components/feature/create/SportPicker';
 import { useReject } from '@/components/feature/create/use-reject';
 import { LoadError } from '@/components/feature/LoadError';
-import { ChipGroup, EmptyState, Screen, Skeleton, TextField, useToast } from '@/components/ui';
+import {
+  Button,
+  ChipGroup,
+  EmptyState,
+  Screen,
+  Skeleton,
+  TextField,
+  useToast,
+} from '@/components/ui';
 import { cities } from '@/data/places';
-import { useCommunities, useCreateEvent } from '@/hooks/queries';
+import { useCommunities, useCreateEvent, useSelling } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
-import { PAYMENTS_ENABLED } from '@/config/backend';
 import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { maskDate } from '@/lib/dates';
 import { emptyEvent, readEvent, type EventForm } from '@/lib/event-form';
 import { maskTime } from '@/lib/events';
+import { formatNumber } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { cleanField } from '@/lib/workout-form';
 import type { UserView } from '@/services';
@@ -25,6 +33,8 @@ import { layout, radius, space } from '@/theme';
 import type { Community } from '@/types/models';
 
 const t = copy.eventForm;
+/** Reais. Below that the server refuses: the fee would not pay the cost of charging. */
+const MIN_PRICE = 10;
 const levels = (['all', 'beginner', 'intermediate', 'advanced'] as const).map((value) => ({
   value,
   label: copy.events.levels[value],
@@ -72,11 +82,12 @@ function Form({ me, founded }: { me: UserView; founded: Community[] }) {
   /** Errors only show after the first try. */
   const [tried, setTried] = useState(false);
   const reject = useReject();
+  const isReal = useIsReal();
+  const selling = useSelling().data;
   const change = (changes: Partial<EventForm>) => setForm((now) => ({ ...now, ...changes }));
-  const { errors: found, event } = readEvent(form);
+  const { errors: found, event } = readEvent(form, undefined, isReal ? MIN_PRICE : 0);
   const errors = tried ? found : {};
   const { community } = form;
-  const isReal = useIsReal();
 
   const submit = () => {
     if (!event) {
@@ -214,20 +225,36 @@ function Form({ me, founded }: { me: UserView; founded: Community[] }) {
           />
         </View>
       </View>
-      {isReal && !PAYMENTS_ENABLED ? null : (
-        <Field label={t.price} note={t.priceNote}>
+      {selling?.isOpen && !selling.isReady ? (
+        <Field label={t.sell} note={t.sellText}>
+          <Button
+            size="sm"
+            variant="secondary"
+            label={copy.sell.title}
+            testID="event-sell"
+            onPress={() => router.push('/sell')}
+          />
+        </Field>
+      ) : selling?.isOpen ? (
+        <Field
+          label={t.price}
+          note={
+            isReal ? `${t.priceNote} ${t.priceFee(formatNumber(selling.feePercent))}` : t.priceNote
+          }
+        >
           <TextField
             hideLabel
             label={t.price}
             placeholder="0"
             suffix="R$"
             value={form.price}
+            error={isReal ? errors.price : undefined}
             inputMode="numeric"
             testID="event-price-input"
             onChangeText={(text) => change({ price: text.replace(/\D/g, '').slice(0, 4) })}
           />
         </Field>
-      )}
+      ) : null}
       <Field label={t.level}>
         <ChipGroup
           options={levels}

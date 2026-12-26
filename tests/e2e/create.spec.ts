@@ -28,6 +28,8 @@ const seedLive = (page: Page, minutes: number) =>
 test('a workout reaches the feed, the profile, the streak and the community points', async ({
   page,
 }) => {
+  // Right after midnight this workout would count for the day before, and the streak would stay.
+  await page.clock.install({ time: new Date(new Date().setHours(15, 0, 0, 0)) });
   const [streak, ranking] = [await data(page, 'streak'), await data(page, 'ranking')];
   await page.goto('/home');
   await create(page, 'workout');

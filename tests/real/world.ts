@@ -93,9 +93,20 @@ export function listenForErrors(page: Page) {
 }
 
 /** Changes the local database, for what depends on the clock. Never reaches another one. */
-export const sql = (query: string) =>
+export const sql = (query: string, isBare = false) =>
   execFileSync(
     'docker',
-    ['exec', 'supabase_db_zella', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', query],
+    [
+      'exec',
+      'supabase_db_zella',
+      'psql',
+      '-U',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      ...(isBare ? ['-At'] : []),
+      '-c',
+      query,
+    ],
     { encoding: 'utf8' },
   );

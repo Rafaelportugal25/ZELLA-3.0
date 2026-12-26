@@ -29,6 +29,8 @@ test('coach: tired today, apply the new plan, keep it after a reload, then undo'
   await page.getByTestId('coach-apply').click();
   await expect(page.getByText('Plano atualizado')).toBeVisible();
   await page.getByTestId('coach-plan').click();
+  // The plan is already behind the coach: reloading before the address changes would open the coach.
+  await expect(page).toHaveURL(/\/plan$/);
   await expect(title(page)).toHaveText('Mobilidade');
   await page.reload();
   await expect(title(page)).toHaveText('Mobilidade');

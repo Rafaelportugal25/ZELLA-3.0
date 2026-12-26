@@ -30,14 +30,24 @@ import {
 } from '@/components/ui';
 import { PRO_PRICING } from '@/config/pro';
 import { photoSeed } from '@/data/photos';
-import { useIsPro, useSetPro } from '@/hooks/queries';
+import {
+  useIsPro,
+  useProCheckout,
+  useProManage,
+  useProOffer,
+  useProRestore,
+  useSetPro,
+  useSubscription,
+} from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
 import { useIsReal } from '@/hooks/use-auth';
 import { copy } from '@/lib/copy';
+import { longDate } from '@/lib/dates';
 import { errorText } from '@/lib/errors';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { openPage } from '@/lib/open-page';
 import { layout, radius, space, ThemeScope, useTheme } from '@/theme';
 
 const t = copy.pro;
@@ -45,9 +55,10 @@ type Cycle = keyof typeof t.cycles;
 type Benefit = keyof typeof t.benefits;
 
 const MONTHS = 12;
-const yearlyByMonth = PRO_PRICING.yearly / MONTHS;
+type Prices = { monthly: number; yearly: number };
 /** Rounded down, so it never promises more than it saves. */
-const saving = formatNumber(Math.floor((1 - yearlyByMonth / PRO_PRICING.monthly) * 100));
+const savingOf = ({ monthly, yearly }: Prices) =>
+  formatNumber(Math.floor((1 - yearly / MONTHS / monthly) * 100));
 
 const benefits: { id: Benefit; icon: LucideIcon }[] = [
   { id: 'adaptive_plan', icon: CalendarSync },
@@ -68,16 +79,21 @@ const table: { id: keyof typeof t.table; isFree: boolean }[] = [
 
 export default function ProScreen() {
   const isPro = useIsPro();
+  const { paid } = useLocalSearchParams<{ paid?: string }>();
   /** Subscribed just now: the screen celebrates. */
   const [isNew, setIsNew] = useState(false);
-  return isPro ? <Active isNew={isNew} /> : <Offer onSubscribed={() => setIsNew(true)} />;
+  return isPro ? (
+    <Active isNew={isNew || paid === '1'} />
+  ) : (
+    <Offer onSubscribed={() => setIsNew(true)} />
+  );
 }
 
 function Offer({ onSubscribed }: { onSubscribed: () => void }) {
-  // PENDENTE(backend): Pagamento: abrir a assinatura para contas reais quando `offer` responder.
   const isReal = useIsReal();
   const goBack = useGoBack();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, paid } = useLocalSearchParams<{ from?: string; paid?: string }>();
+  const offer = useProOffer().data;
   const { openSheet } = useSheet();
   const { showToast } = useToast();
   const [cycle, setCycle] = useState<Cycle>('yearly');
@@ -88,9 +104,11 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
       header={{ onBack: goBack, onPhoto: true }}
       contentStyle={styles.page}
       footer={
-        isReal ? (
+        isReal && offer ? (
+          <Buy cycle={cycle} trialDays={offer.trialDays} isPaid={paid === '1'} />
+        ) : isReal ? (
           <Text align="center" color="muted" testID="pro-closed">
-            {t.closed}
+            {offer === null ? t.closed : ' '}
           </Text>
         ) : (
           <Button
@@ -114,29 +132,35 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
           <BenefitRow key={id} icon={icon} {...t.benefits[id]} />
         ))}
       </View>
-      {isReal ? null : (
+      {!offer ? null : (
         <View style={styles.group}>
           <OptionCard
             title={t.cycles.yearly}
-            text={`${formatPrice(PRO_PRICING.yearly)} ${t.perYear} · ${t.save(saving)}`}
+            text={`${formatPrice(offer.yearly)} ${t.perYear} · ${t.save(savingOf(offer))}`}
             selected={cycle === 'yearly'}
             testID="cycle-yearly"
             onPress={() => setCycle('yearly')}
           />
           <OptionCard
             title={t.cycles.monthly}
-            text={`${formatPrice(PRO_PRICING.monthly)} ${t.perMonth}`}
+            text={`${formatPrice(offer.monthly)} ${t.perMonth}`}
             selected={cycle === 'monthly'}
             testID="cycle-monthly"
             onPress={() => setCycle('monthly')}
           />
           <Text variant="callout" color="muted" align="center">
-            {t.demo}
+            {isReal ? t.real.trial(offer.trialDays) : t.demo}
           </Text>
         </View>
       )}
       <Compare />
-      {isReal ? null : (
+      {isReal ? (
+        offer ? (
+          <Text variant="callout" color="muted" align="center">
+            {t.real.legal}
+          </Text>
+        ) : null
+      ) : (
         <View style={styles.legal}>
           <Button
             size="sm"
@@ -152,6 +176,60 @@ function Offer({ onSubscribed }: { onSubscribed: () => void }) {
         </View>
       )}
     </Screen>
+  );
+}
+
+/** Pays at Stripe. The access starts when Stripe confirms it to the server, never by coming back. */
+function Buy({ cycle, trialDays, isPaid }: { cycle: Cycle; trialDays: number; isPaid: boolean }) {
+  const { showToast } = useToast();
+  const { mutateAsync: checkout, isPending } = useProCheckout();
+  const { mutateAsync: restore, isPending: isLooking } = useProRestore();
+  const [tries, setTries] = useState(0);
+  const isWaiting = isPaid && tries < 10;
+  useEffect(() => {
+    if (!isWaiting) return;
+    const next = () => setTries((n) => n + 1);
+    // Asks Stripe itself, in case the notice is late.
+    const timer = setTimeout(() => restore().then(next, next), tries === 0 ? 1500 : 4000);
+    return () => clearTimeout(timer);
+  }, [isWaiting, restore, tries]);
+  const failed = (error: unknown) => showToast(errorText(error), 'error');
+  if (isPaid) {
+    return (
+      <View style={styles.group} accessibilityLiveRegion="polite" testID="pro-confirming">
+        <Text variant="headline" align="center">
+          {t.real.confirming}
+        </Text>
+        <Text align="center" color="muted">
+          {isWaiting ? t.real.confirmingText : t.real.slow}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.group}>
+      <Button
+        variant="primary"
+        full
+        size="lg"
+        label={t.real.start(trialDays)}
+        loading={isPending}
+        testID="pro-trial"
+        onPress={() => void checkout(cycle).then(openPage).catch(failed)}
+      />
+      <Button
+        full
+        variant="ghost"
+        label={t.real.restore}
+        loading={isLooking}
+        testID="pro-restore"
+        onPress={() =>
+          void restore().then((found) => {
+            if (!found) showToast(t.real.none);
+          }, failed)
+        }
+      />
+    </View>
   );
 }
 
@@ -275,7 +353,9 @@ function Subscribe({ cycle, onSubscribed }: { cycle: Cycle; onSubscribed: () => 
         </Text>
         <Text>{price}</Text>
         <Text variant="callout" color="muted">
-          {cycle === 'yearly' ? t.monthlyEquivalent(formatPrice(yearlyByMonth)) : t.monthlyNote}
+          {cycle === 'yearly'
+            ? t.monthlyEquivalent(formatPrice(PRO_PRICING.yearly / MONTHS))
+            : t.monthlyNote}
         </Text>
         <Text variant="callout" color="muted">
           {t.demo}
@@ -307,6 +387,7 @@ function Active({ isNew }: { isNew: boolean }) {
   const goBack = useGoBack();
   const confirm = useConfirm();
   const { showToast } = useToast();
+  const isReal = useIsReal();
   const { mutateAsync: setPro } = useSetPro();
   useEffect(() => {
     if (isNew) haptic.success();
@@ -369,20 +450,66 @@ function Active({ isNew }: { isNew: boolean }) {
           </Animated.View>
         ))}
       </View>
-      <View style={styles.legal}>
-        <Text variant="callout" color="muted" align="center">
-          {t.active}. {t.demo}.
-        </Text>
+      {isReal ? (
+        <Subscribed />
+      ) : (
+        <View style={styles.legal}>
+          <Text variant="callout" color="muted" align="center">
+            {t.active}. {t.demo}.
+          </Text>
+          <Button
+            size="sm"
+            variant="ghost"
+            label={t.cancel}
+            testID="pro-cancel"
+            style={styles.middle}
+            onPress={cancel}
+          />
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+/** Until when it goes, and the way to change the card or cancel. */
+function Subscribed() {
+  const { showToast } = useToast();
+  const subscription = useSubscription().data;
+  const { mutateAsync: manage, isPending } = useProManage();
+  if (!subscription) return null;
+  const { provider, status, until, willEnd } = subscription;
+  const day = longDate(until);
+  return (
+    <View style={styles.legal} testID="pro-subscription">
+      <Text align="center">
+        {status === 'past_due'
+          ? t.real.late
+          : willEnd
+            ? t.real.ends(day)
+            : status === 'trialing'
+              ? t.real.trialUntil(day)
+              : t.real.renews(day)}
+      </Text>
+      {provider === 'stripe' ? (
         <Button
           size="sm"
           variant="ghost"
-          label={t.cancel}
-          testID="pro-cancel"
+          label={t.real.manage}
+          loading={isPending}
+          testID="pro-manage"
           style={styles.middle}
-          onPress={cancel}
+          onPress={() =>
+            void manage()
+              .then(openPage)
+              .catch((error: unknown) => showToast(errorText(error), 'error'))
+          }
         />
-      </View>
-    </Screen>
+      ) : (
+        <Text variant="callout" color="muted" align="center">
+          {t.real.inStore}
+        </Text>
+      )}
+    </View>
   );
 }
 

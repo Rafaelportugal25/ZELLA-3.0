@@ -19,3 +19,9 @@ export function corsFor(request: Request): Record<string, string> {
 
 export const answer = (request: Request, status: number, body: unknown) =>
   Response.json(body, { status, headers: { ...corsFor(request), 'Cache-Control': 'no-store' } });
+
+/** The site to come back to: the one that asked, or the main one when it was the app of the phone. */
+export const siteOf = (request: Request) => {
+  const origin = request.headers.get('origin') ?? '';
+  return allowed.includes(origin) ? origin : allowed[0];
+};

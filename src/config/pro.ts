@@ -1,5 +1,5 @@
-/** Demo values: the real price is not defined yet and nothing is charged. */
-export const PRO_PRICING = { monthly: 29.9, yearly: 299, isDemo: true } as const;
+/** What the demo shows. A real account reads the offer from the server. */
+export const PRO_PRICING = { monthly: 29.9, yearly: 299 } as const;
 
 export const PRO_FEATURES = [
   'adaptive_plan',

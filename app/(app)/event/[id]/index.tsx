@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import {
   Bookmark,
+  CreditCard,
   CalendarX2,
   BookmarkCheck,
   CalendarCheck,
@@ -41,6 +42,7 @@ import {
   useCommunities,
   useEvent,
   useMe,
+  useRefund,
   useRegister,
   useCancelEvent,
   useSaveEvent,
@@ -55,6 +57,7 @@ import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { eventStep, isDoorOpen, openLot, priceText } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
+import { openPage } from '@/lib/open-page';
 import { isServiceError, type EventView } from '@/services';
 import { gradients, layout, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
 
@@ -64,9 +67,9 @@ const TRIGGERS = ['goal_race'] as const;
 export default function EventScreen() {
   const router = useAppRouter();
   const goBack = useGoBack('/events');
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const event = useEvent(id);
-  if (event.data) return <Event event={event.data} />;
+  const { id, paid } = useLocalSearchParams<{ id: string; paid?: string }>();
+  const event = useEvent(id, paid === '1');
+  if (event.data) return <Event event={event.data} isPaying={paid === '1'} />;
   return (
     <Screen name="event" header={{ title: t.title, onBack: goBack }} contentStyle={styles.loading}>
       {isServiceError(event.error, 'not_found') ? (
@@ -87,7 +90,7 @@ export default function EventScreen() {
   );
 }
 
-function Event({ event }: { event: EventView }) {
+function Event({ event, isPaying }: { event: EventView; isPaying: boolean }) {
   const goBack = useGoBack('/events');
   const { showToast } = useToast();
   const openShare = useShareSheet();
@@ -133,9 +136,10 @@ function Event({ event }: { event: EventView }) {
         ),
       }}
       contentStyle={styles.page}
-      footer={<Footer event={event} lotId={lotId} />}
+      footer={<Footer event={event} lotId={lotId} isPaying={isPaying} />}
     >
       <Hero event={event} />
+      <Order event={event} isPaying={isPaying} />
       <Status event={event} />
       <WhenAndWhere event={event} />
       <RaceGoal event={event} />
@@ -258,14 +262,37 @@ function Hero({ event }: { event: EventView }) {
   );
 }
 
+/** The payment, while there is something to say about it. */
+function Order({ event, isPaying }: { event: EventView; isPaying: boolean }) {
+  const { colors } = useTheme();
+  const { order } = event;
+  if (!order || order.state === 'paid') return null;
+  // Given back or refused, and later paid again: only the last one counts.
+  const { title, text } =
+    t.order[order.state === 'reserved' && isPaying ? 'confirming' : order.state];
+  return (
+    <Card style={styles.status} testID="event-order">
+      <CreditCard size={24} color={colors.blueText} strokeWidth={1.75} />
+      <View style={styles.flex}>
+        <Text variant="headline">{title}</Text>
+        <Text variant="callout" color="muted">
+          {text}
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
 /** What the person already did about the event, and how to undo it. */
 function Status({ event }: { event: EventView }) {
   const { colors } = useTheme();
   const confirm = useConfirm();
   const { showToast } = useToast();
   const { mutateAsync: setGoing } = useSetGoing();
+  const { mutateAsync: refund } = useRefund();
   const communities = useCommunities({ mine: true });
-  if (!event.isGoing) return null;
+  if (!event.isGoing || event.order?.state === 'disputed') return null;
+  const isPaid = event.order?.state === 'paid';
   const lot = event.lots.find(({ id }) => id === event.registeredLotId);
   const isFree = openLot(event).price === 0;
   const { title, text } = event.checkedInAt
@@ -290,6 +317,19 @@ function Status({ event }: { event: EventView }) {
         );
       },
     });
+  const giveBack = () =>
+    confirm({
+      title: t.order.giveTitle,
+      text: t.order.giveText(priceText(event.order?.price ?? 0)),
+      action: t.order.give,
+      cancel: t.keep,
+      onConfirm: () => {
+        refund(event.id).then(
+          () => showToast(t.order.given),
+          (error: unknown) => showToast(errorText(error), 'error'),
+        );
+      },
+    });
   return (
     <Card style={styles.status} testID="event-status">
       <CalendarCheck size={24} color={colors.blueText} strokeWidth={1.75} />
@@ -298,22 +338,47 @@ function Status({ event }: { event: EventView }) {
         <Text variant="callout" color="muted">
           {text}
         </Text>
+        {isPaid && !event.order?.canRefund && !event.checkedInAt ? (
+          <Text variant="callout" color="muted">
+            {t.order.tooLate}
+          </Text>
+        ) : null}
+        {isPaid && event.order?.canRefund ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            style={styles.give}
+            label={t.order.give}
+            testID="event-refund"
+            onPress={giveBack}
+          />
+        ) : null}
       </View>
-      {event.checkedInAt ? null : (
+      {event.checkedInAt || isPaid ? null : (
         <Button size="sm" variant="ghost" label={t.cancel} testID="event-cancel" onPress={cancel} />
       )}
     </Card>
   );
 }
 
-function Footer({ event, lotId }: { event: EventView; lotId: string }) {
+function Footer({
+  event,
+  lotId,
+  isPaying,
+}: {
+  event: EventView;
+  lotId: string;
+  isPaying: boolean;
+}) {
   const router = useAppRouter();
   const { openSheet } = useSheet();
   const { showToast } = useToast();
   const { mutateAsync: setGoing, isPending } = useSetGoing();
   const lot = event.lots.find(({ id }) => id === lotId) ?? openLot(event);
   const isReal = useIsReal();
-  const step = eventStep(event, new Date(), isReal);
+  const now = eventStep(event, new Date(), isReal);
+  const step =
+    now === 'register' && isPaying && event.order?.state === 'reserved' ? 'waiting' : now;
   // The door opens for who runs the event, whether or not they are going.
   const runsToday = isReal && event.canManage && isDoorOpen(event, new Date());
 
@@ -345,10 +410,17 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
     <Button
       variant="primary"
       size="lg"
-      label={t.register}
+      label={isReal ? t.order.pay : t.register}
       testID="event-register"
       onPress={() =>
-        openSheet(<Registration eventId={event.id} lotId={lot.id} />, { title: t.sheet.title })
+        openSheet(
+          isReal ? (
+            <Pay eventId={event.id} lot={lot} />
+          ) : (
+            <Registration eventId={event.id} lotId={lot.id} />
+          ),
+          { title: t.sheet.title },
+        )
       }
     />
   ) : step === 'checkin' ? (
@@ -368,11 +440,13 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
     >
       {step === 'over'
         ? t.over
-        : step === 'done'
-          ? t.done
-          : event.registeredLotId
-            ? t.registered
-            : t.confirmed}
+        : step === 'waiting'
+          ? t.order.waiting
+          : step === 'done'
+            ? t.done
+            : event.registeredLotId
+              ? t.registered
+              : t.confirmed}
     </Text>
   );
   return (
@@ -386,6 +460,40 @@ function Footer({ event, lotId }: { event: EventView; lotId: string }) {
         </Text>
       </View>
       {button}
+    </View>
+  );
+}
+
+/** The rules before the money, and then the page of Stripe. */
+function Pay({ eventId, lot }: { eventId: string; lot: EventView['lots'][number] }) {
+  const { closeSheet } = useSheet();
+  const { showToast } = useToast();
+  const { mutateAsync: register, isPending } = useRegister();
+  const pay = () =>
+    register({ id: eventId, lotId: lot.id }).then(
+      (result) => {
+        closeSheet();
+        if (result.status === 'requires_payment') void openPage(result.url);
+      },
+      (error: unknown) => showToast(errorText(error), 'error'),
+    );
+  return (
+    <View style={styles.sheet}>
+      <Text>{t.order.sheet.seat}</Text>
+      <Text testID="refund-rule">{t.order.sheet.refund}</Text>
+      <Text variant="callout" color="muted">
+        {t.order.sheet.card}
+      </Text>
+      <Button
+        variant="primary"
+        full
+        size="lg"
+        label={t.order.sheet.go(priceText(lot.price))}
+        loading={isPending}
+        testID="register-confirm"
+        onPress={() => void pay()}
+      />
+      <Button full variant="ghost" label={t.sheet.back} onPress={() => closeSheet()} />
     </View>
   );
 }
@@ -423,6 +531,7 @@ function Registration({ eventId, lotId }: { eventId: string; lotId: string }) {
 }
 
 const styles = StyleSheet.create({
+  give: { alignSelf: 'flex-start', marginTop: space.sm },
   goal: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
   flex: { flex: 1 },
   loading: { gap: space.lg },

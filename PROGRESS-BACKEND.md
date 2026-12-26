@@ -80,3 +80,18 @@ FEITO contra o Supabase local. Evidência: `npm run db:test` (910 testes) e `tes
 - **Revisão de segurança:** 11 achados, todos corrigidos. Os mais sérios: a foto de um treino denunciado não chegava à equipe, o autor podia apagar a prova, uma suspensão curta encurtava a definitiva e batimentos apareciam para outras pessoas.
 
 PRONTO, AGUARDANDO: publicar no Cloudflare (`BLOQUEIOS.md`).
+
+Produção (Supabase em São Paulo): 14 migrações aplicadas a partir do commit da `main`, com conferência do conteúdo, e as funções `health` e `clean-files` publicadas. A página de saúde responde tudo certo. O site ainda não está no ar.
+
+## Fase 7. Pagamentos
+
+FEITO em teste local, com as funções de verdade e um Stripe de mentira que assina os avisos. Evidência: `tests/real/money.spec.ts` (9 cenários pela API) e `tests/real/pay.spec.ts` (as telas). Regras e decisões em `docs/pagamentos.md`.
+
+- 50 pessoas ao mesmo tempo e 1 vaga: 1 inscrição. O mesmo aviso três vezes: 1 efeito. Aviso sem assinatura ou mentiroso: nenhum.
+- Cancelar, falhar, devolver e contestar mudam o acesso certo, no Pro e nos eventos.
+- Quem organiza se cadastra no Stripe pela tela "Receber por eventos". Sem aprovação, o servidor não deixa criar evento pago.
+- Excluir a conta encerra a assinatura e devolve o que ainda pode ser devolvido.
+
+PRONTO, AGUARDANDO (`BLOQUEIOS.md`): as chaves de teste, para pagar com o cartão de teste na página do próprio Stripe; e as lojas, para o Pro no celular.
+
+No Stripe de teste foram criados o produto "ZELLA Pro" e os preços de R$ 29,90 e R$ 299, e conferidas as duas páginas de pagamento.

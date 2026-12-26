@@ -18,6 +18,11 @@ export const ERROR_CODES = [
   'not_open',
   'requires_payment',
   'payments_off',
+  'already_paid',
+  'order_open',
+  'too_late',
+  'needs_seller',
+  'has_sales',
   'consent',
   'unknown',
 ] as const;

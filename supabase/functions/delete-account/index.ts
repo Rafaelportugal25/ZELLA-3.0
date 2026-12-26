@@ -1,7 +1,9 @@
 // Erases an account and its files. Asks for the password again: an open phone is not enough.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
+import { call } from '../_shared/admin.ts';
 import { answer, corsFor } from '../_shared/http.ts';
+import { refund, stripe } from '../_shared/stripe.ts';
 
 const BUCKETS = ['avatars', 'covers', 'posts', 'stories', 'chat'];
 /** For accounts without a password (Apple, Google): how old the sign-in may be. */
@@ -27,6 +29,24 @@ async function filesOf(bucket: string, folder: string): Promise<string[]> {
       files.push(...(entry.id === null ? await filesOf(bucket, path) : [path]));
     }
     if (data.length < 100) return files;
+  }
+}
+
+/** Ends the subscription and gives back what can be given back. Nobody pays for an account that is gone. */
+async function closePayments(person: string) {
+  const { customer } = await call<{ customer: string | null }>('payer', { person });
+  if (customer) {
+    // Erasing the customer also cancels what they subscribe to. Already erased by a try that stopped halfway: fine.
+    await stripe()
+      .customers.del(customer)
+      .catch((error: { code?: string }) => {
+        if (error.code !== 'resource_missing') throw error;
+      });
+    await call('forget_customer', { person });
+  }
+  // The order outlives the account, so a refund that fails now is done by the hourly check.
+  for (const order of await call<string[]>('refund_before_leaving', { person })) {
+    await refund(order).catch((error) => console.error(`refund: ${error.code ?? error}`));
   }
 }
 
@@ -59,6 +79,17 @@ Deno.serve(async (request) => {
     }
   } else if (Date.now() - Date.parse(user.last_sign_in_at ?? '') > FRESH_MS) {
     return answer(request, 403, { error: 'invalid_credentials' });
+  }
+
+  try {
+    // Who sold seats of an event that has not happened cancels it first, and the money goes back.
+    if (await call<boolean>('blocks_leaving', { person: user.id })) {
+      return answer(request, 409, { error: 'has_sales' });
+    }
+    await closePayments(user.id);
+  } catch (error) {
+    console.error(String(error));
+    return answer(request, 502, { error: 'unknown' });
   }
 
   // First the files: without the account nobody would know whose they were.

@@ -470,7 +470,11 @@
   "functions": {
     "delete-account": { "verify_jwt": false },
     "clean-files": { "verify_jwt": false },
-    "health": { "verify_jwt": false }
+    "health": { "verify_jwt": false },
+    "payments": { "verify_jwt": false },
+    "payments-chores": { "verify_jwt": false },
+    "stripe-webhook": { "verify_jwt": false },
+    "revenuecat-webhook": { "verify_jwt": false }
   },
 
   "edge_runtime": {

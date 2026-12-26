@@ -101,6 +101,17 @@ export const run = <Name extends FunctionName>(name: Name, args?: Args<Name>) =>
     supabase().rpc(name, args as never) as unknown as Answer<Functions[Name]['Returns']>,
   ) as Promise<NonNullable<Functions[Name]['Returns']>>;
 
+/** Calls a function of the server, for what the database alone cannot do. */
+export async function invoke<Result>(name: string, body: object): Promise<Result> {
+  if (isClosed) throw new ServiceError('signed_out');
+  const { data, error } = await supabase().functions.invoke(name, { body });
+  if (!error) return data as Result;
+  const answer = (error as { context?: unknown }).context;
+  if (!(answer instanceof Response)) throw toServiceError({ message: 'network' });
+  const { error: code } = (await answer.json().catch(() => ({}))) as { error?: string };
+  throw toServiceError({ message: code ?? 'unknown' });
+}
+
 /** Runs a reading, and checks that the answer has the shape the screens expect. */
 export async function load<Name extends FunctionName, Schema extends z.ZodType>(
   schema: Schema,

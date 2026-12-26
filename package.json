@@ -87,7 +87,7 @@
     "build:web:prod": "tsx scripts/build-web.ts",
     "photos": "tsx scripts/fetch-photos.ts",
     "shots": "SHOTS=1 npm run e2e:only -- shots",
-    "db:start": "supabase start -x studio,imgproxy,vector,logflare,supavisor",
+    "db:start": "cp scripts/functions.local.env supabase/functions/.env && supabase start -x studio,imgproxy,vector,logflare,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",

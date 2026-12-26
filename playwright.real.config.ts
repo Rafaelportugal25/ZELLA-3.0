@@ -14,9 +14,16 @@ export default defineConfig({
     actionTimeout: 15_000,
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
-  webServer: {
-    command: 'npx serve dist-real -s -l 4174',
-    url: 'http://localhost:4174',
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: 'npx serve dist-real -s -l 4174',
+      url: 'http://localhost:4174',
+      reuseExistingServer: true,
+    },
+    {
+      command: 'node tests/real/fake-stripe.mjs',
+      url: 'http://localhost:12111/test/state',
+      reuseExistingServer: true,
+    },
+  ],
 });
