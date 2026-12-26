@@ -12,6 +12,7 @@ import { ageOn } from '@/lib/dates';
 import type { AuthService, LinkResult, SignInResult } from '@/services/types';
 import { appUrl } from '@/lib/app-url';
 import { forgetPerson } from '@/lib/forget-person';
+import { clearNotices, pushToken } from '@/lib/push';
 import { useLive } from '@/store/live';
 import { useOnboarding } from '@/store/onboarding';
 import { usePlanStore } from '@/store/plan';
@@ -120,7 +121,25 @@ function follow(id: string, end: () => void) {
   }, 100);
 }
 
+/**
+ * This phone stops receiving what belongs to the person who leaves. Without network the service of
+ * notices still has the address, so it is only a try, and a short one.
+ */
+async function forgetPhone(which: 'this' | 'others' | 'all') {
+  const forget = async () => {
+    const phone = await pushToken();
+    if (which === 'this' && !phone) return;
+    await run('forget_push', { token: phone?.token ?? '', which });
+  };
+  await Promise.race([
+    forget().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]);
+  if (which !== 'others') await clearNotices().catch(() => undefined);
+}
+
 async function leave(scope: 'local' | 'global') {
+  await forgetPhone(scope === 'global' ? 'all' : 'this');
   const { error } = await supabase().auth.signOut({ scope });
   // Without a network the phone still forgets the session. "Everywhere" needs an answer.
   if (scope === 'global' && error) check(error);
@@ -215,6 +234,7 @@ export const auth: AuthService = {
     useSession.setState({ isRecovering: false });
     // Whoever had the old password leaves.
     await supabase().auth.signOut({ scope: 'others' });
+    await forgetPhone('others');
   },
   openLink: (url) =>
     change(async (): Promise<LinkResult> => {

@@ -17,6 +17,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { LoadMore } from '@/components/feature/LoadMore';
+import { PushCard } from '@/components/feature/PushCard';
 import { LoadError } from '@/components/feature/LoadError';
 import {
   Avatar,
@@ -102,6 +103,7 @@ export default function NotificationsScreen() {
       }}
       contentStyle={styles.page}
     >
+      <PushCard />
       {all ? (
         all.length === 0 ? (
           <EmptyState

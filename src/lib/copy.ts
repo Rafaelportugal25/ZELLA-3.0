@@ -1556,6 +1556,20 @@ export const copy = {
       note: 'Orientação geral. Não substitui um profissional de saúde.',
     },
   },
+  push: {
+    /** The name of the channel in the settings of Android. */
+    channel: 'Avisos do ZELLA',
+    title: 'Avisos no celular',
+    text: 'Saiba na hora de mensagens, convites e eventos. Entre 22h e 7h nada toca.',
+    turnOn: 'Ligar avisos',
+    on: 'Ligados',
+    off: 'Desligados',
+    isOn: 'Avisos ligados',
+    isOff: 'Avisos desligados. Você pode ligar depois nas Configurações do celular',
+    showText: 'Texto das mensagens na tela bloqueada',
+    onlyPhone:
+      'No navegador, os avisos aparecem no sino do Início. Com o app fechado, só no celular.',
+  },
   coach: {
     title: 'Coach IA',
     subtitle: 'ajusta seu plano em tempo real',

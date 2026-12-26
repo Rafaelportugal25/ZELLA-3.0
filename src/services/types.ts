@@ -239,6 +239,8 @@ export interface Prefs {
   theme: 'dark' | 'light' | 'system';
   units: 'km' | 'mi';
   silenced: Partial<Record<Notification['kind'], boolean>>;
+  /** The words of a message may appear on the locked screen. */
+  showMessageText: boolean;
 }
 export interface UserService {
   /** Choices that follow the account. */
@@ -500,6 +502,8 @@ export interface NotificationService {
   list(cursor?: string): Promise<Page<NotificationView>>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
+  /** Tells the server the address of this phone, when the person allowed notices on it. */
+  register(): Promise<void>;
 }
 export interface SearchService {
   search(query: string): Promise<{

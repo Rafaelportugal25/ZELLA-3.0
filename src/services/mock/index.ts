@@ -971,6 +971,8 @@ export const mockServices: Services = {
           readNotifications: Object.fromEntries(getSeed().notifications.map((n) => [n.id, true])),
         }),
       ),
+    // Nobody sends anything to the demo.
+    register: () => Promise.resolve(),
   },
 
   search: {

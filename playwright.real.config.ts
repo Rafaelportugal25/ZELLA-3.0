@@ -30,5 +30,10 @@ export default defineConfig({
       url: 'http://localhost:12112/test/calls',
       reuseExistingServer: true,
     },
+    {
+      command: 'node tests/real/fake-expo.mjs',
+      url: 'http://localhost:12113/test/sent',
+      reuseExistingServer: true,
+    },
   ],
 });

@@ -2557,6 +2557,7 @@ export type Database = {
         Returns: undefined;
       };
       forget_customer: { Args: { person: string }; Returns: undefined };
+      forget_push: { Args: { token: string; which: string }; Returns: undefined };
       get_activity: { Args: { id: string }; Returns: Json };
       get_challenge: { Args: { id: string }; Returns: Json };
       get_community: { Args: { id: string }; Returns: Json };
@@ -2609,11 +2610,19 @@ export type Database = {
       publish_activity: { Args: { id: string; input: Json }; Returns: Json };
       publish_post: { Args: { id: string; input: Json }; Returns: string };
       pulse: { Args: Record<PropertyKey, never>; Returns: Json };
+      push_claim: { Args: Record<PropertyKey, never>; Returns: Json };
+      push_done: {
+        Args: { dead: string[]; later: Json; sent: Json; tickets: Json };
+        Returns: undefined;
+      };
+      push_receipts_done: { Args: { dead: string[]; seen: string[] }; Returns: undefined };
+      push_receipts_due: { Args: Record<PropertyKey, never>; Returns: Json };
       react_to_message: { Args: { message: string; reaction?: string }; Returns: undefined };
       recommend: { Args: { body: string; person: string }; Returns: undefined };
       refund_before_leaving: { Args: { person: string }; Returns: Json };
       refund_of: { Args: { order_: string }; Returns: Json };
       register_free: { Args: { event: string; lot: string }; Returns: undefined };
+      register_push: { Args: { platform: string; token: string }; Returns: undefined };
       remember_search: { Args: { query: string }; Returns: undefined };
       remove_connection: { Args: { person: string }; Returns: undefined };
       remove_news: { Args: { id: string }; Returns: undefined };

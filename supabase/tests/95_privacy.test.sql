@@ -102,7 +102,7 @@ select is((select coalesce(string_agg(distinct c.relname || '.' || a.attname, ',
     and c.relname || '.' || a.attname <> all (array[
       -- Written another way in the copy.
       'profile_private.id', 'connections.low_id', 'connections.high_id', 'connections.requested_by',
-      'recommendations.author_id', 'push_tokens.user_id', 'reports.reporter_id', 'moderation_actions.subject_id',
+      'recommendations.author_id', 'push_tokens.user_id', 'push_queue.user_id', 'reports.reporter_id', 'moderation_actions.subject_id',
       -- About other people: who blocked, silenced, follows or reported the person.
       'blocks.blocked_id', 'mutes.muted_id', 'follows.followed_id', 'reports.subject_id', 'notifications.actor_id',
       -- Work of the team, and counters that last hours.

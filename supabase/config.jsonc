@@ -472,6 +472,7 @@
     "clean-files": { "verify_jwt": false },
     "health": { "verify_jwt": false },
     "coach": { "verify_jwt": false },
+    "push": { "verify_jwt": false },
     "payments": { "verify_jwt": false },
     "payments-chores": { "verify_jwt": false },
     "stripe-webhook": { "verify_jwt": false },

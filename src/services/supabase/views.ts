@@ -196,6 +196,7 @@ export const Prefs = z.object({
   theme: z.enum(['dark', 'light', 'system']),
   units: z.enum(['km', 'mi']),
   silenced: z.partialRecord(Notification.shape.kind, z.boolean()),
+  showMessageText: z.boolean(),
 });
 
 const Target = z.enum(['profile', 'post', 'comment', 'story', 'message', 'community', 'event']);

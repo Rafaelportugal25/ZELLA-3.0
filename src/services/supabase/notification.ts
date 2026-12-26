@@ -1,6 +1,7 @@
+import { pushToken } from '@/lib/push';
 import type { NotificationService } from '@/services/types';
 
-import { ask, load, myId, supabase } from './client';
+import { ask, load, myId, run, supabase } from './client';
 import { NotificationView, pageOf } from './views';
 
 const markRead = async (id?: string) => {
@@ -17,4 +18,8 @@ export const notification: NotificationService = {
   list: (cursor) => load(pageOf(NotificationView), 'notifications', { before: cursor }),
   markRead,
   markAllRead: () => markRead(),
+  register: async () => {
+    const phone = await pushToken();
+    if (phone) await run('register_push', { ...phone });
+  },
 };
