@@ -79,9 +79,9 @@ FEITO contra o Supabase local. Evidência: `npm run db:test` (910 testes) e `tes
 
 - **Revisão de segurança:** 11 achados, todos corrigidos. Os mais sérios: a foto de um treino denunciado não chegava à equipe, o autor podia apagar a prova, uma suspensão curta encurtava a definitiva e batimentos apareciam para outras pessoas.
 
-PRONTO, AGUARDANDO: publicar no Cloudflare (`BLOQUEIOS.md`).
+No ar desde 26/12/2026: https://zella.usezella.workers.dev (todos os arquivos conferidos byte a byte). A primeira publicação mostrou um defeito que o simulador não mostra: nomes com `@`, `+` ou `[` entravam num redirecionamento sem fim. `scripts/build-web.ts` agora dá nomes simples.
 
-Produção (Supabase em São Paulo): 14 migrações aplicadas a partir do commit da `main`, com conferência do conteúdo, e as funções `health` e `clean-files` publicadas. A página de saúde responde tudo certo. O site ainda não está no ar.
+Produção (Supabase em São Paulo): 18 migrações aplicadas a partir do commit da `main`, com conferência do conteúdo, e as 10 funções publicadas. A página de saúde responde tudo certo. O site ainda não está no ar.
 
 ## Fase 7. Pagamentos
 
@@ -158,7 +158,7 @@ PRONTO, AGUARDANDO as contas e a sua autorização para enviar.
 | 9. Pro, Coach, inscrição e devolução                 | `pay.spec.ts`, `money.spec.ts`, `coach.spec.ts`, com serviços de mentira |
 | 10. Demonstração igual e sem chamar o servidor       | `tests/e2e/`, `proof.spec.ts` (nenhum pedido ao servidor)                |
 
-**Falta repetir no link publicado.** O roteiro está pronto: `npm run e2e:proof` com `PROOF_URL` (explicação no arquivo).
+**Repetido no link publicado em 26/12/2026:** 10 testes passaram com três contas, apagadas no fim. O check-in foi pulado, porque precisa do relógio do banco; ele passa no banco local.
 
 **Velocidade** (`npm run db:perf`: 10 mil pessoas, 100 mil posts, 200 mil conexões, num banco separado que é apagado no fim). Limite: 300 ms em 95% dos pedidos.
 
