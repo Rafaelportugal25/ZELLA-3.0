@@ -81,7 +81,7 @@ FEITO contra o Supabase local. Evidência: `npm run db:test` (910 testes) e `tes
 
 No ar desde 26/12/2026: https://zella.usezella.workers.dev (todos os arquivos conferidos byte a byte). A primeira publicação mostrou um defeito que o simulador não mostra: nomes com `@`, `+` ou `[` entravam num redirecionamento sem fim. `scripts/build-web.ts` agora dá nomes simples.
 
-Produção (Supabase em São Paulo): 18 migrações aplicadas a partir do commit da `main`, com conferência do conteúdo, e as 10 funções publicadas. A página de saúde responde tudo certo. O site ainda não está no ar.
+Produção (Supabase em São Paulo): 18 migrações aplicadas a partir do commit da `main`, com conferência do conteúdo, e as 10 funções publicadas. A página de saúde responde tudo certo.
 
 ## Fase 7. Pagamentos
 
