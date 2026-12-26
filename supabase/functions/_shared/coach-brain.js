@@ -347,12 +347,14 @@ var Activity2 = z.object({
 var NewActivity = Activity2.omit({ id: true, userId: true });
 var HealthDay = z.object({
   date: isoDate,
-  recovery: z.number().int().min(0).max(100),
-  sleepHours: z.number().min(0).max(14),
-  sleepQuality: z.number().int().min(0).max(100),
-  hrv: z.number().int().positive(),
-  restingHr: z.number().int().positive(),
-  strain: z.number().min(0).max(21)
+  recovery: z.number().int().min(0).max(100).optional(),
+  /** The recovery was worked out by ZELLA from the usual of the person, not sent by the watch. */
+  isEstimated: z.boolean().optional(),
+  sleepHours: z.number().min(0).max(24).optional(),
+  sleepQuality: z.number().int().min(0).max(100).optional(),
+  hrv: z.number().int().positive().optional(),
+  restingHr: z.number().int().positive().optional(),
+  strain: z.number().min(0).max(21).optional()
 });
 var WorkoutBlock = z.object({
   phase: z.enum(["warmup", "main", "cooldown"]),
