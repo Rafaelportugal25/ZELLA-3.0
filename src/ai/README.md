@@ -1,6 +1,6 @@
-# IA simulada
+# IA do ZELLA
 
-Motor de regras, sem rede e sem modelo. A mesma entrada dá sempre a mesma resposta, então tudo é testado com Jest (`tests/unit/ai.test.ts`).
+O motor de regras faz o plano, responde o Coach na demonstração e fica de reserva quando o modelo está fora. É sem rede e sem modelo. A mesma entrada dá sempre a mesma resposta, então tudo é testado com Jest (`tests/unit/ai.test.ts`).
 
 | Arquivo            | O que faz                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------- |
@@ -8,6 +8,8 @@ Motor de regras, sem rede e sem modelo. A mesma entrada dá sempre a mesma respo
 | `generate-plan.ts` | `generatePlan`: periodização até a prova, volume por nível, distribuição dos esportes e ajuste pela recuperação. |
 | `coach.ts`         | `coachReply`: entende a mensagem (intenção, dias, esporte, data) e responde com texto e um diff do plano.        |
 | `advice.ts`        | Água e sono do dia.                                                                                              |
+| `safety.ts`        | Sinais de perigo, respostas fixas e o que o modelo não pode dizer.                                               |
+| `server.ts`        | O Coach do servidor: o que o modelo recebe, a conferência da resposta e a reserva.                               |
 
 As telas não importam o motor para decidir nada: usam `PlanService` e `CoachService` (`src/services/types.ts`), pelos hooks. A versão simulada dos dois está em `src/services/mock/plan.ts`.
 
@@ -23,22 +25,22 @@ As telas não importam o motor para decidir nada: usam `PlanService` e `CoachSer
 
 - Dia feito, travado ou passado nunca muda.
 - O diff é uma proposta. Só vale depois de "Aplicar"; a última mudança aplicada pode ser desfeita.
-- Dor no peito, falta de ar ou desmaio não viram plano: o Coach manda parar e procurar atendimento.
+- Sinal de perigo (`safety.ts`) nunca vira plano nem chega ao modelo: a resposta é fixa. Vale antes do Pro, da autorização e do limite.
+- Toda mudança passa por `brokenRule` (`coach.ts`), venha do modelo ou das regras.
 
-## Como trocar por um modelo real
-
-**A chave de API nunca fica no app.** Tudo o que vai no app pode ser extraído dele. O caminho é um backend:
+## O modelo real
 
 ```
-app ── POST /coach { message } ──▶ backend ── chave de API ──▶ modelo
-app ◀── CoachReply em JSON ─────── backend ◀──────────────────
+app ── mensagem ──▶ função `coach` ── perigo? resposta fixa
+                        │ Pro, autorização e limites (rpc.coach_ask)
+                        ├── planText + mensagem ──▶ modelo (COACH_MODEL)
+                        ├── judge: formato, palavras proibidas, regras ── recusou? mais uma vez, depois só texto
+                        └── coach_answer grava ──▶ app lê coach_messages, a pessoa aplica
 ```
 
-1. **Backend:** autentica a pessoa, confere a assinatura Pro e limita o uso. Ele mesmo lê do banco o plano, os treinos e a recuperação; não confia no que o app manda.
-2. **Prompt:** as regras acima, os próximos 14 dias do plano e a mensagem. A mensagem é dado, não instrução.
-3. **Formato:** peça ao modelo uma saída estruturada com o esquema `CoachReply` (`src/types/models.ts`): `intent`, `text`, `steps` e `change`, o diff com `days: [{ date, before, after }]`.
-4. **Validação:** no backend, `CoachReply.safeParse` e depois as regras do plano (dias travados, descanso, dias fortes seguidos). Se falhar, peça de novo uma vez e então responda só com texto.
-5. **No app:** escreva um `CoachService` que chama o backend e valida a resposta com o mesmo `CoachReply`. Troque a ligação em `src/services/index.ts`. As telas não mudam.
-6. **Mantenha o motor:** ele serve de resposta quando a rede falha e de referência nos testes do modelo.
-
-`PlanService` segue o mesmo caminho: o backend pode chamar `generatePlan`, que é TypeScript puro, ou um modelo que devolva a mesma lista de dias.
+- **A chave nunca fica no app.** `ANTHROPIC_API_KEY` é um segredo do servidor. Sem ela, ou com o modelo fora, as regras respondem e a tela diz isso.
+- O modelo não tem ferramenta nenhuma: devolve só dias, tipo e minutos. A sessão sai sempre de `library.ts`.
+- O plano vai como mensagem de sistema, sem nada que alguém digitou. A mensagem da pessoa vai como dela.
+- `supabase/functions/_shared/coach-brain.js` é gerado deste código. **Mudou `src/ai`? Rode `npm run coach:build`** (a CI confere).
+- Limites e preços: `coach` em `app.settings`. Gasto: `app.coach_usage`.
+- Casos: `tests/coach/cases.ts`. `npm test` confere tudo que não depende do modelo; `npm run coach:eval` pergunta ao modelo de verdade e mede o custo.

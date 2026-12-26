@@ -28,6 +28,8 @@ export interface PlanSource {
   /** Days before it were never planned, so they are not missed. */
   since: string | null;
   isPro: boolean;
+  /** The moment to plan from. Now, when it is not given: the server gives the time in Brazil. */
+  now?: Date;
   /** Fixes the weekday the plan starts on. */
   anchor?: Date;
 }
@@ -36,8 +38,16 @@ export const dayKey = (date: Date | string) => format(new Date(date), 'yyyy-MM-d
 export const startOfToday = () => at(new Date(), 0);
 export const startOfThisWeek = () => startOfWeek(new Date(), { weekStartsOn: 1 });
 
-export function planInput({ me, activities, race, health, isPro, anchor }: PlanSource): PlanInput {
-  const now = new Date();
+export function planInput({
+  me,
+  activities,
+  race,
+  health,
+  isPro,
+  anchor,
+  ...source
+}: PlanSource): PlanInput {
+  const now = source.now ?? new Date();
   const minutes = activities
     .filter((a) => {
       const ago = differenceInCalendarDays(now, new Date(a.startedAt));
@@ -59,8 +69,7 @@ export function planInput({ me, activities, race, health, isPro, anchor }: PlanS
 
 /** The generated plan with what was done, fixed or changed on top. */
 export function planDays(source: PlanSource, from: Date, count: number): PlanDay[] {
-  const { activities, days, since, isPro } = source;
-  const now = new Date();
+  const { activities, days, since, isPro, now = new Date() } = source;
   const trained = new Map<string, Activity>();
   activities.forEach((a) => {
     const key = dayKey(a.startedAt);

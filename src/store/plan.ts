@@ -22,6 +22,8 @@ export interface CoachMessage {
   createdAt: string;
   change?: PlanChange;
   state?: 'pending' | 'applied' | 'undone';
+  /** Who answered: the model, the rules of the plan when it is out, or the fixed words of safety. */
+  source?: 'model' | 'rules' | 'fixed';
 }
 
 /** Enough to undo one change of the coach. */

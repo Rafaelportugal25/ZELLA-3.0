@@ -25,5 +25,10 @@ export default defineConfig({
       url: 'http://localhost:12111/test/state',
       reuseExistingServer: true,
     },
+    {
+      command: 'node tests/real/fake-claude.mjs',
+      url: 'http://localhost:12112/test/calls',
+      reuseExistingServer: true,
+    },
   ],
 });

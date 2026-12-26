@@ -17,7 +17,9 @@ const TIMEOUT_MS = 20_000;
 /** A request with no answer must not hold the screen forever. */
 const fetchWithLimit: typeof fetch = (input, init) => {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  // The coach thinks, and may think twice.
+  const isCoach = String(input).endsWith('/functions/v1/coach');
+  const timer = setTimeout(() => stop.abort(), isCoach ? TIMEOUT_MS * 2 : TIMEOUT_MS);
   init?.signal?.addEventListener('abort', () => stop.abort());
   return fetch(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer));
 };

@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run coach:check
       - run: npm test
   e2e:
     runs-on: ubuntu-latest

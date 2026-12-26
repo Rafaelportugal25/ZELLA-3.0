@@ -53,11 +53,13 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@playwright/test": "1.63.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
     "blurhash": "^2.0.5",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
@@ -91,7 +93,10 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local --schema public > src/services/supabase/database.ts && prettier --write src/services/supabase/database.ts"
+    "db:types": "supabase gen types typescript --local --schema public > src/services/supabase/database.ts && prettier --write src/services/supabase/database.ts",
+    "coach:build": "tsx scripts/build-coach.ts",
+    "coach:eval": "tsx scripts/coach-eval.ts",
+    "coach:check": "tsx scripts/build-coach.ts --check"
   },
   "private": true,
   "jest": {

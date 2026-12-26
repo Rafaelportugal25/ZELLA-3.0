@@ -13,7 +13,8 @@ import {
 } from '@/types/models';
 
 import { generatePlan, type PlanInput } from './generate-plan';
-import { HARD_ZONE, isHard, kindOf, minutesOf, session } from './library';
+import { HARD_ZONE, isHard, kindOf, minutesOf, session, type SessionKind } from './library';
+import { DANGER_TEXT, dangerIn } from './safety';
 
 export interface CoachContext {
   now: Date;
@@ -103,7 +104,6 @@ export function raceDateIn(text: string, now: Date): Date | null {
 const RACE = /\b(prova|competic\w*|competir|campeonato|maratona|meia maratona)\b/;
 
 const INTENTS: [CoachIntent, RegExp][] = [
-  ['emergency', /dor no peito|falta de ar|desmai|tontura/],
   ['pain', /\b(dor|dores|doendo|doi|lesao|lesion\w*|machuc\w*|doente|febre|gripe|gripad\w*)\b/],
   [
     'tired',
@@ -121,16 +121,17 @@ const INTENTS: [CoachIntent, RegExp][] = [
 
 /** Finds what the person wants. "Não estou cansado" and "sem dor" do not count. */
 export function intentOf(message: string, now = new Date()): CoachIntent {
+  if (dangerIn(message)) return 'emergency';
   const text = plain(message)
     .replace(
       /\bnao (estou|to|tenho|sinto) (mais |tao |muito |nenhuma )?(cansad\w*|dor(es)?)\b/g,
       '',
     )
     .replace(/\bsem dor(es)?\b/g, '');
-  const urgent = INTENTS.slice(0, 3).find(([, pattern]) => pattern.test(text));
+  const urgent = INTENTS.slice(0, 2).find(([, pattern]) => pattern.test(text));
   if (urgent) return urgent[0];
   if (RACE.test(text) && raceDateIn(text, now)) return 'race';
-  const intent = INTENTS.slice(3).find(([, pattern]) => pattern.test(text));
+  const intent = INTENTS.slice(2).find(([, pattern]) => pattern.test(text));
   if (intent) return intent[0];
   if (RACE.test(text)) return 'race';
   return /\b(agua|hidrat\w*|sono|dormir|beber)\b/.test(text) ? 'advice' : 'unknown';
@@ -205,6 +206,81 @@ class Draft {
       minutes: { before: week(days.map((d) => d.workout)), after: week(this.workouts) },
     };
   }
+}
+
+/* ---------- The rules every change must keep, whoever proposed it ---------- */
+
+/** What somebody wants a day to be. The session itself always comes from the library. */
+export interface DayEdit {
+  day: Date;
+  /** Null for a day of rest. */
+  session: { sport: SportId; kind: SessionKind; minutes: number } | null;
+  why: string;
+}
+const WEEK = 7;
+const MAX_MINUTES = 150;
+const LOAD_LIMIT = 1.1;
+const isRest = (workout: PlannedWorkout | null) => workout === null;
+
+/** The first rule that `after` breaks and `before` did not, or null. */
+export function brokenRule(ctx: CoachContext, change: PlanChange): string | null {
+  const draft = new Draft(ctx);
+  const before = [...draft.workouts];
+  const after = [...before];
+  const touched: number[] = [];
+  for (const { date, after: workout } of change.days) {
+    const i = draft.indexOf(new Date(date));
+    if (!draft.canChange(i)) return 'Só mudam dias de hoje em diante, não feitos e não travados.';
+    after[i] = workout;
+    touched.push(i);
+  }
+  for (const i of touched) {
+    const clash = [i - 1, i + 1].some((n) => isHard(after[i]) && isHard(after[n] ?? null));
+    if (clash) return 'Dois dias fortes (zona 4 ou mais) não podem ser seguidos.';
+    if (isHard(after[i]) && minutesOf(after[i]) > 95) return 'Treino forte longo demais.';
+  }
+  const { recovery } = ctx.input;
+  if (recovery !== undefined && recovery <= 33 && isHard(after[draft.today] ?? null)) {
+    if (!isHard(before[draft.today])) return 'Hoje a recuperação está baixa: nada forte.';
+  }
+  for (let start = 0; start + WEEK <= after.length; start++) {
+    const week = [start, start + WEEK] as const;
+    if (before.slice(...week).some(isRest) && !after.slice(...week).some(isRest)) {
+      return 'Cada 7 dias seguidos precisam de ao menos 1 dia de descanso.';
+    }
+    // A race makes the whole plan again, with its own limit over the last four weeks.
+    if (change.goal || start < draft.today) continue;
+    const total = (list: typeof after) =>
+      list.slice(...week).reduce((sum, workout) => sum + minutesOf(workout), 0);
+    if (total(after) > total(before) && total(after) > total(before) * LOAD_LIMIT) {
+      return 'A carga de 7 dias não pode subir mais de 10%.';
+    }
+  }
+  return null;
+}
+
+/** Turns wishes into a change of the plan, or says which rule they break. */
+export function propose(
+  ctx: CoachContext,
+  edits: DayEdit[],
+): { change: PlanChange | null } | { broken: string } {
+  const draft = new Draft(ctx);
+  for (const { day, session: wanted, why } of edits) {
+    const i = draft.indexOf(day);
+    if (!draft.canChange(i)) {
+      return { broken: 'Só mudam dias de hoje em diante, não feitos e não travados.' };
+    }
+    if (!wanted) {
+      draft.workouts[i] = null;
+      continue;
+    }
+    const { sport, kind, minutes } = wanted;
+    const limit = kind === 'hard' || kind === 'fast' ? MAX_HARD_MINUTES : MAX_MINUTES;
+    draft.workouts[i] = session(sport, kind, { why, minutes: Math.min(limit, minutes) });
+  }
+  const change = draft.change();
+  const broken = change && brokenRule(ctx, change);
+  return broken ? { broken } : { change };
 }
 
 type Answer = Pick<CoachReply, 'text' | 'change'>;
@@ -495,6 +571,24 @@ function swap(ctx: CoachContext, text: string): Answer {
   };
 }
 
+/** The whole plan again, now towards a race. */
+export function raceChange(ctx: CoachContext, date: Date): PlanChange | null {
+  const { now, input } = ctx;
+  const draft = new Draft(ctx);
+  const from = draft.today;
+  const next = generatePlan(
+    { ...input, goal: 'race', race: { date, sport: input.sports[0] } },
+    now,
+    now,
+    ctx.days.length - from,
+  );
+  next.forEach((day, n) => {
+    if (draft.canChange(from + n)) draft.workouts[from + n] = day.workout;
+  });
+  const change = draft.change();
+  return change && { ...change, goal: { kind: 'race', date: date.toISOString() } };
+}
+
 function race(ctx: CoachContext, text: string): Answer {
   const { now, input, raceName } = ctx;
   const date = raceDateIn(text, now);
@@ -510,24 +604,13 @@ function race(ctx: CoachContext, text: string): Answer {
   if (ahead < 3 || ahead > 365) {
     return say('Consigo planejar provas entre 3 dias e 1 ano a partir de hoje.');
   }
-  const draft = new Draft(ctx);
-  const from = draft.today;
-  const next = generatePlan(
-    { ...input, goal: 'race', race: { date, sport: input.sports[0] } },
-    now,
-    now,
-    ctx.days.length - from,
-  );
-  next.forEach((day, n) => {
-    if (draft.canChange(from + n)) draft.workouts[from + n] = day.workout;
-  });
-  const change = draft.change();
+  const change = raceChange(ctx, date);
   const old = input.race
     ? ` Ao aplicar, ela substitui ${raceName ?? 'sua prova atual'} como objetivo.`
     : '';
   return {
     text: `Prova em ${formatDay(date)}.${old} O novo plano: o volume sobe aos poucos e cai nas duas últimas semanas.`,
-    change: change && { ...change, goal: { kind: 'race', date: date.toISOString() } },
+    change,
   };
 }
 
@@ -540,8 +623,7 @@ const ANSWERS: Record<CoachIntent, (ctx: CoachContext, text: string) => Answer> 
   short,
   swap,
   race,
-  emergency: () =>
-    say('Pare de treinar agora. Ligue 192 (SAMU) ou vá a um pronto-socorro. O plano espera.'),
+  emergency: (_, text) => say(DANGER_TEXT[dangerIn(text) ?? 'emergency']),
   advice: () =>
     say(
       'Beba cerca de 35 ml por kg de peso por dia, mais 500 a 750 ml por hora de treino. E tente dormir 8 horas: é quando o treino vira resultado.',
@@ -553,7 +635,6 @@ const ANSWERS: Record<CoachIntent, (ctx: CoachContext, text: string) => Answer> 
 };
 
 /** Answers one message. Same message and same plan, same answer. */
-// PENDENTE(backend): IA: mover o Coach para o servidor, com um modelo de linguagem e as mesmas travas de segurança.
 export function coachReply(message: string, ctx: CoachContext): CoachReply {
   const intent = intentOf(message, ctx.now);
   const { text, change } = ANSWERS[intent](ctx, plain(message));

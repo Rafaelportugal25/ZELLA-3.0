@@ -95,3 +95,17 @@ FEITO em teste local, com as funções de verdade e um Stripe de mentira que ass
 PRONTO, AGUARDANDO (`BLOQUEIOS.md`): as chaves de teste, para pagar com o cartão de teste na página do próprio Stripe; e as lojas, para o Pro no celular.
 
 No Stripe de teste foram criados o produto "ZELLA Pro" e os preços de R$ 29,90 e R$ 299, e conferidas as duas páginas de pagamento.
+
+**Revisão de pagamentos:** 19 achados. Corrigidos 18, com 7 testes novos. Os três mais sérios: o repasse não voltava se o Stripe recusasse na primeira vez, evento removido pela moderação pagava quem organizou, e uma falha na devolução travava a exclusão da conta. Fica aberto um caso raro: tentar pagar por dois endereços do site ao mesmo tempo depois de um erro (a pessoa vê "tente de novo" até a reserva acabar).
+
+## Fase 8. Coach com IA
+
+FEITO em teste local, com a função de verdade e uma IA de mentira. Evidência: `tests/unit/coach-server.test.ts` (96 testes, 63 frases de avaliação), `supabase/tests/85_coach.test.sql` e `tests/real/coach.spec.ts`.
+
+- **Emergência:** 100% das frases de perigo recebem a resposta fixa, sem chamar o modelo, para qualquer pessoa e até sem internet.
+- **Regras do plano:** 500 pedidos sorteados, nenhum que passou quebrou dia feito ou travado, descanso, dias fortes seguidos ou carga.
+- **Privacidade:** só com autorização, que se desliga em Privacidade e apaga a conversa. O teste lê o que saiu do servidor e confirma que não há nome, e-mail, bairro nem número da conta.
+- **Limites:** 6 por minuto, 60 por dia, US$ 0,50 por pessoa e US$ 20 no total por mês. Passou disso, as regras respondem.
+- **Comparar atletas** agora usa médias do servidor, só para Pro e só com 10 pessoas ou mais no grupo.
+
+PRONTO, AGUARDANDO (`BLOQUEIOS.md`): a chave da Anthropic, para avaliar o modelo de verdade e **medir** o custo por conversa; e a revisão do educador físico e do médico.

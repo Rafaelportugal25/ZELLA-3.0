@@ -39,14 +39,14 @@ No aparelho: a sessão (no celular, cofre criptografado do sistema), preferênci
 
 ## Quem trata os dados pelo ZELLA
 
-| Empresa            | O que faz                                   | Onde                                                                        | Situação                            |
-| ------------------ | ------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
-| Supabase           | Banco, contas, fotos, funções               | Dados em São Paulo (AWS `sa-east-1`). A empresa é dos EUA: ⚖️ transferência | Em uso                              |
-| Cloudflare         | Entrega o site                              | Rede mundial. Recebe o endereço IP de quem abre o site                      | Quando o site for publicado         |
-| Provedor de e-mail | Confirmação e senha                         | A definir                                                                   | Falta escolher (`BLOQUEIOS.md`)     |
-| Stripe             | Pagamento                                   | EUA e outros                                                                | Só modo de teste                    |
-| Anthropic          | Resposta do Coach                           | EUA                                                                         | Desligado até existir a chave       |
-| Google, Apple      | Entrar com a conta deles, avisos no celular | EUA                                                                         | Desligados até existir a credencial |
+| Empresa            | O que faz                                   | Onde                                                                        | Situação                                                                              |
+| ------------------ | ------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Supabase           | Banco, contas, fotos, funções               | Dados em São Paulo (AWS `sa-east-1`). A empresa é dos EUA: ⚖️ transferência | Em uso                                                                                |
+| Cloudflare         | Entrega o site                              | Rede mundial. Recebe o endereço IP de quem abre o site                      | Quando o site for publicado                                                           |
+| Provedor de e-mail | Confirmação e senha                         | A definir                                                                   | Falta escolher (`BLOQUEIOS.md`)                                                       |
+| Stripe             | Pagamento                                   | EUA e outros                                                                | Só modo de teste                                                                      |
+| Anthropic          | Resposta do Coach                           | EUA                                                                         | Só com autorização da pessoa. Sem nome, e-mail ou rota. Desligado até existir a chave |
+| Google, Apple      | Entrar com a conta deles, avisos no celular | EUA                                                                         | Desligados até existir a credencial                                                   |
 
 ## Direitos da pessoa (LGPD, art. 18)
 
