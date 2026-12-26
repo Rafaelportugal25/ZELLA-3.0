@@ -99,12 +99,17 @@ it('validates the login and signup forms', () => {
   ).toEqual({
     repeat: copy.auth.errors.repeat,
   });
-  expect(formErrors(SignupForm, { ...filled, password: '12345678', name: 'Equipe ZELLA' })).toEqual(
+  expect(formErrors(SignupForm, { ...filled, password: 'senha123', name: 'Equipe ZELLA' })).toEqual(
     {
       password: copy.errors.weak_password,
       name: copy.errors.name_reserved,
     },
   );
+  // The server refuses both, so the form says why first.
+  for (const password of ['maré-alta-nove', '73915-2846', 'éãõç-7391'])
+    expect(formErrors(SignupForm, { ...filled, password })).toEqual({
+      password: copy.auth.errors.passwordMix,
+    });
 });
 
 it('mixes colors', () => {

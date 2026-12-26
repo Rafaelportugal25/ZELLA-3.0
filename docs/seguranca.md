@@ -17,7 +17,7 @@ Ler, sem conta e com conta, dados pessoais, treinos e fotos privadas, mensagens,
 
 ## O que depende do painel do Supabase
 
-Está em `BLOQUEIOS.md`: senha mínima no servidor, senha atual para trocar a senha, gancho de idade e Turnstile, que barra quem testa senhas em sequência. O widget já existe no Cloudflare. A chave do site vai na montagem (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`). **Primeiro publique o site com ela, depois ligue no Supabase:** ao contrário, ninguém entra. O site no ar já tem a chave.
+Ligado no painel do Supabase em 26/12/2026 e testado no servidor: senha de 8 ou mais com letra e número, senha atual para trocar a senha, gancho de idade (`app.before_user_created`) e Turnstile, que barra quem testa senhas em sequência. A regra da senha é a mesma no site (`src/lib/auth-forms.ts`): mude as duas juntas. A chave do site do Turnstile vai na montagem (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`). **Nunca publique o site sem ela:** ninguém entraria.
 
 O app de celular ainda não mostra essa verificação (`src/components/feature/Captcha.tsx`). Antes de publicá-lo nas lojas, é preciso incluir, ou ele não consegue entrar com o Turnstile ligado.
 
