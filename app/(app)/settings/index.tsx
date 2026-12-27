@@ -9,6 +9,7 @@ import {
   Images,
   KeyRound,
   Lock,
+  Mail,
   LogOut,
   MonitorSmartphone,
   RotateCcw,
@@ -292,6 +293,12 @@ function Security() {
   const failed = (error: Error) => showToast(errorText(error), 'error');
   return (
     <Group title={t.security}>
+      <SettingRow
+        icon={Mail}
+        label={t.changeEmail}
+        testID="settings-email"
+        onPress={() => router.push('/settings/email')}
+      />
       <SettingRow
         icon={KeyRound}
         label={t.changePassword}

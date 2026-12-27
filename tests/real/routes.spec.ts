@@ -36,6 +36,7 @@ const SCREENS = [
   '/saved',
   '/decisions',
   '/admin',
+  '/settings/email',
   '/settings/password',
   '/settings/delete',
   '/settings/credits',

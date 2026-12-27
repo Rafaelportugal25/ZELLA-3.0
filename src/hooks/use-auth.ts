@@ -60,6 +60,11 @@ export const useChangePassword = () =>
     mutationFn: (input: { next: string; current?: string; captcha?: string }) =>
       services.auth.changePassword(input.next, input.current, input.captcha),
   });
+export const useChangeEmail = () =>
+  useMutation({
+    mutationFn: (input: { email: string; current: string; captcha?: string }) =>
+      services.auth.changeEmail(input.email, input.current, input.captcha),
+  });
 export const useExportData = () => useMutation({ mutationFn: () => services.auth.exportData() });
 
 /** A session that ended elsewhere (another device, an account that was erased) closes here too. */

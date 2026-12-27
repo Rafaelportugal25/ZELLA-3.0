@@ -35,6 +35,28 @@ export async function linkFor(request: APIRequestContext, email: string, type: s
   return link;
 }
 
+/** The link of a new address goes through the server, which sends the person back to the site. */
+export async function emailChangeLink(request: APIRequestContext, email: string) {
+  let link = '';
+  await expect
+    .poll(
+      async () => {
+        const found = await (
+          await request.get(`${MAIL}/search?query=${encodeURIComponent(`to:${email}`)}`)
+        ).json();
+        for (const { ID } of found.messages as { ID: string }[]) {
+          const { HTML } = await (await request.get(`${MAIL}/message/${ID}`)).json();
+          const [, url] = /href="([^"]*type=email_change[^"]*)"/.exec(HTML as string) ?? [];
+          if (url) link = url.replaceAll('&amp;', '&');
+        }
+        return link !== '';
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  return link;
+}
+
 export async function fillSignUp(page: Page, name: string, email: string, birth = '10041996') {
   await page.goto('/signup');
   await page.getByTestId('signup-name').fill(name);

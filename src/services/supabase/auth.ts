@@ -31,6 +31,7 @@ const CODES: Record<string, ServiceErrorCode> = {
   over_request_rate_limit: 'rate_limited',
   weak_password: 'weak_password',
   same_password: 'same_password',
+  email_exists: 'email_taken',
   otp_expired: 'link_expired',
   flow_state_expired: 'link_expired',
   flow_state_not_found: 'link_expired',
@@ -68,7 +69,7 @@ async function wait<T extends { error: Parameters<typeof check>[0] }>(answer: Pr
  */
 const SITE = process.env.EXPO_PUBLIC_APP_URL;
 /** The only addresses an e-mail or a provider may come back to. Also listed on the server. */
-const callback = (what: 'signup' | 'recovery' | 'provider') =>
+const callback = (what: 'signup' | 'recovery' | 'email' | 'provider') =>
   Platform.OS === 'web'
     ? `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/auth/callback?flow=${what}`
     : SITE && what !== 'provider'
@@ -239,6 +240,18 @@ export const auth: AuthService = {
     await supabase().auth.signOut({ scope: 'others' });
     await forgetPhone('others');
   },
+  changeEmail: async (email, current, captchaToken) => {
+    // An open phone is not enough to take the account away.
+    const { data } = await wait(supabase().auth.getUser());
+    await wait(
+      supabase().auth.signInWithPassword({
+        email: data.user!.email!,
+        password: current,
+        options: { captchaToken },
+      }),
+    );
+    await wait(supabase().auth.updateUser({ email }, { emailRedirectTo: callback('email') }));
+  },
   openLink: (url) =>
     change(async (): Promise<LinkResult> => {
       const params = paramsOf(url);
@@ -249,6 +262,18 @@ export const auth: AuthService = {
           throw new ServiceError('underage');
         }
         throw new ServiceError(CODES[code] ?? 'link_expired');
+      }
+      if (flow === 'email') {
+        // The server has already done it. This link never opens an account here.
+        if (params.get('message')) return 'email_half';
+        if (!params.get('code') && !params.get('access_token')) {
+          throw new ServiceError('link_expired');
+        }
+        if (useSession.getState().isReal) {
+          const { data } = await supabase().auth.refreshSession();
+          if (data.user?.email) useSession.setState({ accountEmail: data.user.email });
+        }
+        return 'email_changed';
       }
       const token_hash = params.get('token_hash');
       const code = params.get('code');
@@ -306,8 +331,12 @@ export const auth: AuthService = {
       if (!isReal) return;
       // Outside the callback: the client is still busy inside it.
       if (event === 'SIGNED_OUT') setTimeout(end, 0);
-      else if (session && session.user.id !== userId && changing === 0)
-        follow(session.user.id, end);
+      else if (session && session.user.id !== userId) {
+        if (changing === 0) follow(session.user.id, end);
+      } else if (session?.user.email && session.user.email !== useSession.getState().accountEmail) {
+        // It was changed by the link of an e-mail, maybe on another device.
+        useSession.setState({ accountEmail: session.user.email });
+      }
     });
     // A session that ended, or that another tab changed, while the app was closed.
     void supabase()

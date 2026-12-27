@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  emailChangeLink,
   fillSignUp,
   finishOnboarding,
   linkFor,
@@ -103,6 +104,56 @@ test('an open phone is not enough to change the password', async ({ page }) => {
   await page.getByTestId('password-current').fill(PASSWORD);
   await page.getByTestId('password-submit').click();
   await expect(page.getByText('Senha trocada')).toBeVisible();
+});
+
+test('the address changes after the two links, wherever they open', async ({ page, browser }) => {
+  const old = await newPerson(page, 'Nina Prado');
+  const taken = await newPerson(await browser.newPage(), 'Ivo Prado');
+  const next = newEmail('nova');
+  await page.goto('/settings');
+  await page.getByTestId('settings-email').click();
+  const send = async (email: string, password: string) => {
+    await page.getByTestId('email-next').fill(email);
+    await page.getByTestId('email-password').fill(password);
+    await page.getByTestId('email-submit').click();
+  };
+  await send(old, PASSWORD);
+  await expect(page.getByText('Esse já é o e-mail da sua conta')).toBeVisible();
+  await send(next, 'senha-errada-1');
+  await expect(page.getByText('A senha não é essa')).toBeVisible();
+  await send(taken, PASSWORD);
+  await expect(page.getByText('Esse e-mail não pode ser usado')).toBeVisible();
+  await send(next, PASSWORD);
+  await expect(page.getByTestId('email-sent')).toBeVisible();
+
+  // The first one in a device where nobody entered.
+  const other = await browser.newPage();
+  const first = await emailChangeLink(page.request, old);
+  await other.goto(first);
+  await expect(other.getByText('Falta um passo')).toBeVisible();
+  await other.goto(first);
+  await expect(other.getByText('Este link não vale mais')).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByText(old)).toBeVisible();
+  // The second one where the person is.
+  await page.goto(await emailChangeLink(page.request, next));
+  await expect(page.getByText('E-mail trocado')).toBeVisible();
+  await page.getByTestId('link-home').click();
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByText(next)).toBeVisible();
+
+  await signIn(other, old);
+  await expect(other.getByText('E-mail ou senha incorretos')).toBeVisible();
+  await signIn(other, next);
+  await expect(other.getByTestId('screen-home')).toBeVisible();
+  await other.close();
+});
+
+test('an old link of the password leads to another one', async ({ page }) => {
+  await page.goto('/auth/callback?flow=recovery&token_hash=invalid&type=recovery');
+  await page.getByTestId('link-ask').click();
+  await expect(page.getByTestId('screen-forgot')).toBeVisible();
 });
 
 test('a link of another account asks first, and the other tabs follow', async ({

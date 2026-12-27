@@ -70,6 +70,7 @@ export const routes: { path: string; screen: string }[] = [
   { path: '/settings/blocked', screen: 'blocked' },
   { path: '/settings/delete', screen: 'delete-account' },
   // Only in a real account; the demo goes back to the settings.
+  { path: '/settings/email', screen: 'settings' },
   { path: '/settings/password', screen: 'settings' },
   { path: '/dev/ui', screen: 'dev-ui' },
   { path: '/dev/data', screen: 'dev-data' },
