@@ -216,3 +216,35 @@ test('erase the account: nothing of it stays', async ({ page }) => {
   await signIn(page, email);
   await expect(page.getByText('E-mail ou senha incorretos')).toBeVisible();
 });
+
+test('one account does not spend the e-mails of everybody, nor guesses a password', async ({
+  page,
+}) => {
+  const email = await newPerson(page, 'Rui Sá');
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith('-auth-token'))!;
+    return (JSON.parse(localStorage.getItem(key)!) as { access_token: string }).access_token;
+  });
+  const headers = { authorization: `Bearer ${token}` };
+  const api = 'http://127.0.0.1:54321';
+
+  const guesses: number[] = [];
+  for (let n = 0; n < 7; n++) {
+    const data = { password: `errada-${n}` };
+    guesses.push(
+      (await page.request.post(`${api}/functions/v1/delete-account`, { headers, data })).status(),
+    );
+  }
+  expect(guesses).toEqual([403, 403, 403, 403, 403, 429, 429]);
+
+  // The server here waits one second between two e-mails.
+  const changes: number[] = [];
+  for (let n = 0; n < 5; n++) {
+    const data = { email: newEmail('rui') };
+    changes.push((await page.request.put(`${api}/auth/v1/user`, { headers, data })).status());
+    await page.waitForTimeout(1100);
+  }
+  expect(changes).toEqual([200, 200, 200, 429, 429]);
+  await signIn(page, email);
+  await expect(page.getByTestId('screen-home')).toBeVisible();
+});

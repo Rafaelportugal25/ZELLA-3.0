@@ -5,8 +5,8 @@ select plan(5);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
-  'every public table has row level security'
+     where n.nspname in ('public', 'app', 'health') and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
+  'every table has row level security'
 );
 select is_empty(
   $$ select table_name, privilege_type from information_schema.role_table_grants
