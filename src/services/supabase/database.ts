@@ -2582,6 +2582,7 @@ export type Database = {
       get_post: { Args: { id: string }; Returns: Json };
       get_thread: { Args: { id: string }; Returns: Json };
       get_user: { Args: { person?: string }; Returns: Json };
+      guess_password: { Args: { person: string }; Returns: undefined };
       has_consent: { Args: { kind: string }; Returns: boolean };
       health: { Args: Record<PropertyKey, never>; Returns: Json };
       health_arrived: {

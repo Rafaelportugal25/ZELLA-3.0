@@ -65,8 +65,13 @@ Deno.serve(async (request) => {
     if (typeof password !== 'string' || password === '') {
       return answer(request, 400, { error: 'invalid_credentials' });
     }
-    // The limit of tries of the sign-in server counts here too.
     // With the key of the server, it does not ask for the captcha that the app has nowhere to show.
+    // So the tries are counted, or a program could guess it here.
+    const { error: tooMany } = await admin.rpc('guess_password', { person: user.id });
+    if (tooMany) {
+      const limited = tooMany.message === 'rate_limited';
+      return answer(request, limited ? 429 : 500, { error: limited ? 'rate_limited' : 'unknown' });
+    }
     const visitor = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
