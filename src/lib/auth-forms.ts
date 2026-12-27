@@ -41,6 +41,7 @@ export const SignupForm = z.object({
   terms: z.boolean().refine((accepted) => accepted, errors.terms),
 });
 export const EmailForm = z.object({ email });
+export const NewEmailForm = LoginForm;
 export const BirthForm = z.object({ birthDate });
 export const NewPasswordForm = z
   .object({ current: z.string(), next: password, repeat: z.string() })

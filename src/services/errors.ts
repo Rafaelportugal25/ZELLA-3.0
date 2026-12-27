@@ -10,6 +10,7 @@ export const ERROR_CODES = [
   'weak_password',
   'name_reserved',
   'same_password',
+  'email_taken',
   'underage',
   'link_expired',
   'invalid',

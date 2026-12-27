@@ -200,7 +200,13 @@ export interface SignInResult {
 }
 export type AuthProvider = 'apple' | 'google';
 /** What a link of an e-mail did. `recovery`: the person can now choose another password. */
-export type LinkResult = 'signed_in' | 'recovery' | 'confirmed';
+export type LinkResult =
+  | 'signed_in'
+  | 'recovery'
+  | 'confirmed'
+  /** One of the two addresses confirmed the change: the link of the other one is missing. */
+  | 'email_half'
+  | 'email_changed';
 export interface SignUpInput {
   name: string;
   email: string;
@@ -222,6 +228,8 @@ export interface AuthService {
   requestPasswordReset(email: string, captcha?: string): Promise<void>;
   /** `current` is not needed after a recovery link. */
   changePassword(password: string, current?: string, captcha?: string): Promise<void>;
+  /** The address only changes after the links sent to the old one and to the new one. */
+  changeEmail(email: string, current: string, captcha?: string): Promise<void>;
   /** Finishes what an e-mail or a provider started. */
   openLink(url: string): Promise<LinkResult>;
   signOut(everywhere?: boolean): Promise<void>;
