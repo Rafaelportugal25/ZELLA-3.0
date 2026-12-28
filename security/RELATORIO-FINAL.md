@@ -47,9 +47,10 @@ Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de ver
 | O que rodou | Resultado |
 | --- | --- |
 | Regras do app (Jest) | 590 passaram |
-| Banco e site com contas reais, na versão final | Rodando; resultado entra aqui |
-| Demonstração no navegador, antes das duas últimas correções | 234 passaram; 128 não se aplicam à versão e são puladas de propósito |
-| Cópia do banco aberta em outro banco | 111 tabelas iguais, cerca de 8 segundos |
+| Banco: papéis, ataques e prazos (pgTAP) | 1.261 passaram |
+| Site com contas reais, no servidor local | 68 de 68 passaram |
+| Demonstração no navegador | 234 passaram; 128 não se aplicam à versão e são puladas de propósito |
+| Cópia do banco aberta em outro banco | 112 tabelas iguais, cerca de 8 segundos |
 | Segredos em todo o histórico | Nenhum |
 | `/security-review` | Nenhuma falha alta ou média. Só leitura, e feita antes das duas últimas correções (A13 e A14) |
 
