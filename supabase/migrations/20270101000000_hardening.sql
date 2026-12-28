@@ -16,40 +16,66 @@ create index on public.route_zones (user_id);
 alter table public.route_zones enable row level security;
 revoke all on public.route_zones from anon, authenticated;
 
-/** The circle has 450 m and its middle is up to 200 m from the door. */
+/** What is left of a route for the others: nothing within 450 m of the middle of a circle. */
+create function app.away_from_zones(person uuid, points jsonb) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_array(round(lat::numeric, 5), round(lng::numeric, 5)) order by n), '[]')
+  from (select n, (point ->> 0)::double precision as lat, (point ->> 1)::double precision as lng
+    from jsonb_array_elements(points) with ordinality x (point, n)) p
+  where not exists (select from public.route_zones z
+    where z.user_id = person and app.metres_between(p.lat, p.lng, z.lat, z.lng) <= 450);
+$$;
+
+/**
+ * The circle has 450 m and its middle is up to 200 m from the place. A new one also leaves the routes
+ * that are already there: one of them may have passed in front of the door.
+ */
+create function app.hide_place(person uuid, at_lat double precision, at_lng double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare far double precision := 200 * sqrt(random()); turn double precision := 2 * pi() * random();
+begin
+  -- 250 and not 200: the satellite never gives the same point twice.
+  if exists (select from public.route_zones z
+    where z.user_id = person and app.metres_between(at_lat, at_lng, z.lat, z.lng) <= 250) then return; end if;
+  insert into public.route_zones (user_id, lat, lng) values (person,
+    greatest(-90, least(90, at_lat + far * cos(turn) / 111320)),
+    greatest(-180, least(180, at_lng + far * sin(turn) / (111320 * greatest(cos(radians(at_lat)), 0.01)))));
+  update public.activity_routes r set shared_points = app.away_from_zones(person, r.shared_points)
+  from public.activities a where a.id = r.activity_id and a.user_id = person;
+end $$;
+
+/** Hides both ends, and gives the route that the others see. */
 create function app.hide_places(person uuid, points jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare place jsonb; at_lat double precision; at_lng double precision; far double precision; turn double precision;
+declare place jsonb;
 begin
   foreach place in array array[points -> 0, points -> -1] loop
-    at_lat := (place ->> 0)::double precision;
-    at_lng := (place ->> 1)::double precision;
-    -- 250 and not 200: the satellite never gives the same point twice.
-    continue when exists (select from public.route_zones z
-      where z.user_id = person and app.metres_between(at_lat, at_lng, z.lat, z.lng) <= 250);
-    far := 200 * sqrt(random());
-    turn := 2 * pi() * random();
-    insert into public.route_zones (user_id, lat, lng) values (person,
-      greatest(-90, least(90, at_lat + far * cos(turn) / 111320)),
-      greatest(-180, least(180, at_lng + far * sin(turn) / (111320 * greatest(cos(radians(at_lat)), 0.01)))));
+    perform app.hide_place(person, (place ->> 0)::double precision, (place ->> 1)::double precision);
   end loop;
-  return (
-    select coalesce(jsonb_agg(jsonb_build_array(round(lat::numeric, 5), round(lng::numeric, 5)) order by n), '[]')
-    from (select n, (point ->> 0)::double precision as lat, (point ->> 1)::double precision as lng
-      from jsonb_array_elements(points) with ordinality x (point, n)) p
-    where not exists (select from public.route_zones z
-      where z.user_id = person and app.metres_between(p.lat, p.lng, z.lat, z.lng) <= 450)
-  );
+  return app.away_from_zones(person, points);
 end $$;
-revoke execute on function app.hide_places(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function app.away_from_zones(uuid, jsonb), app.hide_place(uuid, double precision, double precision),
+  app.hide_places(uuid, jsonb) from public, anon, authenticated;
 
--- The ones that are already there, from the first to the last.
+-- The ones that are already there. Each new circle also closes the ones before it.
 do $$ declare r record; begin
   for r in select x.activity_id, x.points, a.user_id from public.activity_routes x
     join public.activities a on a.id = x.activity_id order by a.created_at
   loop
     update public.activity_routes set shared_points = app.hide_places(r.user_id, r.points) where activity_id = r.activity_id;
   end loop;
+end $$;
+
+/** Home, work, school: a place that the person passes by, and where no workout begins or ends. */
+create function rpc.hide_here(lat double precision, lng double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := app.require_me();
+begin
+  -- "NaN" is greater than every number.
+  if lat is null or lng is null or not (lat between -90 and 90 and lng between -180 and 180) then perform app.fail('invalid'); end if;
+  perform app.hit('hide_here', 10, '1 day');
+  perform app.lock_person(me);
+  perform app.hide_place(me, lat, lng);
 end $$;
 
 create or replace function rpc.save_route(activity uuid, points jsonb) returns void

@@ -535,6 +535,7 @@ export const mockServices: Services = {
       ),
     // The demo has no GPS.
     setRouteShared: () => write(() => undefined),
+    hidePlace: () => write(() => undefined),
   },
 
   event: {

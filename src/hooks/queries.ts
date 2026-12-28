@@ -627,6 +627,7 @@ export const useDeleteComment = () => useAction(services.feed.removeComment);
 export const useDeleteActivity = () => useAction(services.activity.remove);
 export const useShareRoute = () =>
   useAction(({ id, on }: { id: string; on: boolean }) => services.activity.setRouteShared(id, on));
+export const useHidePlace = () => useAction(services.activity.hidePlace);
 export const useCancelEvent = () => useAction(services.event.cancel);
 /** The code of the door. A new one before the old one stops working. */
 export const useCheckInCode = (eventId: string) =>

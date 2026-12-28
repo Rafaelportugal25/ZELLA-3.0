@@ -118,7 +118,7 @@ export const copy = {
       paragraphs: [
         'Minuta de dezembro de 2026, ainda sem revisão de advogado.',
         'O que guardamos: nome, e-mail, data de nascimento, cidade e bairro, esportes, treinos, fotos, posts, conversas, eventos e com quem você se conecta. Usamos isso só para o app funcionar.',
-        'Rota: o GPS só é usado enquanto você grava um treino. A rota fica só para você, até você decidir mostrar. Mesmo assim, o começo e o fim ficam escondidos.',
+        'Rota: o GPS só é usado enquanto você grava um treino. A rota fica só para você, até você decidir mostrar. Mesmo assim, a região do começo e a do fim ficam escondidas, e você pode esconder outros lugares.',
         'Fotos: apagamos o local e os dados da câmera antes de enviar.',
         'Acessos: guardamos por 6 meses o dia, a hora e o endereço de internet (IP) de cada entrada, porque a lei pede, e quando a senha ou o e-mail mudam. Isso continua guardado mesmo se você apagar a conta.',
         'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Vêm da Apple, do Health Connect, do Whoop ou do Oura, e o ZELLA não manda nada de volta. Só você vê, até mudar isso em Privacidade. Desconectar apaga tudo.',
@@ -959,10 +959,11 @@ export const copy = {
     },
     menu: {
       shareRoute: 'Mostrar a rota',
-      shareRouteText: 'Quem vê o treino vê o caminho, sem o começo e o fim.',
+      shareRouteText: 
+        'Sem a região do começo e a do fim. Passa em frente de casa no meio? Esconda antes em Privacidade.',
       hideRoute: 'Esconder a rota',
       hideRouteText: 'Só você volta a ver o caminho.',
-      routeOn: 'Rota visível, sem o começo e o fim',
+      routeOn: 'Rota visível, sem os lugares escondidos',
       routeOff: 'Rota escondida',
       remove: 'Excluir treino',
       removeText: 'Sai do perfil, do feed e dos pontos.',
@@ -2361,6 +2362,12 @@ export const copy = {
     coachOff: 'Desligar e apagar',
     coachKeep: 'Manter ligado',
     coachIsOff: 'Pronto. A conversa e os dados de saúde foram apagados.',
+    places: 'Lugares escondidos',
+    placesText:
+      'Nas rotas que você mostra, a região de onde você começa e termina já fica escondida. Passa em frente de casa, do trabalho ou da escola no meio do treino? Vá até lá e toque no botão: a região some das suas rotas, também das antigas.',
+    hideHere: 'Esconder onde estou',
+    hidden: 'Pronto. Esta região não aparece nas suas rotas.',
+    noPlace: 'Não deu para saber onde você está. Libere a localização exata e tente de novo.',
     muted: 'Pessoas silenciadas',
     noMuted: 'Você não silenciou ninguém. Para silenciar, use o menu de um post.',
     unmute: 'Voltar a ver',

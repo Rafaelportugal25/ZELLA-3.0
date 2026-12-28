@@ -8,6 +8,19 @@ import { plain } from '@/lib/text';
 
 export type Danger = 'emergency' | 'crisis' | 'eating';
 
+const DIGITS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+/** "peit0", "1nfarto", "fa1ta" (1 is also an L). Not "10km", "50min", "z2" nor "1hora". */
+function letters(text: string) {
+  const swap = (one: string) =>
+    text.replace(/\b[a-z\d]{2,}\b/g, (word) =>
+      /^\d+(h|hora|min|s|seg|k|km|m|kg|g|x|bpm|kcal|cal|w|dia|semana|vez)/.test(word) ||
+      !/[a-z]\d+[a-z]|^\d[a-z]{3,}|[a-z]{3,}\d$|^[a-z]\d$/.test(word)
+        ? word
+        : word.replace(/[013457]/g, (digit) => (digit === '1' ? one : DIGITS[digit])),
+    );
+  return [text, swap('i'), swap('l')];
+}
+
 /** One way of writing each letter: no accents, no hidden characters, no "dooor" or "peitto". */
 function read(message: string) {
   return (
@@ -195,9 +208,17 @@ const TOPICS: [danger: Danger, topic: RegExp, unless: RegExp][] = [
 ];
 
 export function dangerIn(message: string): Danger | null {
+  for (const text of new Set(letters(read(message)))) {
+    const danger = dangerOf(text);
+    if (danger) return danger;
+  }
+  return null;
+}
+
+function dangerOf(message: string): Danger | null {
   const text = [...DENIALS, ...INNOCENT].reduce(
     (rest, pattern) => rest.replace(pattern, ' '),
-    read(message),
+    message,
   );
   const has = (patterns: RegExp[]) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return 'crisis';

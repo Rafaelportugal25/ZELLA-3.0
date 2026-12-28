@@ -353,6 +353,8 @@ export interface ActivityService {
   }>;
   remove(id: string): Promise<void>;
   setRouteShared(id: string, on: boolean): Promise<void>;
+  /** No route shows the surroundings of this place to the others. */
+  hidePlace(place: { lat: number; lng: number }): Promise<void>;
 }
 /** What proves the presence: the code on the screen of the organizer, and the place. */
 export type PhotoBucket = 'avatars' | 'covers' | 'posts' | 'stories';

@@ -66,8 +66,8 @@ select is((select count(*)::int from public.activities where id = t.x(30)) + (se
 select isnt_empty($$select 1 from public.audit_log where action = 'workout.annul' and details ->> 'seconds' = '3600'$$, 'and what it said stays in the log');
 
 -- What the table of retention promises (security/lgpd/03-retencao.md).
-insert into public.notifications (user_id, kind, text, created_at) values
-  (t.id('ana'), 'moderation', 'velho', now() - interval '91 days'), (t.id('ana'), 'moderation', 'novo', now() - interval '89 days');
+insert into public.notifications (user_id, kind, text, href, group_key, created_at) values
+  (t.id('ana'), 'moderation', 'velho', '/home', 'v', now() - interval '91 days'), (t.id('ana'), 'moderation', 'novo', '/home', 'n', now() - interval '89 days');
 insert into public.rate_limits (user_id, action, window_start) values (t.id('ana'), 'velho', now() - interval '3 days');
 insert into app.client_errors (day, build, platform, screen, message) values (app.local_day(now()) - 31, 'b', 'web', 's', 'velho');
 select app.clean_up(); select app.warn_team();

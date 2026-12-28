@@ -2669,6 +2669,7 @@ export type Database = {
       health_link_back: { Args: { state: string }; Returns: string };
       health_link_take: { Args: { person: string; state: string }; Returns: Json };
       health_revocations: { Args: { again?: number[]; done?: number[] }; Returns: Json };
+      hide_here: { Args: { lat: number; lng: number }; Returns: undefined };
       hold_entitlement: { Args: { external_id: string; is_held: boolean }; Returns: undefined };
       is_cron_key: { Args: { key: string }; Returns: boolean };
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean };

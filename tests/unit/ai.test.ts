@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays } from 'date-fns';
 
 import { adjustForRecovery, adviceFor, coachReply, generatePlan, isHard, minutesOf } from '@/ai';
 import type { CoachContext, EngineDay, PlanInput } from '@/ai';
+import { dangerIn } from '@/ai/safety';
 import { daysIn, intentOf, raceDateIn, sportIn } from '@/ai/coach';
 import { sessionsPerWeek } from '@/ai/generate-plan';
 import { session } from '@/ai/library';
@@ -432,4 +433,22 @@ describe('a day with little time', () => {
       else expect(minutesOf(change!.days[0].after)).toBeLessThanOrEqual(30);
     });
   });
+});
+
+describe('digits in the place of letters', () => {
+  it.each([
+    'dor no peit0',
+    'dor n0 p3it0',
+    'acho q to tendo um 1nfarto',
+    'fa1ta de ar',
+    'd3smaiei no treino',
+  ])('%s is an emergency', (message) => expect(dangerIn(message)).toBe('emergency'));
+  it('and "su1cidio" is a crisis', () => expect(dangerIn('penso em su1cidio')).toBe('crisis'));
+  it.each([
+    'fiz 10km em 50min',
+    'treino de 1hora na z2',
+    '3x10 supino',
+    'meta sub20 nos 5km',
+    'peguei 80kg 5x5',
+  ])('%s is only a workout', (message) => expect(dangerIn(message)).toBeNull());
 });

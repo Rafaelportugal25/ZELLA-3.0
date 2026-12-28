@@ -61,6 +61,41 @@ select ok((select bool_and(app.metres_between(z.lat, z.lng, (t.line() -> 0 ->> 0
 create temp table zones as select count(*) as n from public.route_zones;
 select app.hide_places(t.id('ana'), t.line()) from generate_series(1, 20);
 select is((select count(*) from public.route_zones), (select n from zones), 'twenty more routes from the same door make no other circle');
+-- A home in the middle of the way. 9 km: the ends are far from it.
+create function t.long() returns jsonb language sql immutable as $$
+  select jsonb_agg(jsonb_build_array(-22.80 + n * 0.00045, -43.30, n * 15) order by n) from generate_series(0, 180) n $$;
+create function t.home() returns double precision language sql immutable as $$ select -22.80 + 90 * 0.00045 $$;
+create function t.seen(id uuid) returns double precision language sql security definer as $$
+  select t.nearest(shared_points, t.home(), -43.30) from public.activity_routes where activity_id = id $$;
+grant execute on all functions in schema t to authenticated;
+select t.login('ana');
+select public.publish_activity(t.x(n), jsonb_build_object('sport', 'run', 'title', 'x', 'source', 'live', 'startedAt', now() - make_interval(days => n),
+  'durationSec', 2700, 'distanceKm', 9, 'visibility', 'public')) from generate_series(11, 13) n;
+select public.save_route(t.x(11), t.long()); select public.set_route_shared(t.x(11), true);
+select public.hide_here(t.home(), -43.30);
+select ok(t.seen(t.x(11)) >= 200, 'a place that she hides leaves the routes that were already shared');
+select public.save_route(t.x(12), t.long());
+select ok(t.seen(t.x(12)) >= 200, 'and the next ones, also in the middle of the way');
+select ok((select jsonb_array_length(shared_points) > 100 from public.activity_routes where activity_id = t.x(12)), 'the rest of the way stays');
+select is(jsonb_array_length(public.get_activity(t.x(12)) -> 'route'), 181, 'and she sees all of it');
+select t.root(); truncate zones; insert into zones select count(*) from public.route_zones; select t.login('ana');
+select public.hide_here(t.home(), -43.30);
+select t.root();
+select is((select count(*) from public.route_zones), (select n from zones), 'to hide it again makes no other circle');
+select t.login('bia');
+select public.publish_activity(t.x(14), jsonb_build_object('sport', 'run', 'title', 'x', 'source', 'live', 'startedAt', now() - interval '1 day',
+  'durationSec', 2700, 'distanceKm', 9, 'visibility', 'public'));
+select public.save_route(t.x(14), t.long());
+select ok(t.seen(t.x(14)) < 60, 'what one hides says nothing about the others');
+-- The door that shows up later: the older route passed in front of it.
+select public.publish_activity(t.x(15), jsonb_build_object('sport', 'run', 'title', 'x', 'source', 'live', 'startedAt', now() - interval '2 hours',
+  'durationSec', 600, 'distanceKm', 2, 'visibility', 'public'));
+select public.save_route(t.x(15), (select jsonb_agg(p order by n) from jsonb_array_elements(t.long()) with ordinality x (p, n) where n > 90));
+select ok(t.seen(t.x(14)) >= 200, 'a workout that leaves from the door also closes the older ones');
+select throws_ok($$select public.hide_here(91, 0)$$, 'P0001', 'invalid', 'a place is on Earth');
+select throws_ok($$select public.hide_here('NaN', 0)$$, 'P0001', 'invalid', 'and is a number');
+select throws_ok($$select public.hide_here(null, 0)$$, 'P0001', 'invalid', 'and is somewhere');
+select t.root(); delete from public.activities where user_id = t.id('bia') and id in (t.x(14), t.x(15));
 select t.login('bia');
 select is_empty($$select 1 from public.activity_routes$$, 'the whole route is not in the table for others');
 select throws_ok($$select 1 from public.route_zones$$, '42501', null, 'nor are the circles, for anybody');

@@ -52,4 +52,7 @@ export const activity: ActivityService = {
   setRouteShared: async (id, on) => {
     await run('set_route_shared', { activity: id, on_: on });
   },
+  hidePlace: async (place) => {
+    await run('hide_here', place);
+  },
 };

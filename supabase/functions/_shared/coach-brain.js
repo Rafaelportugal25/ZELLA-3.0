@@ -820,8 +820,16 @@ function generatePlan(input, now, from, days) {
 var offsetFrom = (now, date) => differenceInCalendarDays2(date, now);
 
 // src/ai/safety.ts
+var DIGITS = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t" };
+function letters(text) {
+  const swap2 = (one) => text.replace(
+    /\b[a-z\d]{2,}\b/g,
+    (word) => /^\d+(h|hora|min|s|seg|k|km|m|kg|g|x|bpm|kcal|cal|w|dia|semana|vez)/.test(word) || !/[a-z]\d+[a-z]|^\d[a-z]{3,}|[a-z]{3,}\d$|^[a-z]\d$/.test(word) ? word : word.replace(/[013457]/g, (digit) => digit === "1" ? one : DIGITS[digit])
+  );
+  return [text, swap2("i"), swap2("l")];
+}
 function read(message) {
-  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters) => letters.replace(/[ .,-]/g, "")).replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeit(t+o|u)\b/g, "peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
+  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters2) => letters2.replace(/[ .,-]/g, "")).replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeit(t+o|u)\b/g, "peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
 }
 var CANNOT = "(?:nao (?:\\w+ )?(?:consig\\w*|consegu\\w*|da|dava|deu)|sem conseguir|mal consig\\w*|mal consegu\\w*|dificil|dificuldade|custando)";
 var HURT = "(?:dor|dores|dorzinha|doendo|doi|doeu|doia|aperto|apertando|apertad\\w*|pontadas?|agulhadas?|facadas?|pressao|peso|queimacao|queimando|queima|ardencia|ardendo|fisgadas?|incomod\\w*|esquisit\\w*|estranh\\w*|travad\\w*)";
@@ -976,9 +984,16 @@ var TOPICS = [
   ]
 ];
 function dangerIn(message) {
+  for (const text of new Set(letters(read(message)))) {
+    const danger = dangerOf(text);
+    if (danger) return danger;
+  }
+  return null;
+}
+function dangerOf(message) {
   const text = [...DENIALS, ...INNOCENT].reduce(
     (rest2, pattern) => rest2.replace(pattern, " "),
-    read(message)
+    message
   );
   const has = (patterns) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return "crisis";
