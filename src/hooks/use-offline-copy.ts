@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { useToast } from '@/components/ui';
 import { copy } from '@/lib/copy';
-import { offlineCopy } from '@/lib/offline-copy';
+import { offlineCopy, withoutPrivate } from '@/lib/offline-copy';
 import { isServiceError } from '@/services';
 import { useSession } from '@/store/session';
 
@@ -13,7 +13,10 @@ import { useIsReal } from './use-auth';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TELL_EVERY_MS = 60_000;
 
-/** What opens without internet. Messages, health and door codes never stay in the phone. */
+/**
+ * What opens without internet. Messages, health, hours of training and door codes never stay in the
+ * phone: see `withoutPrivate`. The overview of the plan is out because it is made of the recovery.
+ */
 const KEPT = new Set([
   'me',
   'user',
@@ -32,7 +35,6 @@ const KEPT = new Set([
   'userPosts',
   'week',
   'planDays',
-  'planOverview',
   'streak',
   'xp',
 ]);
@@ -51,8 +53,9 @@ export function useOfflineCopy() {
       persister: offlineCopy,
       maxAge: DAY_MS,
       // The copy of another person, or of another version, is thrown away.
-      buster: `1:${userId}`,
+      buster: `2:${userId}`,
       dehydrateOptions: {
+        serializeData: withoutPrivate,
         shouldDehydrateQuery: ({ queryKey, state }) =>
           state.status === 'success' && KEPT.has(String(queryKey[0])),
       },
