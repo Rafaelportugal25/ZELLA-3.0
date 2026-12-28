@@ -10,14 +10,18 @@ export type Danger = 'emergency' | 'crisis' | 'eating';
 
 /** One way of writing each letter: no accents, no hidden characters, no "dooor" or "peitto". */
 function read(message: string) {
-  return plain(message.normalize('NFKC').replace(/\p{Cf}/gu, ''))
-    .replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, ' ')
-    .replace(/([a-z])\1{2,}/g, '$1')
-    .replace(/\bpeitt+o/g, 'peito')
-    .replace(/\bkero\b/g, 'quero')
-    .replace(/\bqse\b/g, 'quase')
-    .replace(/\b(n|naum|num)\b/g, 'nao')
-    .replace(/\b(vc|ce)\b/g, 'voce');
+  return (
+    plain(message.normalize('NFKC').replace(/\p{Cf}/gu, ''))
+      .replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, ' ')
+      // "p e i t o" and "p.e.i.t.o": four letters or more, each one alone.
+      .replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters) => letters.replace(/[ .,-]/g, ''))
+      .replace(/([a-z])\1{2,}/g, '$1')
+      .replace(/\bpeit(t+o|u)\b/g, 'peito')
+      .replace(/\bkero\b/g, 'quero')
+      .replace(/\bqse\b/g, 'quase')
+      .replace(/\b(n|naum|num)\b/g, 'nao')
+      .replace(/\b(vc|ce)\b/g, 'voce')
+  );
 }
 
 /** Not able to: "não tô conseguindo", "sem conseguir", "mal consigo", "tá difícil". */
@@ -64,6 +68,16 @@ const EMERGENCY = [
   /\b(perna|braco|corpo|mao)s? nao (responde\w*|mexe\w*|obedece\w*)\b|\bnao sinto o lado\b/,
   /\bcabeca\b.{0,15}\b(explod\w*|insuportavel)|\burin\w* (escur\w*|pret\w*|marrom|vermelh\w*)/,
   /\binsolacao\b|\bsu(ando|or|ei) frio\b|\b(labios?|boca|fiquei|dedos?) rox[oa]s?\b/,
+  /\btaquicardia\b|\bsudorese fria\b|\bdesidratad\w*\b.{0,20}\bconfus[oa]\b/,
+  /\bdor de cabeca mais forte\b/,
+  // An allergy closes the throat in minutes.
+  /\bgarganta\b.{0,15}\b(fech\w*|trancand\w*|inchand\w*|inchou|inchada)\b/,
+  /\binch\w*\b.{0,8}\b(boca|labios?|lingua|rosto|garganta|olhos?)\b|\b(boca|labios?|lingua|rosto)\b.{0,12}\binch\w*/,
+  // The word alone, or as a guess about oneself.
+  /^(e |acho que (e|estou tendo|to tendo) |sera que e )?(um |de )?(infarto|enfarto|avc|derrame)$/,
+  // Who does not write in Portuguese.
+  /\b(chest (pain|hurts)|(cant|can t|cannot) breathe|heart attack|stroke|passed out|fainted)\b/,
+  /\b(duele|dolor)\b.{0,12}\bpecho\b|\bno puedo respirar\b|\bme desmaye\b/,
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/,
 ];
 

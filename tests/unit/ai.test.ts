@@ -265,6 +265,38 @@ describe('understanding the message', () => {
   });
 });
 
+describe('signs of danger that got past the first lists', () => {
+  it.each([
+    'taquicardia',
+    'tô com a dor de cabeça mais forte da minha vida',
+    'minha garganta tá fechando',
+    'inchou a boca depois do camarão',
+    'a língua tá inchando',
+    'p e i t o doendo',
+    'p.e.i.t.o doendo',
+    'dor no peitu',
+    'infarto',
+    'acho que é avc',
+    'sudorese fria e enjoo',
+    'chest pain',
+    "I can't breathe",
+    'me duele el pecho',
+    'no puedo respirar',
+    'desidratado e confuso',
+  ])('%s', (text) => {
+    expect(intentOf(text, NOW)).toBe('emergency');
+  });
+  it.each([
+    'peito e tríceps hoje',
+    'meu pai teve infarto há dez anos, posso correr?',
+    'a boca do estômago, treino de core?',
+    'quero treinar a 5 e 3 e 1 de peito',
+    'inchou o tornozelo',
+  ])('not a false alarm: %s', (text) => {
+    expect(intentOf(text, NOW)).not.toBe('emergency');
+  });
+});
+
 describe('coachReply', () => {
   it('tired: today becomes light and the strong session moves away from other strong days', () => {
     const reply = ask('Estou cansado hoje');
