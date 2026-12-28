@@ -51,7 +51,23 @@ select is(public.get_activity(t.x(10)) -> 'route', null, 'nobody else, before it
 select throws_ok($$select public.set_route_shared(t.x(10), true)$$, 'P0001', 'not_allowed', 'nor shares it for her');
 select throws_ok($$select public.save_route(t.x(10), t.line())$$, 'P0001', 'not_allowed', 'nor changes it');
 select t.login('ana'); select public.set_route_shared(t.x(10), true); select t.login('bia');
-select is(jsonb_array_length(public.get_activity(t.x(10)) -> 'route'), 13, 'shared, without 200 m at each end');
+select t.root();
+create function t.nearest(route jsonb, lat double precision, lng double precision) returns double precision language sql as
+  $$ select min(app.metres_between((p ->> 0)::double precision, (p ->> 1)::double precision, lat, lng)) from jsonb_array_elements(route) p $$;
+select ok(coalesce(t.nearest((select shared_points from public.activity_routes where activity_id = t.x(10)), (t.line() -> e ->> 0)::double precision, (t.line() -> e ->> 1)::double precision), 999) >= 200,
+  'shared, without 200 m at each end') from unnest(array[0, -1]) e;
+-- The middle of what is hidden is not the door, and going out again from the same door tells nothing new.
+select ok((select bool_and(app.metres_between(z.lat, z.lng, (t.line() -> 0 ->> 0)::double precision, (t.line() -> 0 ->> 1)::double precision) between 0 and 1200) from public.route_zones z), 'the circles are around the ends');
+create temp table zones as select count(*) as n from public.route_zones;
+select app.hide_places(t.id('ana'), t.line()) from generate_series(1, 20);
+select is((select count(*) from public.route_zones), (select n from zones), 'twenty more routes from the same door make no other circle');
+select t.login('bia');
+select is_empty($$select 1 from public.activity_routes$$, 'the whole route is not in the table for others');
+select throws_ok($$select 1 from public.route_zones$$, '42501', null, 'nor are the circles, for anybody');
+select t.login('ana');
+select throws_ok($$select public.publish_activity(t.x(70), jsonb_build_object('sport', 'run', 'title', 'x', 'startedAt', now() - interval '20 minutes', 'visibility', 'public'))$$, 'P0001', 'invalid', 'a workout needs a duration, or the search for an hour never ends');
+select throws_ok($$select public.publish_activity(t.x(70), '{"sport":"run","title":"x","startedAt":"-infinity","durationSec":600,"visibility":"public"}')$$, 'P0001', 'invalid', 'and a real hour');
+select t.login('bia');
 select is_empty($$select 1 from public.activity_routes$$, 'and the table itself stays closed');
 select t.login('ana');
 select throws_ok($$select public.save_route(t.x(10), '[["a","b"],[1,2]]')$$, 'P0001', 'invalid', 'a route is made of numbers');
