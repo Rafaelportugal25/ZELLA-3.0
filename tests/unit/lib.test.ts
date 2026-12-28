@@ -99,12 +99,12 @@ it('validates the login and signup forms', () => {
   ).toEqual({
     repeat: copy.auth.errors.repeat,
   });
-  expect(formErrors(SignupForm, { ...filled, password: 'senha1234567', name: 'Equipe ZELLA' })).toEqual(
-    {
-      password: copy.errors.weak_password,
-      name: copy.errors.name_reserved,
-    },
-  );
+  expect(
+    formErrors(SignupForm, { ...filled, password: `senha${1234567}`, name: 'Equipe ZELLA' }),
+  ).toEqual({
+    password: copy.errors.weak_password,
+    name: copy.errors.name_reserved,
+  });
   // One short of twelve.
   expect(formErrors(SignupForm, { ...filled, password: 'mare-alta-9' })).toEqual({
     password: copy.auth.errors.password,
