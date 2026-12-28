@@ -123,7 +123,7 @@ export const copy = {
         'Acessos: guardamos por 6 meses o dia, a hora e o endereço de internet (IP) de cada entrada, porque a lei pede, e quando a senha ou o e-mail mudam. Isso continua guardado mesmo se você apagar a conta.',
         'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Vêm da Apple, do Health Connect, do Whoop ou do Oura, e o ZELLA não manda nada de volta. Só você vê, até mudar isso em Privacidade. Desconectar apaga tudo.',
         'Avisos no celular: passam pela Expo, pela Apple e pelo Google. Nunca levam dados de saúde. O texto das mensagens só aparece se você escolher mostrar.',
-        'Quem recebe: não vendemos seus dados nem mostramos anúncios. Eles ficam no banco de dados do ZELLA, em São Paulo, operado pela Supabase. O site é entregue pela Cloudflare, que também confere se quem cria a conta ou entra é uma pessoa, e não um robô: para isso, ela analisa dados do navegador e da conexão.',
+        'Quem recebe: não vendemos seus dados nem mostramos anúncios. Eles ficam no banco de dados do ZELLA, em servidores nos Estados Unidos, operado pela Supabase. O site é entregue pela Cloudflare, que também confere se quem cria a conta ou entra é uma pessoa, e não um robô: para isso, ela analisa dados do navegador e da conexão.',
         'Pagamentos: quem cobra é o Stripe, ou a loja do seu celular. O ZELLA guarda o que você comprou e nunca vê o número do cartão.',
         'Coach IA: só funciona se você autorizar. Seu plano, seus treinos recentes, sua recuperação e o que você escreve vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você desliga em Privacidade.',
         'Seus direitos (LGPD): em Configurações você corrige, baixa ou apaga seus dados quando quiser. A exclusão é imediata; as cópias de segurança somem depois, no prazo do servidor.',
@@ -959,7 +959,7 @@ export const copy = {
     },
     menu: {
       shareRoute: 'Mostrar a rota',
-      shareRouteText: 
+      shareRouteText:
         'Sem a região do começo e a do fim. Passa em frente de casa no meio? Esconda antes em Privacidade.',
       hideRoute: 'Esconder a rota',
       hideRouteText: 'Só você volta a ver o caminho.',

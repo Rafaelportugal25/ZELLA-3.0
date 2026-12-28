@@ -4,7 +4,7 @@
 
 | Parte                | Onde                                                                                           |
 | -------------------- | ---------------------------------------------------------------------------------------------- |
-| Banco, contas, fotos | Supabase, projeto `onetmveqmnqacvgxzmxq`, São Paulo                                            |
+| Banco, contas, fotos | Supabase, projeto `mceerkbujgfzekengnjx`, Estados Unidos                                       |
 | Site                 | Cloudflare Workers, só arquivos (`wrangler.jsonc`)                                             |
 | Teste                | Supabase no computador (`npm run db:start`) e na CI, do zero a cada vez. Nunca usa dados reais |
 | Demonstração         | GitHub Pages: sem servidor, com pessoas fictícias                                              |
