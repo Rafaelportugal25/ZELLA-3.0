@@ -1,2 +1,4 @@
+# The pretend key of the tests, on this computer only: the words "local..." in base64. It opens nothing.
+b1f822b29bfa935331fd2139c7d3279fa6ebbdfa:scripts/functions.local.env:generic-api-key:15
 # A made-up password of a unit test, refused by the form on purpose. Opens nothing.
 3bc9941790b23e6db718d732f97d566247bd2289:tests/unit/lib.test.ts:generic-api-key:102
