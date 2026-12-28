@@ -59,6 +59,14 @@ Deno.serve(async (request) => {
   const user = data.user;
   if (!user) return answer(request, 401, { error: 'signed_out' });
 
+  // The password is not enough for who has a second factor.
+  const asPerson = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { error: problem } = await asPerson.rpc('check_session');
+  if (problem) return answer(request, 401, { error: problem.code === 'P0001' ? problem.message : 'unknown' });
+
   const { password } = (await request.json().catch(() => ({}))) as { password?: unknown };
   const hasPassword = user.identities?.some(({ provider }) => provider === 'email') ?? false;
   if (hasPassword) {

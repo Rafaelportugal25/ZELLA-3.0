@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import {
   useCoachConsent,
+  useHidePlace,
   useMe,
   useMuted,
   useMuteUser,
@@ -27,6 +28,7 @@ import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { PROFILE_SECTIONS, visibilityOf } from '@/lib/profile';
+import { whereAmI } from '@/lib/where';
 import type { UserView } from '@/services';
 import { radius, space } from '@/theme';
 import type { Visibility } from '@/types/models';
@@ -48,6 +50,7 @@ export default function SettingsPrivacyScreen() {
       {me.data ? (
         <>
           <Sections me={me.data} />
+          {isReal ? <Places /> : null}
           {isReal ? <Health /> : null}
           <Muted />
         </>
@@ -89,6 +92,41 @@ function Sections({ me }: { me: UserView }) {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/** Home in the middle of the way: no workout begins there, so only the person can tell. */
+function Places() {
+  const { showToast } = useToast();
+  const { mutateAsync: hide } = useHidePlace();
+  const [isBusy, setIsBusy] = useState(false);
+  const hideHere = async () => {
+    setIsBusy(true);
+    try {
+      const place = await whereAmI();
+      if (!place) return showToast(t.noPlace, 'error');
+      await hide(place);
+      showToast(t.hidden);
+    } catch (error) {
+      showToast(errorText(error), 'error');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  return (
+    <View style={styles.muted}>
+      <Text variant="headline" accessibilityRole="header">
+        {t.places}
+      </Text>
+      <Text color="muted">{t.placesText}</Text>
+      <Button
+        variant="secondary"
+        label={t.hideHere}
+        loading={isBusy}
+        testID="privacy-hide-here"
+        onPress={() => void hideHere()}
+      />
     </View>
   );
 }

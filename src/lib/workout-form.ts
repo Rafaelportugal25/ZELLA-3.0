@@ -26,6 +26,8 @@ export interface WorkoutForm {
   fields: Partial<Record<FieldId, string>>;
   photos: string[];
   visibility: Visibility;
+  /** The neighborhood goes along only if the person turns it on. */
+  showPlace: boolean;
   /** Days before today. Ignored while `base` tells the exact time. */
   daysAgo: number;
   /** "dd/mm/yyyy" of an older day, which takes the place of `daysAgo`. */
@@ -99,7 +101,9 @@ export const emptyForm = (sport: SportId): WorkoutForm => ({
   duration: { h: '', m: '', s: '' },
   fields: {},
   photos: [],
-  visibility: 'public',
+  // Nothing of a workout goes to everybody unless the person says so.
+  visibility: 'connections',
+  showPlace: false,
   daysAgo: 0,
   date: null,
   start: '',
@@ -169,6 +173,7 @@ export const clearBase = (form: WorkoutForm): WorkoutForm => ({
   description: form.description,
   photos: form.photos,
   visibility: form.visibility,
+  showPlace: form.showPlace,
 });
 
 /** "Corrida de manhã" */
@@ -245,7 +250,10 @@ export function readForm(
       startedAt: startedAt.toISOString(),
       durationSec,
       isExact: !base && form.start ? true : undefined,
-      distanceKm: values.distance,
+      // A sport without a box for the distance keeps the one that was recorded.
+      distanceKm:
+        values.distance ??
+        (sameTime && !fieldsOf(sport).includes('distance') ? base?.distanceKm : undefined),
       steps: values.steps,
       elevationM: values.elevation,
       avgHr: values.hr,
@@ -256,7 +264,7 @@ export function readForm(
       matches: values.matches,
       stations: values.stations,
       photos: form.photos.length > 0 ? form.photos : undefined,
-      neighborhood: base?.neighborhood ?? neighborhood,
+      neighborhood: form.showPlace ? (base?.neighborhood ?? neighborhood) : '',
       source: base && sameTime && sameDistance && sameSteps ? base.source : 'manual',
       visibility: form.visibility,
     },

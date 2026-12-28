@@ -32,9 +32,13 @@ Mais de 100 tentativas numa cópia do servidor, e só consultas leves no site pu
 
 Depois de três pedidos de troca de e-mail, o último link vale até um dia, e não uma hora. Ele só funciona com a confirmação nos dois endereços.
 
+## Terceiro ataque, em 28/12/2026
+
+A missão completa está na pasta [security/](../security/): mapa, achados, criptografia, LGPD, manual de crise e relatório final.
+
 ## O que depende do painel do Supabase
 
-Ligado no painel do Supabase em 26/12/2026 e testado no servidor: senha de 8 ou mais com letra e número, senha atual para trocar a senha, gancho de idade (`app.before_user_created`) e Turnstile, que barra quem testa senhas em sequência. A regra da senha é a mesma no site (`src/lib/auth-forms.ts`): mude as duas juntas. A chave do site do Turnstile vai na montagem (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`). **Nunca publique o site sem ela:** ninguém entraria.
+Ligado no painel do Supabase em 26/12/2026 e testado no servidor: senha com letra e número (o mínimo precisa passar de 8 para 12), senha atual para trocar a senha, gancho de idade (`app.before_user_created`) e Turnstile, que barra quem testa senhas em sequência. A regra da senha é a mesma no site (`src/lib/auth-forms.ts`): mude as duas juntas. A chave do site do Turnstile vai na montagem (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`). **Nunca publique o site sem ela:** ninguém entraria.
 
 O app de celular ainda não mostra essa verificação (`src/components/feature/Captcha.tsx`). Antes de publicá-lo nas lojas, é preciso incluir, ou ele não consegue entrar com o Turnstile ligado.
 

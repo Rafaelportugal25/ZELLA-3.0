@@ -12,7 +12,7 @@ const email = z.string().trim().toLowerCase().pipe(z.email(errors.email));
 // 72 is where the server stops reading.
 const password = z
   .string()
-  .min(8, errors.password)
+  .min(12, errors.password)
   .max(72, errors.password)
   // The server asks for both, and counts only the letters without an accent.
   .refine((text) => /[a-z]/i.test(text) && /[0-9]/.test(text), errors.passwordMix)

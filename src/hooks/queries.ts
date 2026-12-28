@@ -603,11 +603,6 @@ export const useDecisions = () =>
 export const useAppeal = () =>
   useAction(({ id, text }: { id: string; text: string }) => services.safety.appeal(id, text));
 
-export const useTeamFactor = (isStaff: boolean) =>
-  useQuery({ queryKey: ['team', 'factor'], queryFn: services.team.factor, enabled: isStaff });
-export const useStartFactor = () => useMutation({ mutationFn: services.team.startFactor });
-export const useConfirmFactor = () =>
-  useAction(({ code, id }: { code: string; id?: string }) => services.team.confirmFactor(code, id));
 export const useReported = () =>
   useQuery({ queryKey: ['team', 'queue'], queryFn: services.team.queue });
 export const useDecide = () => useAction(services.team.decide);
@@ -632,6 +627,7 @@ export const useDeleteComment = () => useAction(services.feed.removeComment);
 export const useDeleteActivity = () => useAction(services.activity.remove);
 export const useShareRoute = () =>
   useAction(({ id, on }: { id: string; on: boolean }) => services.activity.setRouteShared(id, on));
+export const useHidePlace = () => useAction(services.activity.hidePlace);
 export const useCancelEvent = () => useAction(services.event.cancel);
 /** The code of the door. A new one before the old one stops working. */
 export const useCheckInCode = (eventId: string) =>

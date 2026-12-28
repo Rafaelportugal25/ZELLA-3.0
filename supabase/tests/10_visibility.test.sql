@@ -71,11 +71,11 @@ insert into public.news (section, title, summary, source, url, minutes, sport, p
 create table t.matrix (what text, f text, ana int, bia int, caio int, davi int, edu int, fefe int);
 grant select on t.matrix to authenticated, anon;
 insert into t.matrix values
-  ('profiles', $$from public.profiles where id = t.id('ana')$$, 1, 1, 1, 0, 1, 1),
+  ('profiles', $$from public.profiles where id = t.id('ana')$$, 1, 0, 0, 0, 0, 0),
   ('profile_private', $$from public.profile_private where id = t.id('ana')$$, 1, 0, 0, 0, 0, 0),
   ('user_prefs', $$from public.user_prefs where user_id = t.id('ana')$$, 1, 0, 0, 0, 0, 0),
   ('profile_visibility', $$from public.profile_visibility where user_id = t.id('ana')$$, 2, 0, 0, 0, 0, 0),
-  ('personal_records (connections)', $$from public.personal_records where user_id = t.id('ana')$$, 1, 1, 0, 0, 0, 0),
+  ('personal_records (connections)', $$from public.personal_records where user_id = t.id('ana')$$, 1, 0, 0, 0, 0, 0),
   ('resume_items (private)', $$from public.resume_items where user_id = t.id('ana')$$, 1, 0, 0, 0, 0, 0),
   ('recommendations', $$from public.recommendations where user_id = t.id('ana')$$, 1, 1, 1, 0, 1, 1),
   ('user_medals', $$from public.user_medals where user_id = t.id('ana') and medal_id = 'm_first'$$, 1, 1, 1, 0, 1, 1),
@@ -207,6 +207,16 @@ select throws_ok(statement, '42501', null, 'denied: ' || left(statement, 60)) fr
   $$insert into public.moderation_actions (target, target_id, action) values ('post', t.x(4), 'remove')$$
 ]) statement;
 
+-- Another person is read by the function, that follows each section. The table gives only your own.
+select t.login('bia');
+select is(jsonb_array_length(public.get_user(t.id('ana')) -> 'records'), 1, 'a connection sees the records');
+select is(jsonb_array_length(public.get_user(t.id('ana')) -> 'resume'), 0, 'and not the private résumé');
+select t.login('caio');
+select is(jsonb_array_length(public.get_user(t.id('ana')) -> 'records'), 0, 'a stranger sees no records');
+select is(public.get_user(t.id('ana')) ->> 'id', t.id('ana')::text, 'but finds the profile');
+select is((select count(*)::int from public.profiles), 1, 'nobody lists the people of the network');
+select is((select count(*)::int from public.personal_records where user_id <> t.id('caio')) + (select count(*)::int from public.resume_items where user_id <> t.id('caio')), 0, 'nor by the records');
+
 -- The one who was blocked finds nothing by the functions either.
 select t.login('davi');
 select throws_ok($$select public.request_connection(t.id('ana'))$$, 'P0001', 'not_found', 'blocked: cannot ask to connect');
@@ -216,7 +226,7 @@ select throws_ok($$select public.set_kudos(t.x(4), true)$$, 'P0001', 'not_found'
 select throws_ok($$select public.add_comment(t.x(50), t.x(4), 'oi')$$, 'P0001', 'not_found', 'blocked: cannot comment');
 select t.login('ana');
 select throws_ok($$select public.thread_with(t.id('davi'))$$, 'P0001', 'not_found', 'and it works both ways');
-select is((select count(*)::int from public.profiles where id = t.id('davi')), 0, 'who blocked does not see the other either');
+select throws_ok($$select public.get_user(t.id('davi'))$$, 'P0001', 'not_found', 'who blocked does not see the other either');
 
 select t.root();
 select * from finish();

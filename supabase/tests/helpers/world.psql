@@ -23,6 +23,8 @@ begin
     json_build_object('sub', t.id(who), 'role', 'authenticated', 'aal', aal)::text end, true);
   perform set_config('role', case when who = 'visitor' then 'anon' else 'authenticated' end, true);
 end $$;
+-- The copy of the data, without the password that the app asks for.
+create function t.copy() returns jsonb language sql security definer as $$ select app.export_data() $$;
 create function t.root() returns void language sql as $$
   select set_config('role', 'postgres', true), set_config('request.jwt.claims', '', true); $$;
 grant execute on all functions in schema t to authenticated, anon;

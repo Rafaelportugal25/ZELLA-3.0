@@ -3,9 +3,10 @@ import { Lock, Mail } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { CodeField } from '@/components/feature/settings/Factor';
 import { useCaptcha } from '@/components/feature/Captcha';
 import { Button, Screen, Text, TextField, useToast } from '@/components/ui';
-import { useAccountEmail, useChangeEmail, useIsReal } from '@/hooks/use-auth';
+import { useAccountEmail, useChangeEmail, useFactor, useIsReal } from '@/hooks/use-auth';
 import { useGoBack } from '@/hooks/use-go-back';
 import { formErrors, NewEmailForm } from '@/lib/auth-forms';
 import { copy } from '@/lib/copy';
@@ -29,6 +30,8 @@ function ChangeEmail() {
   const old = useAccountEmail() ?? '';
   const [values, setValues] = useState({ email: '', password: '' });
   const [submitted, setSubmitted] = useState(false);
+  const hasFactor = useFactor().data === 'ready';
+  const [code, setCode] = useState('');
   const [isWrong, setIsWrong] = useState(false);
   const errors = submitted ? formErrors(NewEmailForm, values) : {};
   const isSame = values.email.trim().toLowerCase() === old.toLowerCase();
@@ -41,8 +44,14 @@ function ChangeEmail() {
     setSubmitted(true);
     const form = NewEmailForm.safeParse(values);
     if (!form.success || isSame || isPending || !captcha.ready) return;
+    if (hasFactor && code.length !== 6) return;
     change(
-      { email: form.data.email, current: form.data.password, captcha: captcha.token },
+      {
+        email: form.data.email,
+        current: form.data.password,
+        captcha: captcha.token,
+        code: code || undefined,
+      },
       {
         onSettled: captcha.renew,
         onError: (error) =>
@@ -96,6 +105,9 @@ function ChangeEmail() {
             onSubmitEditing={submit}
             testID="email-password"
           />
+          {hasFactor ? (
+            <CodeField value={code} onChange={setCode} isWrong={submitted && code.length !== 6} />
+          ) : null}
           {captcha.widget}
           <Button
             full

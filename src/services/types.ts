@@ -226,18 +226,31 @@ export interface AuthService {
   resendConfirmation(email: string, captcha?: string): Promise<void>;
   /** Never tells whether the e-mail has an account. */
   requestPasswordReset(email: string, captcha?: string): Promise<void>;
-  /** `current` is not needed after a recovery link. */
-  changePassword(password: string, current?: string, captcha?: string): Promise<void>;
+  /** `current` is not needed after a recovery link. `code`: of the second factor, if there is one. */
+  changePassword(
+    password: string,
+    current?: string,
+    captcha?: string,
+    code?: string,
+  ): Promise<void>;
   /** The address only changes after the links sent to the old one and to the new one. */
-  changeEmail(email: string, current: string, captcha?: string): Promise<void>;
+  changeEmail(email: string, current: string, captcha?: string, code?: string): Promise<void>;
   /** Finishes what an e-mail or a provider started. */
   openLink(url: string): Promise<LinkResult>;
   signOut(everywhere?: boolean): Promise<void>;
   /** Who came through Apple or Google tells it once. */
   setBirthDate(birthDate: string): Promise<void>;
   completeOnboarding(): Promise<void>;
+  /** `setup`: no second factor yet. `code`: has one, and this session did not use it. */
+  factor(): Promise<'ready' | 'code' | 'setup'>;
+  /** What the authenticator app needs. */
+  startFactor(): Promise<{ id: string; uri: string; secret: string }>;
+  /** Without an id, answers with the factor that the account already has. */
+  confirmFactor(code: string, id?: string): Promise<void>;
+  /** Asks for the code once more: an open phone is not enough. */
+  dropFactor(code: string): Promise<void>;
   /** Everything the app knows about the person, as text in JSON. */
-  exportData(): Promise<string>;
+  exportData(password: string): Promise<string>;
   /** Erases the account and its files. Not reversible. */
   deleteAccount(password: string): Promise<void>;
   /** Follows a session that ends or is renewed elsewhere. Returns how to stop. */
@@ -250,6 +263,29 @@ export interface Prefs {
   /** The words of a message may appear on the locked screen. */
   showMessageText: boolean;
 }
+/** All that a person may change in the profile. XP, streak, Pro and roles are of the server alone. */
+export type ProfileChanges = Partial<
+  Pick<
+    User,
+    | 'name'
+    | 'headline'
+    | 'bio'
+    | 'city'
+    | 'neighborhood'
+    | 'sports'
+    | 'level'
+    | 'times'
+    | 'schedule'
+    | 'photo'
+    | 'cover'
+    | 'links'
+    | 'pinned'
+    | 'goal'
+    | 'visibility'
+    | 'records'
+    | 'resume'
+  >
+>;
 export interface UserService {
   /** Choices that follow the account. */
   prefs(): Promise<Prefs>;
@@ -258,7 +294,7 @@ export interface UserService {
   setPrefs(prefs: Prefs): Promise<void>;
   me(): Promise<UserView>;
   byId(id: string): Promise<UserView>;
-  update(changes: Partial<User>): Promise<void>;
+  update(changes: ProfileChanges): Promise<void>;
   /** Consecutive training days. */
   streak(): Promise<number>;
   xpHistory(): Promise<XpEntry[]>;
@@ -317,6 +353,8 @@ export interface ActivityService {
   }>;
   remove(id: string): Promise<void>;
   setRouteShared(id: string, on: boolean): Promise<void>;
+  /** No route shows the surroundings of this place to the others. */
+  hidePlace(place: { lat: number; lng: number }): Promise<void>;
 }
 /** What proves the presence: the code on the screen of the organizer, and the place. */
 export type PhotoBucket = 'avatars' | 'covers' | 'posts' | 'stories';
@@ -631,11 +669,6 @@ export type NewsInput = Pick<News, 'section' | 'title' | 'summary' | 'source' | 
   url: string;
 };
 export interface TeamService {
-  /** `setup`: no second factor yet. `code`: has one, and this session did not use it. */
-  factor(): Promise<'ready' | 'code' | 'setup'>;
-  /** What the authenticator app needs. */
-  startFactor(): Promise<{ id: string; uri: string; secret: string }>;
-  confirmFactor(code: string, id?: string): Promise<void>;
   queue(): Promise<Reported[]>;
   decide(input: {
     target: ReportTarget;

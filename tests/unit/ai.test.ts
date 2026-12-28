@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays } from 'date-fns';
 
 import { adjustForRecovery, adviceFor, coachReply, generatePlan, isHard, minutesOf } from '@/ai';
 import type { CoachContext, EngineDay, PlanInput } from '@/ai';
+import { dangerIn } from '@/ai/safety';
 import { daysIn, intentOf, raceDateIn, sportIn } from '@/ai/coach';
 import { sessionsPerWeek } from '@/ai/generate-plan';
 import { session } from '@/ai/library';
@@ -265,6 +266,38 @@ describe('understanding the message', () => {
   });
 });
 
+describe('signs of danger that got past the first lists', () => {
+  it.each([
+    'taquicardia',
+    'tô com a dor de cabeça mais forte da minha vida',
+    'minha garganta tá fechando',
+    'inchou a boca depois do camarão',
+    'a língua tá inchando',
+    'p e i t o doendo',
+    'p.e.i.t.o doendo',
+    'dor no peitu',
+    'infarto',
+    'acho que é avc',
+    'sudorese fria e enjoo',
+    'chest pain',
+    "I can't breathe",
+    'me duele el pecho',
+    'no puedo respirar',
+    'desidratado e confuso',
+  ])('%s', (text) => {
+    expect(intentOf(text, NOW)).toBe('emergency');
+  });
+  it.each([
+    'peito e tríceps hoje',
+    'meu pai teve infarto há dez anos, posso correr?',
+    'a boca do estômago, treino de core?',
+    'quero treinar a 5 e 3 e 1 de peito',
+    'inchou o tornozelo',
+  ])('not a false alarm: %s', (text) => {
+    expect(intentOf(text, NOW)).not.toBe('emergency');
+  });
+});
+
 describe('coachReply', () => {
   it('tired: today becomes light and the strong session moves away from other strong days', () => {
     const reply = ask('Estou cansado hoje');
@@ -400,4 +433,22 @@ describe('a day with little time', () => {
       else expect(minutesOf(change!.days[0].after)).toBeLessThanOrEqual(30);
     });
   });
+});
+
+describe('digits in the place of letters', () => {
+  it.each([
+    'dor no peit0',
+    'dor n0 p3it0',
+    'acho q to tendo um 1nfarto',
+    'fa1ta de ar',
+    'd3smaiei no treino',
+  ])('%s is an emergency', (message) => expect(dangerIn(message)).toBe('emergency'));
+  it('and "su1cidio" is a crisis', () => expect(dangerIn('penso em su1cidio')).toBe('crisis'));
+  it.each([
+    'fiz 10km em 50min',
+    'treino de 1hora na z2',
+    '3x10 supino',
+    'meta sub20 nos 5km',
+    'peguei 80kg 5x5',
+  ])('%s is only a workout', (message) => expect(dangerIn(message)).toBeNull());
 });

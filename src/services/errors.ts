@@ -3,6 +3,7 @@ export const ERROR_CODES = [
   'not_found',
   'not_allowed',
   'signed_out',
+  'needs_code',
   'rate_limited',
   'sold_out',
   'email_not_confirmed',

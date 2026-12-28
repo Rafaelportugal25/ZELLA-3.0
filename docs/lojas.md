@@ -19,7 +19,7 @@ Tudo aqui descreve o que o código faz hoje. Mudou o código, muda a resposta. *
 > • Ache eventos e comunidades por esporte e por cidade, e faça check-in com QR code.
 > • Publique treinos e conquistas, converse e entre em desafios.
 >
-> Você decide quem vê cada parte do perfil. O começo e o fim da sua rota ficam escondidos. Sem anúncios.
+> Você decide quem vê cada parte do perfil. A região do começo e a do fim da sua rota ficam escondidas, e você pode esconder outros lugares. Sem anúncios.
 >
 > Para maiores de 18 anos. O ZELLA não é um dispositivo médico, não faz diagnóstico e não substitui um profissional de saúde.
 

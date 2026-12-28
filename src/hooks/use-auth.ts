@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -57,15 +57,32 @@ export const useRequestPasswordReset = () =>
   });
 export const useChangePassword = () =>
   useMutation({
-    mutationFn: (input: { next: string; current?: string; captcha?: string }) =>
-      services.auth.changePassword(input.next, input.current, input.captcha),
+    mutationFn: (input: { next: string; current?: string; captcha?: string; code?: string }) =>
+      services.auth.changePassword(input.next, input.current, input.captcha, input.code),
   });
 export const useChangeEmail = () =>
   useMutation({
-    mutationFn: (input: { email: string; current: string; captcha?: string }) =>
-      services.auth.changeEmail(input.email, input.current, input.captcha),
+    mutationFn: (input: { email: string; current: string; captcha?: string; code?: string }) =>
+      services.auth.changeEmail(input.email, input.current, input.captcha, input.code),
   });
-export const useExportData = () => useMutation({ mutationFn: () => services.auth.exportData() });
+export const useExportData = () =>
+  useMutation({ mutationFn: (password: string) => services.auth.exportData(password) });
+
+const FACTOR = ['factor'];
+/** Whether the account has a second factor, and if this session used it. */
+export const useFactor = (enabled = true) =>
+  useQuery({ queryKey: FACTOR, queryFn: () => services.auth.factor(), enabled });
+export const useStartFactor = () => useMutation({ mutationFn: () => services.auth.startFactor() });
+function useFactorAction<Input>(action: (input: Input) => Promise<void>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: action, onSuccess: () => client.invalidateQueries() });
+}
+export const useConfirmFactor = () =>
+  useFactorAction(({ code, id }: { code: string; id?: string }) =>
+    services.auth.confirmFactor(code, id),
+  );
+export const useDropFactor = () =>
+  useFactorAction((code: string) => services.auth.dropFactor(code));
 
 /** A session that ended elsewhere (another device, an account that was erased) closes here too. */
 export function useSessionEnd() {

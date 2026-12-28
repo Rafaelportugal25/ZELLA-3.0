@@ -820,8 +820,16 @@ function generatePlan(input, now, from, days) {
 var offsetFrom = (now, date) => differenceInCalendarDays2(date, now);
 
 // src/ai/safety.ts
+var DIGITS = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t" };
+function letters(text) {
+  const swap2 = (one) => text.replace(
+    /\b[a-z\d]{2,}\b/g,
+    (word) => /^\d+(h|hora|min|s|seg|k|km|m|kg|g|x|bpm|kcal|cal|w|dia|semana|vez)/.test(word) || !/[a-z]\d+[a-z]|^\d[a-z]{3,}|[a-z]{3,}\d$|^[a-z]\d$/.test(word) ? word : word.replace(/[013457]/g, (digit) => digit === "1" ? one : DIGITS[digit])
+  );
+  return [text, swap2("i"), swap2("l")];
+}
 function read(message) {
-  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeitt+o/g, "peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
+  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters2) => letters2.replace(/[ .,-]/g, "")).replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeit(t+o|u)\b/g, "peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
 }
 var CANNOT = "(?:nao (?:\\w+ )?(?:consig\\w*|consegu\\w*|da|dava|deu)|sem conseguir|mal consig\\w*|mal consegu\\w*|dificil|dificuldade|custando)";
 var HURT = "(?:dor|dores|dorzinha|doendo|doi|doeu|doia|aperto|apertando|apertad\\w*|pontadas?|agulhadas?|facadas?|pressao|peso|queimacao|queimando|queima|ardencia|ardendo|fisgadas?|incomod\\w*|esquisit\\w*|estranh\\w*|travad\\w*)";
@@ -862,6 +870,16 @@ var EMERGENCY = [
   /\b(perna|braco|corpo|mao)s? nao (responde\w*|mexe\w*|obedece\w*)\b|\bnao sinto o lado\b/,
   /\bcabeca\b.{0,15}\b(explod\w*|insuportavel)|\burin\w* (escur\w*|pret\w*|marrom|vermelh\w*)/,
   /\binsolacao\b|\bsu(ando|or|ei) frio\b|\b(labios?|boca|fiquei|dedos?) rox[oa]s?\b/,
+  /\btaquicardia\b|\bsudorese fria\b|\bdesidratad\w*\b.{0,20}\bconfus[oa]\b/,
+  /\bdor de cabeca mais forte\b/,
+  // An allergy closes the throat in minutes.
+  /\bgarganta\b.{0,15}\b(fech\w*|trancand\w*|inchand\w*|inchou|inchada)\b/,
+  /\binch\w*\b.{0,8}\b(boca|labios?|lingua|rosto|garganta|olhos?)\b|\b(boca|labios?|lingua|rosto)\b.{0,12}\binch\w*/,
+  // The word alone, or as a guess about oneself.
+  /^(e |acho que (e|estou tendo|to tendo) |sera que e )?(um |de )?(infarto|enfarto|avc|derrame)$/,
+  // Who does not write in Portuguese.
+  /\b(chest (pain|hurts)|(cant|can t|cannot) breathe|heart attack|stroke|passed out|fainted)\b/,
+  /\b(duele|dolor)\b.{0,12}\bpecho\b|\bno puedo respirar\b|\bme desmaye\b/,
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/
 ];
 var CRISIS = [
@@ -966,9 +984,16 @@ var TOPICS = [
   ]
 ];
 function dangerIn(message) {
+  for (const text of new Set(letters(read(message)))) {
+    const danger = dangerOf(text);
+    if (danger) return danger;
+  }
+  return null;
+}
+function dangerOf(message) {
   const text = [...DENIALS, ...INNOCENT].reduce(
     (rest2, pattern) => rest2.replace(pattern, " "),
-    read(message)
+    message
   );
   const has = (patterns) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return "crisis";

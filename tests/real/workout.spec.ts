@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { newPerson } from './world';
+import { newPerson, sql } from './world';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -73,4 +73,28 @@ test('the hours to train are free, can be changed, and only the person sees them
   await expect(page.getByTestId('screen-profile')).toBeVisible();
   await page.goto('/profile/edit');
   await expect(lines).toHaveText([/^Ter05:00/, /^Ter e Qui14:00 às 16:00/]);
+});
+
+test('a place that the person passes by can be hidden, and nothing is said when the phone does not tell where', async ({
+  page,
+  context,
+}) => {
+  await newPerson(page, 'Lia Prado');
+  await page.goto('/settings/privacy');
+  await page.getByTestId('privacy-hide-here').click();
+  await expect(page.getByTestId('toast').last()).toContainText('Não deu para saber onde você está');
+  const circles = () =>
+    sql(
+      'select count(*) from public.route_zones where app.metres_between(lat, lng, -22.98, -43.22) <= 200',
+      true,
+    ).trim();
+  const before = Number(circles());
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -22.98, longitude: -43.22, accuracy: 10 });
+  await page.reload();
+  await page.getByTestId('privacy-hide-here').scrollIntoViewIfNeeded();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/places.png` });
+  await page.getByTestId('privacy-hide-here').click();
+  await expect(page.getByTestId('toast').last()).toContainText('Pronto.');
+  expect(Number(circles())).toBe(before + 1);
 });

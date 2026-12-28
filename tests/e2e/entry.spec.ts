@@ -11,7 +11,7 @@ async function signUp(page: Page, name = 'Nina Prado', email = 'nina@example.com
   await page.getByTestId('signup-name').fill(name);
   await page.getByTestId('signup-email').fill(email);
   await page.getByTestId('birth-date').fill('10041996');
-  await page.getByTestId('signup-password').fill('segredo-8');
+  await page.getByTestId('signup-password').fill('segredo-forte-8');
   await page.getByTestId('signup-terms').click();
   await page.getByTestId('signup-submit').click();
 }
@@ -147,7 +147,7 @@ test('forms explain what is wrong, in line', async ({ page }) => {
   for (const text of [
     'Escreva seu nome.',
     'Confira o e-mail.',
-    'pelo menos 8',
+    'pelo menos 12',
     'Aceite os termos',
   ]) {
     await expect(page.getByText(text)).toBeVisible();

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { SUPABASE_KEY, SUPABASE_URL } from '@/config/backend';
 
 import { rememberFaces } from '@/store/faces';
+import { useSession } from '@/store/session';
 
 import { ERROR_CODES, ServiceError, type ServiceErrorCode } from '../errors';
 import './crypto';
@@ -37,6 +38,18 @@ export const supabase = () =>
     global: { fetch: fetchWithLimit },
   }));
 
+/** Above zero while this screen itself changes the account. */
+let changing = 0;
+export const isChanging = () => changing > 0;
+export async function change<T>(action: () => Promise<T>): Promise<T> {
+  changing++;
+  try {
+    return await action();
+  } finally {
+    changing--;
+  }
+}
+
 const known = new Set<string>(ERROR_CODES);
 const BY_SQLSTATE: Record<string, ServiceErrorCode> = {
   '42501': 'not_allowed',
@@ -55,6 +68,8 @@ export function toServiceError(error: {
 }): ServiceError {
   if (error instanceof ServiceError) return error;
   const { code = '', message, status } = error;
+  // Turned on in another device, or the entry is halfway: the app asks for it before anything else.
+  if (message === 'needs_code' && !isChanging()) useSession.setState({ needsCode: true });
   if (known.has(message)) return new ServiceError(message as ServiceErrorCode);
   if (BY_SQLSTATE[code]) return new ServiceError(BY_SQLSTATE[code]);
   if (status === 429) return new ServiceError('rate_limited');

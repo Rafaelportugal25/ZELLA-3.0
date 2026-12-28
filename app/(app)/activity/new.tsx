@@ -9,7 +9,7 @@ import { SportPicker } from '@/components/feature/create/SportPicker';
 import { usePublish } from '@/components/feature/create/use-publish';
 import { WatchImport } from '@/components/feature/create/WatchImport';
 import { WorkoutFields } from '@/components/feature/create/WorkoutFields';
-import { Chip, SegmentedControl, TextField } from '@/components/ui';
+import { Chip, SegmentedControl, SwitchRow, TextField } from '@/components/ui';
 import { useCreateActivity } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
@@ -67,7 +67,7 @@ function readLive(neighborhood: string): NewActivity | null {
     distanceKm: stats.distanceKm && (Number(stats.distanceKm.toFixed(2)) || undefined),
     neighborhood,
     source: 'live',
-    visibility: 'public',
+    visibility: 'connections',
   };
 }
 
@@ -237,6 +237,15 @@ function Form({ me }: { me: UserView }) {
           accessibilityLabel={t.visibility}
         />
       </Field>
+      {visibility === 'private' ? null : (
+        <SwitchRow
+          label={t.showPlace}
+          text={t.showPlaceNote}
+          value={form.showPlace}
+          testID="workout-place"
+          onChange={(showPlace) => change({ showPlace })}
+        />
+      )}
     </Editor>
   );
 }

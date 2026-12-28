@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
@@ -133,3 +134,16 @@ export const sql = (query: string, isBare = false) =>
     ],
     { encoding: 'utf8' },
   );
+
+/** What an authenticator app would show. */
+export function codeFor(secret: string, now = Date.now()) {
+  const bits = [...secret.replace(/=+$/, '')]
+    .map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'))
+    .join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
+  const hash = createHmac('sha1', key).update(time).digest();
+  const start = hash[19] & 15;
+  return String((hash.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}

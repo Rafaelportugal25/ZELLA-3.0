@@ -1,0 +1,18 @@
+# One pull request a week with what is new, and the security ones as they come out.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    # Expo chooses the versions that work together: `npx expo install --fix`.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      small: { update-types: [minor, patch] }

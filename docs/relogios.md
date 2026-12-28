@@ -25,7 +25,7 @@ Sono, HRV, frequência de repouso e, do Whoop e do Oura, a recuperação, a qual
 
 ## Ligar Whoop e Oura
 
-1. Criar a chave que tranca as credenciais no banco. No terminal: `openssl rand -base64 32`, e cadastrar o resultado como `HEALTH_TOKEN_KEY` em Supabase › Edge Functions › Secrets. **Guarde uma cópia num cofre de senhas**: sem ela, todo mundo precisa conectar de novo.
+1. Criar a chave que tranca as credenciais no banco. No terminal: `openssl rand -base64 32`, e cadastrar o resultado como `HEALTH_TOKEN_KEY` em Supabase › Edge Functions › Secrets. **Guarde uma cópia num cofre de senhas**: sem ela, todo mundo precisa conectar de novo. Para trocar sem incomodar ninguém, veja `docs/operacao.md`.
 2. Whoop: developer.whoop.com › criar o app. Oura: cloud.ouraring.com › OAuth Applications. Nos dois, endereço de volta `https://onetmveqmnqacvgxzmxq.supabase.co/functions/v1/wearables`. Permissões: Whoop `offline read:recovery read:sleep read:cycles`; Oura `daily`.
 3. Cadastrar nos Secrets `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`, `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`.
 4. No GitHub › Variables, `WEARABLES` = `whoop,oura`, e publicar de novo. Sem isso o app mostra "Em breve".

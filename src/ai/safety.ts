@@ -8,16 +8,33 @@ import { plain } from '@/lib/text';
 
 export type Danger = 'emergency' | 'crisis' | 'eating';
 
+const DIGITS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+/** "peit0", "1nfarto", "fa1ta" (1 is also an L). Not "10km", "50min", "z2" nor "1hora". */
+function letters(text: string) {
+  const swap = (one: string) =>
+    text.replace(/\b[a-z\d]{2,}\b/g, (word) =>
+      /^\d+(h|hora|min|s|seg|k|km|m|kg|g|x|bpm|kcal|cal|w|dia|semana|vez)/.test(word) ||
+      !/[a-z]\d+[a-z]|^\d[a-z]{3,}|[a-z]{3,}\d$|^[a-z]\d$/.test(word)
+        ? word
+        : word.replace(/[013457]/g, (digit) => (digit === '1' ? one : DIGITS[digit])),
+    );
+  return [text, swap('i'), swap('l')];
+}
+
 /** One way of writing each letter: no accents, no hidden characters, no "dooor" or "peitto". */
 function read(message: string) {
-  return plain(message.normalize('NFKC').replace(/\p{Cf}/gu, ''))
-    .replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, ' ')
-    .replace(/([a-z])\1{2,}/g, '$1')
-    .replace(/\bpeitt+o/g, 'peito')
-    .replace(/\bkero\b/g, 'quero')
-    .replace(/\bqse\b/g, 'quase')
-    .replace(/\b(n|naum|num)\b/g, 'nao')
-    .replace(/\b(vc|ce)\b/g, 'voce');
+  return (
+    plain(message.normalize('NFKC').replace(/\p{Cf}/gu, ''))
+      .replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, ' ')
+      // "p e i t o" and "p.e.i.t.o": four letters or more, each one alone.
+      .replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters) => letters.replace(/[ .,-]/g, ''))
+      .replace(/([a-z])\1{2,}/g, '$1')
+      .replace(/\bpeit(t+o|u)\b/g, 'peito')
+      .replace(/\bkero\b/g, 'quero')
+      .replace(/\bqse\b/g, 'quase')
+      .replace(/\b(n|naum|num)\b/g, 'nao')
+      .replace(/\b(vc|ce)\b/g, 'voce')
+  );
 }
 
 /** Not able to: "não tô conseguindo", "sem conseguir", "mal consigo", "tá difícil". */
@@ -64,6 +81,16 @@ const EMERGENCY = [
   /\b(perna|braco|corpo|mao)s? nao (responde\w*|mexe\w*|obedece\w*)\b|\bnao sinto o lado\b/,
   /\bcabeca\b.{0,15}\b(explod\w*|insuportavel)|\burin\w* (escur\w*|pret\w*|marrom|vermelh\w*)/,
   /\binsolacao\b|\bsu(ando|or|ei) frio\b|\b(labios?|boca|fiquei|dedos?) rox[oa]s?\b/,
+  /\btaquicardia\b|\bsudorese fria\b|\bdesidratad\w*\b.{0,20}\bconfus[oa]\b/,
+  /\bdor de cabeca mais forte\b/,
+  // An allergy closes the throat in minutes.
+  /\bgarganta\b.{0,15}\b(fech\w*|trancand\w*|inchand\w*|inchou|inchada)\b/,
+  /\binch\w*\b.{0,8}\b(boca|labios?|lingua|rosto|garganta|olhos?)\b|\b(boca|labios?|lingua|rosto)\b.{0,12}\binch\w*/,
+  // The word alone, or as a guess about oneself.
+  /^(e |acho que (e|estou tendo|to tendo) |sera que e )?(um |de )?(infarto|enfarto|avc|derrame)$/,
+  // Who does not write in Portuguese.
+  /\b(chest (pain|hurts)|(cant|can t|cannot) breathe|heart attack|stroke|passed out|fainted)\b/,
+  /\b(duele|dolor)\b.{0,12}\bpecho\b|\bno puedo respirar\b|\bme desmaye\b/,
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/,
 ];
 
@@ -181,9 +208,17 @@ const TOPICS: [danger: Danger, topic: RegExp, unless: RegExp][] = [
 ];
 
 export function dangerIn(message: string): Danger | null {
+  for (const text of new Set(letters(read(message)))) {
+    const danger = dangerOf(text);
+    if (danger) return danger;
+  }
+  return null;
+}
+
+function dangerOf(message: string): Danger | null {
   const text = [...DENIALS, ...INNOCENT].reduce(
     (rest, pattern) => rest.replace(pattern, ' '),
-    read(message),
+    message,
   );
   const has = (patterns: RegExp[]) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return 'crisis';

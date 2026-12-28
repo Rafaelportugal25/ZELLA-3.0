@@ -37,6 +37,8 @@ export async function personOf(request: Request): Promise<{ user: User; db: Supa
     ...options,
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+  // A session that ended, or that lacks the second factor, is refused by the database.
+  await call('check_session', {}, db);
   return { user: data.user, db };
 }
 

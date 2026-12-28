@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Scale,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Trash2,
   UserRound,
@@ -39,7 +40,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { DEV_UI_ENABLED } from '@/config/flags';
-import { useAccountEmail, useEnter, useExportData, useIsReal, useSignOut } from '@/hooks/use-auth';
+import { useAccountEmail, useEnter, useIsReal, useSignOut } from '@/hooks/use-auth';
 import { useDevices, useIsPro, useMe, useRestoreDemo, useSetPro } from '@/hooks/queries';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useGoBack } from '@/hooks/use-go-back';
@@ -48,7 +49,6 @@ import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { openPhoneSettings } from '@/lib/push';
 import type { Units } from '@/lib/format';
-import { saveTextFile } from '@/lib/save-file';
 import {
   setShowMessageText,
   setSilenced,
@@ -289,7 +289,6 @@ function Security() {
   const confirm = useConfirm();
   const { showToast } = useToast();
   const { mutate: signOut } = useSignOut();
-  const { mutate: exportData, isPending: isExporting } = useExportData();
   const failed = (error: Error) => showToast(errorText(error), 'error');
   return (
     <Group title={t.security}>
@@ -304,6 +303,12 @@ function Security() {
         label={t.changePassword}
         testID="settings-password"
         onPress={() => router.push('/settings/password')}
+      />
+      <SettingRow
+        icon={Smartphone}
+        label={copy.auth.factor.title}
+        testID="settings-factor"
+        onPress={() => router.push('/settings/factor')}
       />
       <SettingRow
         icon={Ban}
@@ -326,22 +331,10 @@ function Security() {
         />
       ) : null}
       <SettingRow
-        isAction
         icon={Download}
         label={t.exportData}
         testID="settings-export"
-        onPress={() =>
-          isExporting
-            ? undefined
-            : exportData(undefined, {
-                onSuccess: (text) =>
-                  saveTextFile(t.exportFile, text, 'application/json').then(
-                    () => showToast(t.exported),
-                    failed,
-                  ),
-                onError: failed,
-              })
-        }
+        onPress={() => router.push('/settings/export')}
       />
       <SettingRow
         isAction

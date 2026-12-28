@@ -1,0 +1,4 @@
+Contact: https://github.com/Rafaelportugal25/ZELLA-3.0/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: pt, en
+Canonical: https://zellasports.com/.well-known/security.txt

@@ -29,7 +29,7 @@
 | O quê                  | Onde                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Endereços aceitos      | Authentication › URL Configuration: `Site URL` = o site; `Redirect URLs` = `<site>/auth/callback` e `zella://auth/callback` |
-| Senha                  | Authentication › Sign In: mínimo 8, _Require current password_ ligado                                                       |
+| Senha                  | Authentication › Sign In: mínimo **12**, com letra e número, e _Require current password_ ligado                                                       |
 | E-mail                 | Authentication › SMTP, com o domínio do ZELLA. Textos em `supabase/templates/`                                              |
 | Funções                | Edge Functions › Secrets: `APP_ORIGINS` = `https://zellasports.com,https://zella.usezella.workers.dev`, o principal primeiro                                                                  |
 | Banco chama as funções | SQL: `insert into app.settings values ('functions_url', '"https://<projeto>.supabase.co/functions/v1"')`                    |
@@ -58,6 +58,10 @@ Aparece primeiro na fila, como "Prioridade". **Minuta, falta o advogado aprovar.
 5. Alguém falando em se machucar: CVV, 188. Não suspenda só por isso.
 6. Anote quem avisou, quando e o número do protocolo.
 
+## Alguém perdeu o aplicativo do segundo fator
+
+A pessoa não consegue entrar, e **é assim que tem que ser**: senão o segundo fator não valeria nada. Só ajude depois de ter certeza de quem é (por exemplo, uma chamada de vídeo com alguém que a conhece; o e-mail sozinho não basta). Depois, no SQL Editor: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '…');`. Ela entra com a senha e liga de novo.
+
 ## Está funcionando?
 
 - `https://<projeto>.supabase.co/functions/v1/health` responde `ok: true` ou diz qual parte parou (`database`, `jobs`, `files`, `functions`, `errors`, `waiting`).
@@ -82,7 +86,7 @@ Crie a nova, cadastre, teste, e só então apague a antiga.
 | Aviso do Stripe (`whsec_…`)         | Stripe › Webhooks › _Roll secret_, com 24 h de sobra                                  | Avisos perdidos são buscados pela rotina de hora em hora                 |
 | Chave secreta do Supabase           | Project Settings › API Keys                                                           | As funções recebem a nova sozinhas; nada no app muda                     |
 | Senha do banco, tokens do Deploy    | Supabase / Cloudflare, depois GitHub › Environments                                   | Só a publicação usa                                                      |
-| `HEALTH_TOKEN_KEY`                  | Supabase › Secrets                                                                    | Quem usa Whoop ou Oura precisa conectar de novo. O app avisa cada pessoa |
+| `HEALTH_TOKEN_KEY`                  | Supabase › Secrets                                                                    | Nada: ponha a atual em `HEALTH_TOKEN_KEY_OLD`, a nova em `HEALTH_TOKEN_KEY`, espere 30 dias e apague a antiga |
 | `functions.cron` (chave interna)    | `update app.secrets set value = extensions.gen_random_bytes(32) where name = 'cron';` | Nada                                                                     |
 
 ## Quando algo dá errado
@@ -95,5 +99,7 @@ Crie a nova, cadastre, teste, e só então apague a antiga.
 | Chave vazou                | Trocar no painel do serviço **primeiro**, depois procurar onde vazou                                           |
 | Avisos ou relógios parados | `/health` em `waiting`; `functions_url` cadastrado?; Edge Functions › Logs                                     |
 | Suspeita de invasão        | Trocar chaves, _Sign out all users_, guardar os registros, chamar o advogado: a ANPD tem prazo de 3 dias úteis |
+
+**Manual completo, com os botões de emergência:** [security/MANUAL-DE-CRISE.md](../security/MANUAL-DE-CRISE.md).
 
 **Incidente, na ordem:** 1. pare o dano (suspender a conta, desligar a função ou pausar o projeto); 2. guarde os registros antes de mexer; 3. anote horário e o que foi visto; 4. conserte e teste no computador; 5. publique pela rotina normal; 6. conte a quem foi afetado e, se vazou dado pessoal, fale com o advogado no mesmo dia; 7. escreva um teste que pegaria o problema.

@@ -535,6 +535,7 @@ export const mockServices: Services = {
       ),
     // The demo has no GPS.
     setRouteShared: () => write(() => undefined),
+    hidePlace: () => write(() => undefined),
   },
 
   event: {
@@ -1084,9 +1085,6 @@ export const mockServices: Services = {
 
   // There is no team in the demo.
   team: {
-    factor: closed,
-    startFactor: closed,
-    confirmFactor: closed,
     queue: closed,
     decide: closed,
     appeals: closed,
