@@ -15,6 +15,7 @@ import {
   useToast,
   Wordmark,
 } from '@/components/ui';
+import { BACKEND_ENABLED } from '@/config/backend';
 import { photoSeed } from '@/data/photos';
 import { useAppRouter } from '@/hooks/use-app-router';
 import { useEnter, useSignInAsDemo } from '@/hooks/use-auth';
@@ -99,7 +100,9 @@ function Welcome() {
             testID="welcome-login"
             onPress={() => router.push('/login')}
           />
-          <Button full variant="ghost" label={t.demo} testID="welcome-demo" onPress={openDemo} />
+          {BACKEND_ENABLED ? null : (
+            <Button full variant="ghost" label={t.demo} testID="welcome-demo" onPress={openDemo} />
+          )}
         </View>
       </View>
     </Screen>

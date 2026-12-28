@@ -2,8 +2,8 @@ import { Platform } from 'react-native';
 
 import { BUILD } from '@/config/backend';
 import { useSession } from '@/store/session';
-import type { UserService } from '@/services/types';
-import type { Notification, PersonalRecord, ResumeItem, User } from '@/types/models';
+import type { ProfileChanges, UserService } from '@/services/types';
+import type { Notification, PersonalRecord, ResumeItem } from '@/types/models';
 
 import { ServiceError } from '../errors';
 import { ask, load, myId, run, supabase } from './client';
@@ -27,7 +27,7 @@ export async function loadMe() {
 }
 
 /** Only the columns a person may change by hand; the rest belongs to the server. */
-function columnsOf(changes: Partial<User>) {
+function columnsOf(changes: ProfileChanges) {
   const { name, headline, bio, city, neighborhood, sports, level, times, schedule } = changes;
   const { photo, cover, links, pinned } = changes;
   const goal =

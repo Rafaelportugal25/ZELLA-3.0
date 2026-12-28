@@ -1,3 +1,4 @@
+import type { ProfileChanges } from '@/services/types';
 import type {
   CityId,
   ProfileSection,
@@ -61,7 +62,7 @@ const isAddress = (link: string) => /^([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?$/i.tes
 /** What to save, or what is wrong. */
 export function readProfile(form: ProfileForm): {
   errors: ProfileErrors;
-  changes: Partial<User> | null;
+  changes: ProfileChanges | null;
 } {
   const name = form.name.trim().replace(/\s+/g, ' ');
   const links = linksOf(form.links);

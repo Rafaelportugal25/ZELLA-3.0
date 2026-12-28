@@ -11,7 +11,7 @@ async function signUp(page: Page, name = 'Nina Prado', email = 'nina@example.com
   await page.getByTestId('signup-name').fill(name);
   await page.getByTestId('signup-email').fill(email);
   await page.getByTestId('birth-date').fill('10041996');
-  await page.getByTestId('signup-password').fill('segredo-8');
+  await page.getByTestId('signup-password').fill('segredo-forte-8');
   await page.getByTestId('signup-terms').click();
   await page.getByTestId('signup-submit').click();
 }

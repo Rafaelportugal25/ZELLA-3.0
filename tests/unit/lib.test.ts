@@ -76,7 +76,7 @@ it('validates the login and signup forms', () => {
     name: ' ',
     email: 'x',
     birthDate: '31/02/1990',
-    password: '1234567',
+    password: 'curta-e-1',
     terms: false,
   };
   expect(Object.keys(formErrors(SignupForm, empty)).sort()).toEqual([
@@ -90,23 +90,27 @@ it('validates the login and signup forms', () => {
     name: 'Nina',
     email: 'n@x.com',
     birthDate: '25/03/1994',
-    password: 'maré-alta-9',
+    password: 'maré-alta-2026',
     terms: true,
   };
   expect(SignupForm.parse(filled).birthDate).toBe('1994-03-25');
   expect(
-    formErrors(NewPasswordForm, { current: '', next: 'maré-alta-9', repeat: 'maré-alta' }),
+    formErrors(NewPasswordForm, { current: '', next: 'maré-alta-2026', repeat: 'maré-alta-20' }),
   ).toEqual({
     repeat: copy.auth.errors.repeat,
   });
-  expect(formErrors(SignupForm, { ...filled, password: 'senha123', name: 'Equipe ZELLA' })).toEqual(
+  expect(formErrors(SignupForm, { ...filled, password: 'senha1234567', name: 'Equipe ZELLA' })).toEqual(
     {
       password: copy.errors.weak_password,
       name: copy.errors.name_reserved,
     },
   );
+  // One short of twelve.
+  expect(formErrors(SignupForm, { ...filled, password: 'mare-alta-9' })).toEqual({
+    password: copy.auth.errors.password,
+  });
   // The server refuses both, so the form says why first.
-  for (const password of ['maré-alta-nove', '73915-2846', 'éãõç-7391'])
+  for (const password of ['maré-alta-nove', '73915-2846-55', 'éãõç-7391-2026'])
     expect(formErrors(SignupForm, { ...filled, password })).toEqual({
       password: copy.auth.errors.passwordMix,
     });

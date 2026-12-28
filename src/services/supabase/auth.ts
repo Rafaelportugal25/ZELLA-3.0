@@ -20,7 +20,6 @@ import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 
 import { ServiceError, type ServiceErrorCode } from '../errors';
-import { signInAsDemo } from '../mock/auth';
 import { run, invoke, closeClient, supabase, toServiceError } from './client';
 import { loadMe } from './user';
 
@@ -157,10 +156,8 @@ function paramsOf(url: string) {
 }
 
 export const auth: AuthService = {
-  signInAsDemo: async () => {
-    if (useSession.getState().isReal) await leave('local');
-    signInAsDemo();
-  },
+  // Invented people and a pretend Pro have no place next to real accounts.
+  signInAsDemo: () => Promise.reject(new ServiceError('not_allowed')),
   signIn: (email, password, captchaToken) =>
     change(async () => {
       const { data } = await wait(
@@ -326,6 +323,9 @@ export const auth: AuthService = {
       forgetAccount();
       onEnd();
     };
+    // Who was in the demo of an earlier version of this site.
+    const { isReal: wasReal, userId: earlier } = useSession.getState();
+    if (earlier && !wasReal) setTimeout(end, 0);
     const { data } = supabase().auth.onAuthStateChange((event, session) => {
       const { isReal, userId } = useSession.getState();
       if (!isReal) return;

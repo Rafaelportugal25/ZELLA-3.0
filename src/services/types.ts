@@ -250,6 +250,29 @@ export interface Prefs {
   /** The words of a message may appear on the locked screen. */
   showMessageText: boolean;
 }
+/** All that a person may change in the profile. XP, streak, Pro and roles are of the server alone. */
+export type ProfileChanges = Partial<
+  Pick<
+    User,
+    | 'name'
+    | 'headline'
+    | 'bio'
+    | 'city'
+    | 'neighborhood'
+    | 'sports'
+    | 'level'
+    | 'times'
+    | 'schedule'
+    | 'photo'
+    | 'cover'
+    | 'links'
+    | 'pinned'
+    | 'goal'
+    | 'visibility'
+    | 'records'
+    | 'resume'
+  >
+>;
 export interface UserService {
   /** Choices that follow the account. */
   prefs(): Promise<Prefs>;
@@ -258,7 +281,7 @@ export interface UserService {
   setPrefs(prefs: Prefs): Promise<void>;
   me(): Promise<UserView>;
   byId(id: string): Promise<UserView>;
-  update(changes: Partial<User>): Promise<void>;
+  update(changes: ProfileChanges): Promise<void>;
   /** Consecutive training days. */
   streak(): Promise<number>;
   xpHistory(): Promise<XpEntry[]>;

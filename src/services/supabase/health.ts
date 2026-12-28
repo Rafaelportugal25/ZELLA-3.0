@@ -184,7 +184,7 @@ export const health: HealthService = {
       startedAt: from.toISOString(),
       neighborhood: me.neighborhood,
       source: 'watch',
-      visibility: 'public',
+      visibility: 'connections',
     }));
   },
   history: healthHistory,

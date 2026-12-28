@@ -33,6 +33,15 @@ beforeEach(async () => {
   await services.restoreDemo();
 });
 
+describe('what a workout tells by itself', () => {
+  it('goes only to the connections and without the neighborhood, until the person says so', () => {
+    const typed = { duration: { h: '0', m: '30', s: '0' } };
+    expect(emptyForm('run').visibility).toBe('connections');
+    expect(read(typed).activity).toMatchObject({ visibility: 'connections', neighborhood: '' });
+    expect(read({ ...typed, showPlace: true }).activity?.neighborhood).toBe('Leblon');
+  });
+});
+
 describe('workout form', () => {
   it('asks only for the numbers of the sport, never for the ones it can work out', () => {
     expect(fieldsOf('run')).toEqual(expect.arrayContaining(['distance']));
@@ -49,7 +58,7 @@ describe('workout form', () => {
       durationSec: 3600,
       title: 'Corrida de manhã',
       source: 'manual',
-      neighborhood: 'Leblon',
+      neighborhood: '',
       startedAt: new Date(2026, 10, 18, 11).toISOString(),
     });
     expect(activity?.distanceKm).toBeUndefined();
@@ -140,7 +149,8 @@ describe('workout form', () => {
     const form = fillForm({ ...emptyForm(base.sport), title: 'Meu título' }, base);
     const { errors, activity } = readForm(form, 'Leblon');
     expect(errors).toEqual({});
-    expect(activity).toEqual({ ...base, title: 'Meu título' });
+    const quiet = { visibility: 'connections', neighborhood: '' };
+    expect(activity).toEqual({ ...base, title: 'Meu título', ...quiet });
     const edited = readForm({ ...form, duration: { h: '0', m: '59', s: '0' } }, 'Leblon');
     expect(edited.activity).toMatchObject({ source: 'manual', calories: undefined });
   });
