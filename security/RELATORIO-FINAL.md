@@ -22,7 +22,7 @@ Atacamos o ZELLA como atacaria um perseguidor, um golpista, um concorrente e um 
 1. A idade é só digitada, e a lei parece pedir mais que isso.
 2. Saúde e rotas estão legíveis para quem conseguir uma cópia do banco ou entrar no seu painel.
 3. Quem invadir o **seu** e-mail ou os seus painéis leva tudo. Só você resolve, com chave física.
-4. Não há cópia de segurança do banco em produção.
+4. O banco tem cópia diária desde o plano Pro (28/12/2026), mas nenhuma foi restaurada ainda, e as fotos não têm cópia.
 5. Ninguém de fora testou ainda.
 
 **Veredito: lançar beta fechado**, com adultos convidados. **Não abra ao público com dados reais de saúde** antes de um teste de invasão feito por pessoas independentes. Nenhum app é impossível de invadir; o objetivo é ser difícil, limitar o estrago e perceber rápido.
@@ -31,12 +31,12 @@ Atacamos o ZELLA como atacaria um perseguidor, um golpista, um concorrente e um 
 
 Tabela completa, com impacto, correção, teste e commit, em [02-ACHADOS.md](02-ACHADOS.md).
 
-| Gravidade | Achadas | Corrigidas | No ar |
-| --- | --- | --- | --- |
-| Crítica | 0 | – | – |
-| Alta | 3 (casa pela rota, emergência no Coach, treino público) | 3 | sim |
-| Média | 10 | 10 | sim |
-| Baixa | 2 | 2 | sim |
+| Gravidade | Achadas                                                 | Corrigidas | No ar |
+| --------- | ------------------------------------------------------- | ---------- | ----- |
+| Crítica   | 0                                                       | –          | –     |
+| Alta      | 3 (casa pela rota, emergência no Coach, treino público) | 3          | sim   |
+| Média     | 10                                                      | 10         | sim   |
+| Baixa     | 2                                                       | 2          | sim   |
 
 O Coach está desligado no ar, então a falha dele não atinge ninguém hoje.
 
@@ -44,28 +44,28 @@ Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de ver
 
 ## 3. Provas
 
-| O que rodou | Resultado |
-| --- | --- |
-| Regras do app (Jest) | 590 passaram |
-| Banco: papéis, ataques e prazos (pgTAP) | 1.261 passaram |
-| Site com contas reais, no servidor local | 68 de 68 passaram |
-| Demonstração no navegador | 234 passaram; 128 não se aplicam à versão e são puladas de propósito |
-| Cópia do banco aberta em outro banco | 112 tabelas iguais, cerca de 8 segundos |
-| Segredos em todo o histórico | Nenhum. Os alertas eram valores inventados de teste |
-| `/security-review` | Nenhuma falha alta ou média. Só leitura, e feita antes das três últimas correções (A13, A14 e A15) |
-| No ar: banco igual ao testado | 477 funções e 153 regras de acesso idênticas; 358 arquivos do site idênticos |
+| O que rodou                                   | Resultado                                                                                                                                                                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras do app (Jest)                          | 590 passaram                                                                                                                                                                                                                                                     |
+| Banco: papéis, ataques e prazos (pgTAP)       | 1.261 passaram                                                                                                                                                                                                                                                   |
+| Site com contas reais, no servidor local      | 68 de 68 passaram                                                                                                                                                                                                                                                |
+| Demonstração no navegador                     | 234 passaram; 128 não se aplicam à versão e são puladas de propósito                                                                                                                                                                                             |
+| Cópia do banco aberta em outro banco          | 112 tabelas iguais, cerca de 8 segundos                                                                                                                                                                                                                          |
+| Segredos em todo o histórico                  | Nenhum. Os alertas eram valores inventados de teste                                                                                                                                                                                                              |
+| `/security-review`                            | Nenhuma falha alta ou média. Só leitura, e feita antes das três últimas correções (A13, A14 e A15)                                                                                                                                                               |
+| No ar: banco igual ao testado                 | 477 funções e 153 regras de acesso idênticas; 358 arquivos do site idênticos                                                                                                                                                                                     |
 | No ar, com uma conta simulada, apagada no fim | Com a senha e sem o código: tabela, função, relógios e canal ao vivo recusados. Com o código: tabela e canal abrem. Canal de outra pessoa, lista de perfis, treino sem duração e chave antiga depois de "sair de todos": recusados. Baixar os dados pede a senha |
 
 ## 4. BLA: não aplicar
 
 Testado o pacote 3.15.0, sem internet, numa cópia do site.
 
-| Pergunta | Resposta |
-| --- | --- |
-| O pacote é perigoso? | Nada estranho encontrado. Os arquivos `SECURITY.md` e `docs/cli-and-mcp.md` não vêm no pacote |
+| Pergunta                     | Resposta                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| O pacote é perigoso?         | Nada estranho encontrado. Os arquivos `SECURITY.md` e `docs/cli-and-mcp.md` não vêm no pacote                                            |
 | O alerta `lane-independence` | Era palpite sobre código de bibliotecas. Nesta versão não apareceu mais, mas ele só lê os primeiros 400 mil de 2,9 milhões de caracteres |
-| Funcionou? | Sim, em 64 arquivos |
-| Tamanho | Na cópia testada, **de 1,3 MB para 6,9 MB comprimidos. O limite era crescer 10%** |
+| Funcionou?                   | Sim, em 64 arquivos                                                                                                                      |
+| Tamanho                      | Na cópia testada, **de 1,3 MB para 6,9 MB comprimidos. O limite era crescer 10%**                                                        |
 
 Com mais de 5 vezes o tamanho, o app ficaria lento no 4G. E ele não protegeria nada de importante: pontos, Pro, ranking e regras já estão no servidor. Por isso não testamos 4G nem a CSP com ele.
 
@@ -87,7 +87,7 @@ Com mais de 5 vezes o tamanho, o app ficaria lento no 4G. E ele não protegeria 
 - [x] Autorização de saúde separada, registrada e com volta: `95_privacy`, `health.spec`
 - [ ] **Menores.** Só 18+, decidido e feito, mas por data digitada
 - [ ] **Testes barrando o merge.** Eles rodam na CI, mas a `main` não está protegida: hoje dá para passar por cima
-- [ ] **Cópia de segurança restaurada.** Provado no computador; falta com a cópia do Supabase, que pede plano pago
+- [ ] **Cópia de segurança restaurada.** Provado no computador; falta com uma cópia feita pelo Supabase (plano Pro desde 28/12/2026)
 - [x] Segundo ataque concluído: nenhuma crítica ou alta; duas médias, corrigidas. A correção delas foi testada, mas não passou por outra revisão independente
 
 ## 6. O que só você pode fazer
@@ -115,10 +115,10 @@ Com mais de 5 vezes o tamanho, o app ficaria lento no 4G. E ele não protegeria 
 
 ## 7. Rotina
 
-| Quando | O quê |
-| --- | --- |
-| Cada mudança | A CI roda tudo. Não junte com vermelho |
-| Toda semana | Fila da moderação; Supabase › Logs › Auth (muitos erros de senha?); pedidos do Dependabot |
-| Todo mês | Supabase › Advisors; quem está na equipe; gasto do Coach; quem tem acesso a cada painel |
+| Quando         | O quê                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Cada mudança   | A CI roda tudo. Não junte com vermelho                                                         |
+| Toda semana    | Fila da moderação; Supabase › Logs › Auth (muitos erros de senha?); pedidos do Dependabot      |
+| Todo mês       | Supabase › Advisors; quem está na equipe; gasto do Coach; quem tem acesso a cada painel        |
 | A cada 3 meses | Abrir uma cópia do banco; ensaiar o [manual de crise](MANUAL-DE-CRISE.md); repetir este ataque |
-| Todo ano | Trocar as chaves; revisar os textos; teste externo |
+| Todo ano       | Trocar as chaves; revisar os textos; teste externo                                             |
