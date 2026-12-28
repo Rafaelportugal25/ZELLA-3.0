@@ -72,6 +72,25 @@ select is_empty($$select 1 from public.activity_routes$$, 'and the table itself 
 select t.login('ana');
 select throws_ok($$select public.save_route(t.x(10), '[["a","b"],[1,2]]')$$, 'P0001', 'invalid', 'a route is made of numbers');
 
+-- Out of every phone: the key that is still good for an hour is not listened to.
+select t.root();
+insert into auth.sessions (id, user_id, created_at, updated_at) values (t.x(80), t.id('ana'), now(), now());
+create function t.with_session(who text, session uuid) returns void language plpgsql as $$ begin
+  perform t.login(who);
+  perform set_config('request.jwt.claims', (auth.jwt() || jsonb_build_object('session_id', session))::text, true);
+end $$;
+grant execute on function t.with_session to authenticated, anon;
+select t.with_session('ana', t.x(80));
+select lives_ok($$select public.my_xp()$$, 'a session that is open');
+select lives_ok($$select public.feed('forYou')$$, 'reads too');
+select t.root(); select t.with_session('bia', t.x(80));
+select throws_ok($$select public.feed('forYou')$$, 'P0001', 'signed_out', 'the session of another person is not hers');
+select t.root(); delete from auth.sessions where id = t.x(80);
+select t.with_session('ana', t.x(80));
+select throws_ok($$select public.feed('forYou')$$, 'P0001', 'signed_out', 'after leaving, it reads nothing');
+select throws_ok($$select public.publish_post(t.x(81), '{"type":"photo","sport":"run","text":"x"}')$$, 'P0001', 'signed_out', 'nor writes');
+select t.root(); select t.login('ana');
+
 -- The copy of the data.
 select is(public.export_data() -> 'account' ->> 'email', 'ana@test.local', 'the copy has the account');
 select is(public.export_data() ->> 'birth_date', '1995-05-05', 'and what only she can see');

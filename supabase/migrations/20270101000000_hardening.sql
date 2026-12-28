@@ -229,4 +229,103 @@ begin
     'completed', to_jsonb(done), 'xp', xp);
 end $function$;
 
+/* ---------- Leaving everywhere is leaving now ---------- */
+
+-- A key of access lives for an hour, also after "sair de todos os aparelhos". The one of a session
+-- that ended is not listened to any more.
+create function app.has_left() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select auth.jwt() ->> 'session_id' is not null
+    and not exists (select from auth.sessions s where s.id = (auth.jwt() ->> 'session_id')::uuid and s.user_id = auth.uid());
+$$;
+revoke execute on function app.has_left() from public, anon, authenticated;
+CREATE OR REPLACE FUNCTION app.require_me()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare me public.profiles;
+begin
+  if auth.uid() is null or app.has_left() then perform app.fail('signed_out'); end if;
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null then perform app.fail('signed_out'); end if;
+  if not me.onboarded or not app.age_ok(me.id)
+    or (me.status = 'suspended' and coalesce(me.suspended_until, 'infinity') > now())
+  then perform app.fail('not_allowed'); end if;
+  return me.id;
+end $function$;
+CREATE OR REPLACE FUNCTION app.scope(looks_around boolean DEFAULT true)
+ RETURNS app.viewer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v app.viewer;
+begin
+  v.id := auth.uid();
+  if v.id is null or app.has_left() then raise exception 'signed_out' using errcode = 'P0001'; end if;
+  if looks_around and not app.is_adult() then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  v.connected := array(select case when low_id = v.id then high_id else low_id end
+    from public.connections where v.id in (low_id, high_id) and accepted_at is not null);
+  v.following := array(select followed_id from public.follows where follower_id = v.id);
+  v.hidden := array(select blocked_id from public.blocks where blocker_id = v.id
+    union select blocker_id from public.blocks where blocked_id = v.id);
+  v.muted := array(select muted_id from public.mutes where user_id = v.id);
+  return v;
+end $function$;
+
+/* ---------- Keys of the watches ---------- */
+
+-- A closed key says whose it is, so the ones to give back need to know it too. The line goes away
+-- when the maker takes the key back, or after three tries.
+alter table health.revocations add column owner uuid;
+create or replace function app.queue_revocation() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into health.revocations (owner, device, access_token, refresh_token)
+  values (old.user_id, old.device, old.access_token, old.refresh_token);
+  perform app.call_function('wearables');
+  return old;
+end $$;
+CREATE OR REPLACE FUNCTION app.health_keep(person uuid, what device_id, access_ text, refresh_ text, expires timestamp with time zone, version text, claim timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform app.lock_person(person);
+  if version is not null then
+    perform app.allow_devices(person, version);
+    insert into health.device_connections (user_id, device, claimed_until) values (person, what, now() + interval '5 minutes')
+    on conflict on constraint device_connections_pkey do update set is_broken = false, failures = 0, claimed_until = excluded.claimed_until, next_sync_at = now();
+  end if;
+  -- Disconnected, or connected again, meanwhile: the new key goes back to the maker.
+  if not exists (select from health.device_connections c where c.user_id = person and c.device = what
+    and (version is not null or c.claimed_until = claim)) then
+    insert into health.revocations (owner, device, access_token, refresh_token) values (person, what, decode(access_, 'base64'), decode(refresh_, 'base64'));
+    return;
+  end if;
+  insert into health.device_tokens as t (user_id, device, access_token, refresh_token, expires_at)
+  values (person, what, decode(access_, 'base64'), decode(refresh_, 'base64'), expires)
+  on conflict on constraint device_tokens_pkey do update set access_token = excluded.access_token,
+    refresh_token = coalesce(excluded.refresh_token, t.refresh_token), expires_at = excluded.expires_at;
+end $function$;
+CREATE OR REPLACE FUNCTION app.health_revocations(done bigint[], again bigint[])
+ RETURNS jsonb
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  -- After three tries the key is let go: by then it has expired, or the maker is gone.
+  delete from health.revocations r where r.id = any (done) or (r.id = any (again) and r.tries >= 3);
+  with due as (select r.id from health.revocations r where r.try_at <= now() and cardinality(done) + cardinality(again) = 0 order by r.id limit 20 for update skip locked),
+  taken as (update health.revocations r set tries = r.tries + 1, try_at = now() + interval '6 hours' from due where r.id = due.id returning r.*)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', owner, 'device', device, 'access', encode(access_token, 'base64'),
+    'refresh', encode(refresh_token, 'base64'))), '[]') from taken;
+$function$;
+
 select app.expose();
