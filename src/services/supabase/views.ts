@@ -28,6 +28,7 @@ const count = z.number().int().nonnegative();
 const flag = z.boolean().default(false);
 
 export const PersonView = User.extend({
+  stats: User.shape.stats.extend({ minutes: count.optional() }),
   isMe: z.boolean(),
   connection: z.enum(['none', 'sent', 'received', 'connected']),
   isFollowing: z.boolean(),
@@ -35,7 +36,11 @@ export const PersonView = User.extend({
   onboarded: z.boolean().optional(),
   hasBirthDate: z.boolean().optional(),
   isStaff: z.boolean().optional(),
-}).transform((user) => ({ ...user, tier: tierFor(user.xp) }));
+}).transform(({ stats: { minutes, ...stats }, ...user }) => ({
+  ...user,
+  stats: minutes === undefined ? stats : { ...stats, hours: Math.round(minutes / 6) / 10 },
+  tier: tierFor(user.xp),
+}));
 
 export const PostView = z.intersection(
   Post,

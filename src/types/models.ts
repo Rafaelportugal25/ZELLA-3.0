@@ -26,8 +26,15 @@ export type CityId = z.infer<typeof CityId>;
 export const Level = z.enum(['beginner', 'intermediate', 'advanced']);
 export type Level = z.infer<typeof Level>;
 
-export const TrainingTime = z.enum(['early', 'lunch', 'evening', 'weekend']);
+export const TrainingTime = z.enum(['early', 'lunch', 'afternoon', 'evening', 'weekend']);
 export type TrainingTime = z.infer<typeof TrainingTime>;
+/** Days (Monday is 1) and hours ("14:00") when a person trains. */
+export const TrainingSlot = z.object({
+  days: z.array(z.number().int().min(1).max(7)),
+  from: z.string(),
+  to: z.string(),
+});
+export type TrainingSlot = z.infer<typeof TrainingSlot>;
 
 export const DeviceId = z.enum(['apple_health', 'health_connect', 'garmin', 'whoop', 'oura']);
 export type DeviceId = z.infer<typeof DeviceId>;
@@ -117,6 +124,8 @@ export const User = z.object({
   sports: z.array(SportId),
   level: Level,
   times: z.array(TrainingTime),
+  /** The exact days and hours. Only the person sees them. */
+  schedule: z.array(TrainingSlot).optional(),
   goal: Goal.optional(),
   xp: count,
   isPro: z.boolean(),
@@ -126,7 +135,13 @@ export const User = z.object({
   followersCount: count.optional(),
   followingIds: z.array(id),
   /** Totals for the last 12 months. */
-  stats: z.object({ workouts: count, km: count, hours: count, races: count }),
+  stats: z.object({
+    workouts: count,
+    km: count,
+    steps: count.default(0),
+    hours: z.number().nonnegative(),
+    races: count,
+  }),
   records: z.array(PersonalRecord),
   resume: z.array(ResumeItem),
   medalIds: z.array(id),
@@ -158,6 +173,7 @@ export const Activity = z.object({
   startedAt: isoDate,
   durationSec: z.number().int().positive(),
   distanceKm: z.number().positive().optional(),
+  steps: count.optional(),
   elevationM: count.optional(),
   avgHr: z.number().int().positive().optional(),
   maxHr: z.number().int().positive().optional(),
@@ -176,7 +192,10 @@ export const Activity = z.object({
 });
 export type Activity = z.infer<typeof Activity>;
 
-export const NewActivity = Activity.omit({ id: true, userId: true });
+export const NewActivity = Activity.omit({ id: true, userId: true }).extend({
+  /** The person chose the hour, so it cannot move to make room for another workout. */
+  isExact: z.boolean().optional(),
+});
 export type NewActivity = z.infer<typeof NewActivity>;
 
 /** What a watch did not measure is missing: no watch tells everything. */

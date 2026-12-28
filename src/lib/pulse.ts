@@ -7,7 +7,7 @@ import { copy } from './copy';
 import { formatDuration } from './format';
 
 const totals = (activities: Activity[]): WeekTotals => ({
-  km: activities.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0),
+  steps: activities.reduce((sum, a) => sum + (a.steps ?? 0), 0),
   hours: activities.reduce((sum, a) => sum + a.durationSec / 3600, 0),
   workouts: activities.length,
 });
@@ -23,8 +23,9 @@ export function myNumbers(
       return days >= from && days < to;
     });
   const paceOf = (list: Activity[]) => {
-    const sum = totals(list.filter((a) => a.sport === 'run'));
-    return sum.km > 0 ? (sum.hours * 3600) / sum.km : null;
+    const runs = list.filter((a) => a.sport === 'run' && a.distanceKm);
+    const km = runs.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0);
+    return km > 0 ? runs.reduce((sum, a) => sum + a.durationSec, 0) / km : null;
   };
   const current = paceOf(between(0, 30));
   const before = paceOf(between(30, 60));

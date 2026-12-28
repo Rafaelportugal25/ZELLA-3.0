@@ -16,19 +16,19 @@ import { sports } from '@/data/sports';
 import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { formatDay } from '@/lib/dates';
-import { formatDuration, formatNumber, paceIn } from '@/lib/format';
+import { formatDuration, formatNumber, formatSteps, paceIn } from '@/lib/format';
 import type { Insights, SportShare } from '@/lib/insights';
 import { hoursText } from '@/lib/plan';
 import { blueAt, space, useTheme } from '@/theme';
 
 const t = copy.insights;
 
-/** Hours and kilometers, with the change over the same time before. */
+/** Hours and steps, with the change over the same time before. */
 export function Totals({ insights }: { insights: Insights }) {
   const { period, totals, previous } = insights;
   const items = [
     { id: 'hours', label: t.hours, unit: 'h', decimals: period === 'year' ? 0 : 1 },
-    { id: 'km', label: t.km, unit: 'km', decimals: 0 },
+    { id: 'steps', label: t.steps, unit: undefined, decimals: 0 },
   ] as const;
   return (
     <View style={styles.row}>
@@ -41,7 +41,7 @@ export function Totals({ insights }: { insights: Insights }) {
             <StatBlock
               size={i === 0 ? 'metricXl' : 'metric'}
               label={label}
-              value={value}
+              value={id === 'steps' ? formatSteps(value) : value}
               unit={unit}
               decimals={decimals}
               delta={previous ? { value: round(value - round(previous[id])), decimals } : undefined}

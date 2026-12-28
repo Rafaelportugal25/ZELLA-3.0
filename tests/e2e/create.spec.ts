@@ -73,6 +73,40 @@ test('each sport asks for its own numbers', async ({ page }) => {
   await expect(page.getByTestId('field-distance')).toHaveCount(0);
 });
 
+test('the day, the hour, the steps and the calories are the ones the person says', async ({
+  page,
+}) => {
+  await page.goto('/activity/new');
+  await page.getByTestId('chip-tennis').click();
+  await page.getByTestId('time-m').fill('30');
+  await page.getByTestId('field-steps').fill('3200');
+  await page.getByTestId('field-calories').fill('250');
+  await page.getByTestId('workout-start').fill('2599');
+  await page.getByTestId('publish').click();
+  await expect(page.getByText('Use uma hora como 18:30.')).toBeVisible();
+  await page.getByTestId('workout-start').fill('');
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('toast').last()).toContainText('+40 XP');
+  await expect(page.getByTestId('day-numbers')).toContainText('3.200');
+  await expect(page.getByTestId('day-numbers')).toContainText('250');
+
+  await page.goto('/activity/new');
+  await page.getByTestId('time-m').fill('30');
+  await page.getByTestId('day-other').click();
+  await page.getByTestId('workout-date').fill('01012020');
+  await page.getByTestId('publish').click();
+  await expect(page.getByText('Use uma data do último ano.')).toBeVisible();
+  const old = new Date(Date.now() - 20 * 86_400_000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  await page
+    .getByTestId('workout-date')
+    .fill(`${two(old.getDate())}${two(old.getMonth() + 1)}${old.getFullYear()}`);
+  await page.getByTestId('workout-start').fill('0645');
+  await page.getByTestId('workout-title').fill('Treino antigo');
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('toast').last()).toContainText('Treino publicado');
+});
+
 test('a private workout is saved without a post', async ({ page }) => {
   await page.goto('/activity/new');
   await page.getByTestId('time-m').fill('40');
@@ -110,8 +144,8 @@ test('a workout comes from the watch, once', async ({ page }) => {
 test('live: starts from the plan, pauses, survives a reload and can be discarded', async ({
   page,
 }) => {
-  await page.goto('/home');
-  await page.getByTestId('day-start').click();
+  await page.goto('/plan');
+  await page.getByTestId('plan-start').click();
   await page.getByTestId('live-start').click();
   const clock = page.getByTestId('live-clock');
   await expect(clock).toHaveText('00:02', { timeout: 4000 });
@@ -204,7 +238,7 @@ test('a story: publish, watch, remove', async ({ page }) => {
 
 test('only founders see "Criar evento"', async ({ page }) => {
   await page.goto('/home');
-  await expect(page.getByTestId('day-start')).toBeVisible();
+  await expect(firstPost(page)).toBeVisible();
   await create(page, 'event');
   await expect(page.getByTestId('screen-event-new')).toBeVisible();
 });

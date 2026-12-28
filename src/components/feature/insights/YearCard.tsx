@@ -6,13 +6,12 @@ import { photoSeed } from '@/data/photos';
 import { sports } from '@/data/sports';
 import { usePicture } from '@/hooks/use-picture';
 import { copy } from '@/lib/copy';
-import { formatNumber } from '@/lib/format';
-import { bestRecord, recordValue } from '@/lib/profile';
+import { bestRecord, recordValue, statLabel, statText } from '@/lib/profile';
 import type { UserView } from '@/services';
 import { radius, space, ThemeScope } from '@/theme';
 
 const t = copy.insights.year;
-const NUMBERS = ['workouts', 'km', 'hours', 'races'] as const;
+const NUMBERS = ['workouts', 'steps', 'hours', 'races'] as const;
 
 /** The year in one picture, to share. */
 export function YearCard({ me }: { me: UserView }) {
@@ -29,8 +28,8 @@ export function YearCard({ me }: { me: UserView }) {
           <View style={styles.numbers}>
             {NUMBERS.map((id) => (
               <View key={id} style={styles.number}>
-                <Text variant="metricXl">{formatNumber(me.stats[id])}</Text>
-                <Text variant="callout">{t[id]}</Text>
+                <Text variant="metricXl">{statText(id, me.stats[id])}</Text>
+                <Text variant="callout">{statLabel(id, me.stats[id]).toLowerCase()}</Text>
               </View>
             ))}
           </View>

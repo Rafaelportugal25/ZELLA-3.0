@@ -79,6 +79,15 @@ export function parseFutureDate(text: string, now = new Date()): Date | null {
   return days >= 1 && days <= 730 ? date : null;
 }
 
+/** Reads dd/mm/yyyy. Null when it is not a real day of the last year, today included. */
+export function parsePastDate(text: string, now = new Date()): Date | null {
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(text)) return null;
+  const date = parse(text, 'dd/MM/yyyy', at(now, 0));
+  if (!isValid(date)) return null;
+  const days = differenceInCalendarDays(now, date);
+  return days >= 0 && days < 365 ? date : null;
+}
+
 /** "Outubro", with the year when it is another one. */
 export const monthTitle = (month: Date) => {
   const name = monthName(month);

@@ -78,7 +78,8 @@ export async function finishOnboarding(page: Page) {
   await page.getByTestId('city-rj').click();
   await page.getByTestId('neighborhood-search').fill('ipan');
   await page.getByRole('button', { name: 'Ipanema' }).click();
-  await page.getByRole('button', { name: 'Manhã cedo' }).click();
+  await page.getByRole('checkbox', { name: 'Terça' }).click();
+  await page.getByTestId('period-dawn').click();
   await step(page, 'step-next').click();
   for (const n of [4, 5]) {
     await expect(page.getByTestId(`step-${n}`)).toBeVisible();

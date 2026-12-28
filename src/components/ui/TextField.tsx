@@ -68,6 +68,7 @@ export function TextField({
           styles.field,
           multiline ? styles.tall : null,
           floating ? styles.floating : null,
+          suffix ? styles.withUnit : null,
           {
             backgroundColor: floating ? colors.surface2 : colors.surface,
             borderColor: invalid
@@ -118,6 +119,7 @@ export function TextField({
             styles.input,
             multiline ? styles.multiline : null,
             floating ? styles.lowered : null,
+            suffix ? styles.beforeUnit : null,
             { color: colors.ink },
             inputStyle,
           ]}
@@ -177,7 +179,10 @@ const styles = StyleSheet.create({
   innerUp: { top: 9, fontSize: 12, lineHeight: 16 },
   innerDown: { top: 17, fontSize: 16, lineHeight: 22 },
   lowered: { paddingTop: 18 },
-  suffix: { paddingRight: space.lg },
+  suffix: { paddingRight: space.md },
+  // Three of them share a row, and the number must fit.
+  withUnit: { paddingLeft: space.md, gap: space.xs },
+  beforeUnit: { paddingRight: 0 },
   // Here the line height matters, and there is no centering to break.
   multiline: { paddingVertical: space.md, lineHeight: 22, textAlignVertical: 'top' },
   // No line height: iOS would push the text off center.

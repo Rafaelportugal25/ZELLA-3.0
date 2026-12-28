@@ -8,17 +8,19 @@ import { photoSeed } from '@/data/photos';
 import { cities } from '@/data/places';
 import { useUpdateProfile } from '@/hooks/queries';
 import { copy } from '@/lib/copy';
+import { isSchedule, scheduleChanges } from '@/lib/schedule';
 import { plain } from '@/lib/text';
 import { useOnboarding } from '@/store/onboarding';
 import { gradients, radius, space, ThemeScope, useTheme, scrimStops } from '@/theme';
-import { TrainingTime, type CityId } from '@/types/models';
+import type { CityId } from '@/types/models';
 
+import { ScheduleEditor } from '../profile/ScheduleEditor';
 import { StepLayout, useNextStep } from './StepLayout';
 
 const t = copy.onboarding.place;
 
 export function StepPlace() {
-  const { city, neighborhood, times } = useOnboarding();
+  const { city, neighborhood, schedule } = useOnboarding();
   const { mutate: updateProfile } = useUpdateProfile();
   const next = useNextStep(3);
   const [query, setQuery] = useState('');
@@ -32,9 +34,11 @@ export function StepPlace() {
       step={3}
       title={t.title}
       text={t.text}
-      canContinue={Boolean(city && neighborhood && times.length > 0)}
+      canContinue={Boolean(city && neighborhood && isSchedule(schedule))}
       onNext={() => {
-        if (city && neighborhood) updateProfile({ city, neighborhood, times });
+        if (city && neighborhood) {
+          updateProfile({ city, neighborhood, ...scheduleChanges(schedule) });
+        }
         next();
       }}
     >
@@ -83,22 +87,10 @@ export function StepPlace() {
 
       <View style={styles.section}>
         <Text variant="headline">{t.times}</Text>
-        <View style={styles.wrap}>
-          {TrainingTime.options.map((time) => (
-            <Chip
-              key={time}
-              label={t.timeOptions[time]}
-              selected={times.includes(time)}
-              onPress={() =>
-                useOnboarding.setState({
-                  times: times.includes(time)
-                    ? times.filter((other) => other !== time)
-                    : [...times, time],
-                })
-              }
-            />
-          ))}
-        </View>
+        <ScheduleEditor
+          value={schedule}
+          onChange={(next) => useOnboarding.setState({ schedule: next })}
+        />
       </View>
     </StepLayout>
   );

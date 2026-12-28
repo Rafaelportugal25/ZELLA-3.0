@@ -85,7 +85,7 @@ export interface Quote {
   change?: { text: string; direction: 'up' | 'down'; isGood: boolean };
 }
 export interface WeekTotals {
-  km: number;
+  steps: number;
   hours: number;
   workouts: number;
 }
@@ -307,7 +307,14 @@ export interface ActivityService {
   create(
     input: NewActivity,
     route?: number[][],
-  ): Promise<{ activity: Activity; post: Post | null; communities: number; completed: string[] }>;
+  ): Promise<{
+    activity: Activity;
+    post: Post | null;
+    communities: number;
+    completed: string[];
+    /** What it was worth: short workouts and the third of a day give none. */
+    xp: number;
+  }>;
   remove(id: string): Promise<void>;
   setRouteShared(id: string, on: boolean): Promise<void>;
 }

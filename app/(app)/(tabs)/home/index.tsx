@@ -4,9 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { HomeHero } from '@/components/feature/home/Hero';
 import { Pulse } from '@/components/feature/home/Pulse';
-import { Shortcuts } from '@/components/feature/home/Shortcuts';
 import { StoryRow } from '@/components/feature/home/StoryRow';
-import { YourDay } from '@/components/feature/home/YourDay';
 import { LoadError } from '@/components/feature/LoadError';
 import { MaybeKnow } from '@/components/feature/people/MaybeKnow';
 import { PostCard } from '@/components/feature/post/PostCard';
@@ -107,8 +105,6 @@ export default function Home() {
       ListHeaderComponent={
         <View style={styles.top}>
           <HomeHero />
-          <YourDay />
-          <Shortcuts />
           <StoryRow />
           <SegmentedControl
             options={tabs}

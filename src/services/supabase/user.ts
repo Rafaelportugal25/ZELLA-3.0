@@ -28,7 +28,7 @@ export async function loadMe() {
 
 /** Only the columns a person may change by hand; the rest belongs to the server. */
 function columnsOf(changes: Partial<User>) {
-  const { name, headline, bio, city, neighborhood, sports, level, times } = changes;
+  const { name, headline, bio, city, neighborhood, sports, level, times, schedule } = changes;
   const { photo, cover, links, pinned } = changes;
   const goal =
     'goal' in changes
@@ -38,7 +38,7 @@ function columnsOf(changes: Partial<User>) {
           goal_date: changes.goal?.date ?? null,
         }
       : {};
-  const all = { name, headline, bio, city, neighborhood, sports, level, times };
+  const all = { name, headline, bio, city, neighborhood, sports, level, times, schedule };
   const defined = Object.entries({ ...all, photo, cover, links, pinned, ...goal }).filter(
     ([, value]) => value !== undefined,
   );

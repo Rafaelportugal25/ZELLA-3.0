@@ -22,6 +22,7 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
 import { formatNumber } from '@/lib/format';
+import { statLabel, statText, type StatId } from '@/lib/profile';
 import { coverSeed } from '@/lib/photos';
 import type { UserView } from '@/services';
 import { gradients, layout, radius, space, useTheme } from '@/theme';
@@ -181,7 +182,7 @@ function TheirActions({ user }: { user: UserView }) {
   );
 }
 
-const NUMBERS = ['workouts', 'km', 'hours', 'races'] as const;
+const NUMBERS = ['workouts', 'steps', 'hours', 'races'] as const;
 
 interface ProfileStatsProps {
   user: UserView;
@@ -198,41 +199,42 @@ export function ProfileStats({ user, onRaces }: ProfileStatsProps) {
         id === 'races' ? (
           <Figure
             key={id}
+            id="races"
             value={user.stats.races}
-            label={t.stats.races}
             hint={user.isMe ? t.seeAgenda : t.seeResume}
             testID="stat-races"
             onPress={() => (user.isMe ? router.push('/agenda') : onRaces())}
           />
         ) : (
-          <Figure key={id} value={user.stats[id]} label={t.stats[id]} />
+          <Figure key={id} id={id} value={user.stats[id]} />
         ),
       )}
       {user.isMe ? (
         <Figure
+          id="connections"
           value={user.connectionsCount}
-          label={t.stats.connections}
           hint={t.seePeople}
           testID="open-people"
           onPress={() => router.push('/people')}
         />
       ) : (
-        <Figure value={user.connectionsCount} label={t.stats.connections} />
+        <Figure id="connections" value={user.connectionsCount} />
       )}
     </Card>
   );
 }
 
 interface FigureProps {
+  id: StatId;
   value: number;
-  label: string;
   hint?: string;
   testID?: string;
   onPress?: () => void;
 }
 
-function Figure({ value, label, hint, testID, onPress }: FigureProps) {
-  const text = formatNumber(value);
+function Figure({ id, value, hint, testID, onPress }: FigureProps) {
+  const text = statText(id, value);
+  const label = statLabel(id, value);
   const content = (
     <>
       <Text variant="metricSm" numberOfLines={1}>

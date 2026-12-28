@@ -102,10 +102,10 @@ export function WorkoutFields({ form, errors, activity, onChange }: WorkoutField
 
 const styles = StyleSheet.create({
   root: { gap: space.lg },
-  row: { flexDirection: 'row', gap: space.md },
+  row: { flexDirection: 'row', gap: space.sm },
   third: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   half: { flexBasis: '46%', flexGrow: 1 },
-  number: { ...typography.metricSm, fontSize: 24, lineHeight: undefined },
+  number: { ...typography.metricSm, fontSize: 22, lineHeight: undefined },
   derived: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

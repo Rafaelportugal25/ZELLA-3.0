@@ -11,6 +11,7 @@ type Metrics = Pick<
   Activity,
   | 'durationSec'
   | 'distanceKm'
+  | 'steps'
   | 'elevationM'
   | 'avgHr'
   | 'maxHr'
@@ -45,8 +46,28 @@ const TITLES: Record<SportId, string[]> = {
   yoga: ['Mobilidade', 'Alongamento e respiração'],
 };
 
-/** Metrics that agree with each other: distance, pace and time always match. */
+/** Steps in a minute, for the sports on foot. */
+const CADENCE: Partial<Record<SportId, number>> = {
+  run: 164,
+  hyrox: 96,
+  crossfit: 48,
+  strength: 34,
+  padel: 72,
+  beach_tennis: 66,
+  tennis: 74,
+  soccer: 104,
+};
+
 export function metricsFor(sport: SportId, tenKSec: number, random: Random): Metrics {
+  const metrics = measured(sport, tenKSec, random);
+  const cadence = CADENCE[sport];
+  return cadence
+    ? { ...metrics, steps: Math.round((metrics.durationSec / 60) * cadence) }
+    : metrics;
+}
+
+/** Metrics that agree with each other: distance, pace and time always match. */
+function measured(sport: SportId, tenKSec: number, random: Random): Metrics {
   const effort = random.next();
   const avgHr = Math.round(128 + effort * 34);
   const heart = { avgHr, maxHr: avgHr + random.int(12, 24) };
@@ -118,7 +139,7 @@ export function metricsFor(sport: SportId, tenKSec: number, random: Random): Met
   }
 }
 
-const START_HOURS = { early: 6, lunch: 12, evening: 19, weekend: 7 } as const;
+const START_HOURS = { early: 6, lunch: 12, afternoon: 16, evening: 19, weekend: 7 } as const;
 
 function activityFor(
   userId: string,

@@ -1,4 +1,4 @@
-import type { CityId, Goal, Level, SportId, TrainingTime } from '@/types/models';
+import type { CityId, Goal, Level, SportId, TrainingSlot } from '@/types/models';
 
 import { createPersisted } from './persisted';
 
@@ -12,7 +12,7 @@ interface OnboardingState {
   level: Level | null;
   city: CityId | null;
   neighborhood: string | null;
-  times: TrainingTime[];
+  schedule: TrainingSlot[];
   goal: Goal | null;
 }
 
@@ -22,6 +22,6 @@ export const useOnboarding = createPersisted<OnboardingState>('onboarding', {
   level: null,
   city: null,
   neighborhood: null,
-  times: [],
+  schedule: [],
   goal: null,
 });

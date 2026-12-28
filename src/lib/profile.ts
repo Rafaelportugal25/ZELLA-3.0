@@ -8,7 +8,8 @@ import type {
   Visibility,
 } from '@/types/models';
 
-import { formatDuration, formatNumber } from './format';
+import { copy } from './copy';
+import { formatDuration, formatHours, formatNumber, formatSteps } from './format';
 import { streakDays } from './scoring';
 
 export const PROFILE_SECTIONS: ProfileSection[] = [
@@ -87,3 +88,10 @@ export function byMonth<T extends { createdAt: string }>(entries: T[]) {
     items,
   }));
 }
+
+export type StatId = keyof typeof copy.profile.stats;
+export const statText = (id: StatId, value: number) =>
+  id === 'steps' ? formatSteps(value) : id === 'hours' ? formatHours(value) : formatNumber(value);
+/** "1 treino", "0,5 hora", "2 treinos". */
+export const statLabel = (id: StatId, value: number) =>
+  copy.profile[value > 0 && value < 2 ? 'statsOne' : 'stats'][id];

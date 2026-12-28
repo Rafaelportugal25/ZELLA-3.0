@@ -163,17 +163,17 @@ var Waves = null;
 
 // src/data/sports.ts
 var rows = {
-  run: ["Corrida", Footprints, true, "distance", "pace", "time", "elevation", "hr"],
+  run: ["Corrida", Footprints, true, "distance", "pace", "time", "steps", "elevation", "hr"],
   cycling: ["Ciclismo", Bike, true, "distance", "speed", "time", "elevation", "hr"],
-  hyrox: ["Hyrox", Flame, false, "time", "stations", "distance", "hr"],
-  crossfit: ["CrossFit", Activity, false, "time", "sets", "volume", "hr"],
+  hyrox: ["Hyrox", Flame, false, "time", "stations", "steps", "hr"],
+  crossfit: ["CrossFit", Activity, false, "time", "sets", "volume", "steps", "hr"],
   triathlon: ["Triathlon", Medal, true, "distance", "time", "elevation", "hr"],
   swim: ["Natação", Waves, false, "distance", "pace100", "time", "hr"],
-  strength: ["Musculação", Dumbbell, false, "sets", "volume", "time", "hr"],
-  padel: ["Padel", CircleDot, false, "matches", "sets", "time", "hr"],
-  beach_tennis: ["Beach tennis", Sun, false, "matches", "sets", "time", "hr"],
-  tennis: ["Tênis", Trophy, false, "matches", "sets", "time", "hr"],
-  soccer: ["Futebol", Goal, false, "time", "matches", "distance", "hr"],
+  strength: ["Musculação", Dumbbell, false, "sets", "volume", "time", "steps", "hr"],
+  padel: ["Padel", CircleDot, false, "matches", "sets", "time", "steps", "hr"],
+  beach_tennis: ["Beach tennis", Sun, false, "matches", "sets", "time", "steps", "hr"],
+  tennis: ["Tênis", Trophy, false, "matches", "sets", "time", "steps", "hr"],
+  soccer: ["Futebol", Goal, false, "time", "matches", "steps", "hr"],
   yoga: ["Yoga", Flower2, false, "time", "hr"]
 };
 var sports = Object.fromEntries(
@@ -226,7 +226,12 @@ var SportId = z.enum([
 ]);
 var CityId = z.enum(["rj", "sp"]);
 var Level = z.enum(["beginner", "intermediate", "advanced"]);
-var TrainingTime = z.enum(["early", "lunch", "evening", "weekend"]);
+var TrainingTime = z.enum(["early", "lunch", "afternoon", "evening", "weekend"]);
+var TrainingSlot = z.object({
+  days: z.array(z.number().int().min(1).max(7)),
+  from: z.string(),
+  to: z.string()
+});
 var DeviceId = z.enum(["apple_health", "health_connect", "garmin", "whoop", "oura"]);
 var Tier = z.enum(["bronze", "silver", "gold", "elite"]);
 var PersonalRecord = z.object({
@@ -293,6 +298,8 @@ var User = z.object({
   sports: z.array(SportId),
   level: Level,
   times: z.array(TrainingTime),
+  /** The exact days and hours. Only the person sees them. */
+  schedule: z.array(TrainingSlot).optional(),
   goal: Goal2.optional(),
   xp: count,
   isPro: z.boolean(),
@@ -302,7 +309,13 @@ var User = z.object({
   followersCount: count.optional(),
   followingIds: z.array(id),
   /** Totals for the last 12 months. */
-  stats: z.object({ workouts: count, km: count, hours: count, races: count }),
+  stats: z.object({
+    workouts: count,
+    km: count,
+    steps: count.default(0),
+    hours: z.number().nonnegative(),
+    races: count
+  }),
   records: z.array(PersonalRecord),
   resume: z.array(ResumeItem),
   medalIds: z.array(id),
@@ -328,6 +341,7 @@ var Activity2 = z.object({
   startedAt: isoDate,
   durationSec: z.number().int().positive(),
   distanceKm: z.number().positive().optional(),
+  steps: count.optional(),
   elevationM: count.optional(),
   avgHr: z.number().int().positive().optional(),
   maxHr: z.number().int().positive().optional(),
@@ -344,7 +358,10 @@ var Activity2 = z.object({
   source: z.enum(["watch", "live", "manual"]),
   visibility: Visibility
 });
-var NewActivity = Activity2.omit({ id: true, userId: true });
+var NewActivity = Activity2.omit({ id: true, userId: true }).extend({
+  /** The person chose the hour, so it cannot move to make room for another workout. */
+  isExact: z.boolean().optional()
+});
 var HealthDay = z.object({
   date: isoDate,
   recovery: z.number().int().min(0).max(100).optional(),
@@ -785,7 +802,7 @@ function generatePlan(input, now, from, days) {
     let minutes = defaultMinutes(kind) * LEVEL_VOLUME[input.level] * volume * cap;
     if (phase === "recover") minutes = 30;
     const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-    const onlyLunch = !input.times.some((time) => time === "early" || time === "evening");
+    const onlyLunch = !input.times.some((time) => time !== "lunch" && time !== "weekend");
     if (!isWeekend && onlyLunch) minutes = Math.min(minutes, LUNCH_MINUTES);
     const why = phase === "taper" ? WHY_TAPER : isLight ? WHY_LIGHT : role === "key" && race2 ? WHY_KEY_RACE : sport === "strength" && role === "support" ? WHY_STRENGTH : WHY[role];
     const workout = session(sport, kind, { why, minutes: toStep(minutes, role) });

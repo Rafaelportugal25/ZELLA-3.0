@@ -58,7 +58,7 @@ test('3. a published workout tops the feed and adds points to the community', as
   await page.getByTestId('tab-create').click();
   await page.getByTestId('create-workout').click();
   await page.getByTestId('time-h').fill('1');
-  await page.getByTestId('field-distance').fill('12');
+  await page.getByTestId('field-steps').fill('9000');
   await page.getByTestId('workout-title').fill('Rodagem na orla');
   await page.getByTestId('publish').click();
   await expect(page.getByTestId('toast')).toContainText('para suas comunidades');

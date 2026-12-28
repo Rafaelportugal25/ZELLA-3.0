@@ -23,7 +23,7 @@ beforeEach(async () => {
 it('formats the metrics of each sport', () => {
   const values = (activity: Activity) =>
     activityMetrics(activity).map(({ value, unit }) => [value, unit].filter(Boolean).join(' '));
-  expect(values(record)).toEqual(['10,0 km', '4:14 /km', '42:18', '34 m', '171 bpm']);
+  expect(values(record)).toEqual(['10,0 km', '4:14 /km', '42:18', '8.462', '34 m', '171 bpm']);
   const swim: Activity = {
     ...record,
     sport: 'swim',
@@ -131,7 +131,7 @@ it('pulse uses real totals of the week and sorts events by how full they are', a
     (a) => new Date(a.startedAt).setHours(0, 0, 0, 0) >= new Date(from).setHours(0, 0, 0, 0),
   );
   expect(week.workouts).toBe(mine.length);
-  expect(week.km).toBeCloseTo(mine.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0));
+  expect(week.steps).toBe(mine.reduce((sum, a) => sum + (a.steps ?? 0), 0));
   const fill = sellingOut.map((e) => e.goingCount / e.capacity);
   expect(fill).toEqual([...fill].sort((a, b) => b - a));
   expect(fill[0]).toBeLessThanOrEqual(1);

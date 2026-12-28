@@ -302,6 +302,7 @@ const PINNED: Record<string, string[]> = {
 };
 
 const HOURS_PER_WORKOUT = 1.05;
+const STEPS_PER_WORKOUT = 5600;
 
 export function buildUsers(now: Date): User[] {
   const connections = connectionMap();
@@ -340,6 +341,7 @@ export function buildUsers(now: Date): User[] {
       stats: {
         workouts,
         km: person.id === 'u_gabriel' ? 1184 : Math.round(workouts * kmEach),
+        steps: Math.round(workouts * STEPS_PER_WORKOUT),
         hours: Math.round(workouts * HOURS_PER_WORKOUT),
         races: races.length,
       },

@@ -27,7 +27,7 @@ const WEEK_DAYS = 7;
 
 export interface Totals {
   hours: number;
-  km: number;
+  steps: number;
   workouts: number;
 }
 export interface TotalBar {
@@ -59,7 +59,7 @@ export interface Insights {
 
 const totalsOf = (activities: Activity[]): Totals => ({
   hours: activities.reduce((sum, a) => sum + a.durationSec / 3600, 0),
-  km: activities.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0),
+  steps: activities.reduce((sum, a) => sum + (a.steps ?? 0), 0),
   workouts: activities.length,
 });
 
@@ -177,10 +177,10 @@ export function summarize({
     return ago >= 0 && ago < days;
   };
   const shown = posts.filter((p) => isRecent(p.createdAt));
-  const { hours, km, workouts } = me.stats;
+  const { hours, steps, workouts } = me.stats;
   return {
     period,
-    totals: period === 'year' ? { hours, km, workouts } : totalsOf(recent),
+    totals: period === 'year' ? { hours, steps, workouts } : totalsOf(recent),
     previous: period === 'year' ? null : totalsOf(between(activities, now, days, days * 2)),
     bars: barsFor(period, me, activities, now),
     sports: sportHours(recent),

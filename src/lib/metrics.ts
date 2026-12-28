@@ -17,12 +17,12 @@ export interface Metric {
 
 const RACKET: SportId[] = ['padel', 'tennis', 'beach_tennis'];
 /** Sets of a match are not sets of an exercise. */
-export const metricLabel = (id: MetricId, sport: SportId) =>
+export const metricLabel = (id: MetricId | 'calories', sport: SportId) =>
   copy.metrics[id === 'sets' && RACKET.includes(sport) ? 'racketSets' : id];
 
 function metric(id: MetricId, activity: Activity, units: Units): Metric | null {
-  const { distanceKm, durationSec, elevationM, avgHr, sets, volumeKg, matches, stations } =
-    activity;
+  const { distanceKm, durationSec, steps, elevationM, avgHr } = activity;
+  const { sets, volumeKg, matches, stations } = activity;
   const label = metricLabel(id, activity.sport);
   const pace = paceSecPerKm(activity);
   const count = (raw: number | undefined, unit?: string, decimals = 0) =>
@@ -50,6 +50,8 @@ function metric(id: MetricId, activity: Activity, units: Units): Metric | null {
       return count(pace && 3600 / paceIn(pace, units), `${units}/h`, 1);
     case 'time':
       return { id, label, raw: durationSec, value: formatDuration(durationSec) };
+    case 'steps':
+      return count(steps || undefined);
     case 'elevation':
       return count(elevationM, 'm');
     case 'hr':

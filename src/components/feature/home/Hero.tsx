@@ -4,11 +4,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { PhotoHero, ProBadge, StatRow, Text } from '@/components/ui';
 import { useActivities, useMe, useStreak } from '@/hooks/queries';
-import { useUnits } from '@/hooks/use-units';
 import { copy } from '@/lib/copy';
 import { greetingFor } from '@/lib/day';
 import { heroSeed } from '@/lib/photos';
-import { formatDuration, formatNumber, toUnits } from '@/lib/format';
+import { formatDuration, formatNumber, formatSteps } from '@/lib/format';
 import { radius, space, useTheme } from '@/theme';
 
 const t = copy.day;
@@ -63,12 +62,11 @@ function Streak() {
 
 /** What was already trained today. A dash is a day that has not started, not a zero. */
 function Today() {
-  const units = useUnits();
   const now = new Date();
   const done = useActivities('me').data?.filter((a) => isSameDay(new Date(a.startedAt), now)) ?? [];
   const sum = (pick: (activity: (typeof done)[number]) => number | undefined) =>
     done.reduce((total, activity) => total + (pick(activity) ?? 0), 0);
-  const km = sum((a) => a.distanceKm);
+  const steps = sum((a) => a.steps);
   const seconds = sum((a) => a.durationSec);
   const kcal = sum((a) => a.calories);
   return (
@@ -80,11 +78,7 @@ function Today() {
         size="metric"
         testID="day-numbers"
         stats={[
-          {
-            label: t.numbers.km,
-            value: km > 0 ? formatNumber(toUnits(km, units), 1) : '—',
-            unit: km > 0 ? units : undefined,
-          },
+          { label: t.numbers.steps, value: steps > 0 ? formatSteps(steps) : '—' },
           { label: t.numbers.time, value: seconds > 0 ? formatDuration(seconds) : '—' },
           { label: t.numbers.kcal, value: kcal > 0 ? formatNumber(kcal) : '—' },
         ]}

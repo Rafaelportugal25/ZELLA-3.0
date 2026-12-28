@@ -108,7 +108,7 @@ function Headline({ news }: { news: News }) {
 function Week({ week, previous }: { week: PulseView['week']; previous: PulseView['week'] }) {
   const router = useAppRouter();
   const numbers = [
-    { id: 'km', label: t.km, unit: 'km', decimals: 0 },
+    { id: 'steps', label: t.steps, unit: undefined, decimals: 0 },
     { id: 'hours', label: t.hours, unit: 'h', decimals: 1 },
     { id: 'workouts', label: t.workouts, unit: undefined, decimals: 0 },
   ] as const;

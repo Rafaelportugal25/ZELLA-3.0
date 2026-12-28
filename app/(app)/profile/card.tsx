@@ -20,9 +20,8 @@ import { useGoBack } from '@/hooks/use-go-back';
 import { usePicture } from '@/hooks/use-picture';
 import { appUrl } from '@/lib/app-url';
 import { copy } from '@/lib/copy';
-import { formatNumber } from '@/lib/format';
 import { coverSeed } from '@/lib/photos';
-import { bestRecord, recordValue } from '@/lib/profile';
+import { bestRecord, recordValue, statLabel, statText } from '@/lib/profile';
 import type { UserView } from '@/services';
 import { fonts, radius, space, ThemeScope, useTheme } from '@/theme';
 
@@ -77,7 +76,7 @@ function CardScreen({ me }: { me: UserView }) {
   );
 }
 
-const NUMBERS = ['workouts', 'km', 'hours'] as const;
+const NUMBERS = ['workouts', 'steps', 'hours'] as const;
 
 function AthleteCard({ me }: { me: UserView }) {
   const { colors } = useTheme();
@@ -111,8 +110,8 @@ function AthleteCard({ me }: { me: UserView }) {
       <View style={styles.numbers}>
         {NUMBERS.map((id) => (
           <View key={id} style={styles.flex}>
-            <Text variant="metric">{formatNumber(me.stats[id])}</Text>
-            <Text variant="callout">{copy.profile.stats[id]}</Text>
+            <Text variant="metric">{statText(id, me.stats[id])}</Text>
+            <Text variant="callout">{statLabel(id, me.stats[id])}</Text>
           </View>
         ))}
       </View>

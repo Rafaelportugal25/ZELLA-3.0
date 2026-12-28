@@ -4,7 +4,15 @@ import { differenceInCalendarDays, subHours } from 'date-fns';
 import { DEMO_IDS } from '@/config/routes';
 import { sportList } from '@/data/sports';
 import { liveStats } from '@/lib/live';
-import { cleanField, emptyForm, fieldsOf, fillForm, readForm } from '@/lib/workout-form';
+import {
+  changeSport,
+  cleanField,
+  clearBase,
+  emptyForm,
+  fieldsOf,
+  fillForm,
+  readForm,
+} from '@/lib/workout-form';
 import { services } from '@/services';
 import { network } from '@/services/mock/network';
 import { elapsedMs, live, useLive } from '@/store/live';
@@ -74,6 +82,57 @@ describe('workout form', () => {
     expect(startOf(0)).toEqual(new Date(2026, 10, 17, 23, 20));
     expect(differenceInCalendarDays(late, startOf(1))).toBe(1);
     expect(differenceInCalendarDays(late, startOf(2))).toBe(2);
+  });
+
+  it('takes the day and the hour that the person says', () => {
+    const { activity } = read({ duration: hour, start: '07:30' });
+    expect(activity).toMatchObject({
+      startedAt: new Date(2026, 10, 18, 7, 30).toISOString(),
+      isExact: true,
+    });
+    const old = read({ duration: hour, date: '02/11/2026', start: '19:00' });
+    expect(old.activity?.startedAt).toBe(new Date(2026, 10, 2, 19).toISOString());
+    expect(read({ duration: hour, date: '02/11/2026' }).activity?.isExact).toBeUndefined();
+    for (const wrong of [
+      { start: '25:00' },
+      { start: '7' },
+      // It would end in the future.
+      { start: '11:30' },
+      { date: '' },
+      { date: '19/11/2026' },
+      { date: '18/11/2025' },
+      { date: '31/02/2026' },
+    ]) {
+      const { errors, activity: none } = read({ duration: hour, ...wrong });
+      expect(none).toBeNull();
+      expect(errors['start' in wrong ? 'start' : 'date']).toBeTruthy();
+    }
+  });
+
+  it('reads steps and calories, and refuses steps that nobody takes', () => {
+    const typed = read({
+      sport: 'tennis',
+      duration: hour,
+      fields: { steps: '6400', calories: '420' },
+    });
+    expect(typed.activity).toMatchObject({ steps: 6400, calories: 420 });
+    expect(read({ duration: hour, fields: { steps: '18001' } }).errors.steps).toBeTruthy();
+    expect(fieldsOf('swim')).not.toContain('steps');
+    for (const { id } of sportList) expect(fieldsOf(id)).toContain('calories');
+  });
+
+  it('another sport keeps what the person wrote and sent', () => {
+    const form = {
+      ...emptyForm('swim'),
+      title: 'Meu',
+      photos: ['storage:media/a', 'photo:swim-01'],
+      fields: { distance: '1500', hr: '140' },
+    };
+    const next = changeSport(form, 'run');
+    expect(next).toMatchObject({ sport: 'run', title: 'Meu', photos: ['storage:media/a'] });
+    expect(next.fields).toEqual({ hr: '140' });
+    expect(changeSport({ ...form, sport: 'cycling' }, 'run').fields.distance).toBe('1500');
+    expect(clearBase(form)).toMatchObject({ title: 'Meu', photos: form.photos, fields: {} });
   });
 
   it('keeps recorded data while it matches the screen, and what was typed before', async () => {

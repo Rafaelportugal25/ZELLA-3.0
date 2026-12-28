@@ -25,6 +25,7 @@ export type Database = {
           sport: Database['public']['Enums']['sport_id'];
           started_at: string;
           stations: number | null;
+          steps: number | null;
           title: string;
           user_id: string;
           visibility: Database['public']['Enums']['visibility'];
@@ -52,6 +53,7 @@ export type Database = {
           sport: Database['public']['Enums']['sport_id'];
           started_at: string;
           stations?: number | null;
+          steps?: number | null;
           title: string;
           user_id: string;
           visibility?: Database['public']['Enums']['visibility'];
@@ -78,6 +80,7 @@ export type Database = {
           sport?: Database['public']['Enums']['sport_id'];
           started_at?: string;
           stations?: number | null;
+          steps?: number | null;
           title?: string;
           user_id?: string;
           visibility?: Database['public']['Enums']['visibility'];
@@ -1831,6 +1834,7 @@ export type Database = {
           onboarded: boolean;
           photo: string | null;
           pinned: string[];
+          schedule: NonNullable<Json>;
           search: string | null;
           sports: Database['public']['Enums']['sport_id'][];
           status: Database['public']['Enums']['account_status'];
@@ -1859,6 +1863,7 @@ export type Database = {
           onboarded?: boolean;
           photo?: string | null;
           pinned?: string[];
+          schedule?: NonNullable<Json>;
           search?: never;
           sports?: Database['public']['Enums']['sport_id'][];
           status?: Database['public']['Enums']['account_status'];
@@ -1886,6 +1891,7 @@ export type Database = {
           onboarded?: boolean;
           photo?: string | null;
           pinned?: string[];
+          schedule?: NonNullable<Json>;
           search?: never;
           sports?: Database['public']['Enums']['sport_id'][];
           status?: Database['public']['Enums']['account_status'];
@@ -2840,7 +2846,7 @@ export type Database = {
         | 'tennis'
         | 'soccer'
         | 'yoga';
-      training_time: 'early' | 'lunch' | 'evening' | 'weekend';
+      training_time: 'early' | 'lunch' | 'afternoon' | 'evening' | 'weekend';
       visibility: 'public' | 'connections' | 'private';
       xp_reason: 'workout' | 'checkin' | 'streak' | 'challenge' | 'community';
     };
@@ -3010,7 +3016,7 @@ export const Constants = {
         'soccer',
         'yoga',
       ],
-      training_time: ['early', 'lunch', 'evening', 'weekend'],
+      training_time: ['early', 'lunch', 'afternoon', 'evening', 'weekend'],
       visibility: ['public', 'connections', 'private'],
       xp_reason: ['workout', 'checkin', 'streak', 'challenge', 'community'],
     },
