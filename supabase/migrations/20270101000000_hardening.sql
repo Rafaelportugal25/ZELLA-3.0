@@ -400,7 +400,7 @@ notify pgrst, 'reload config';
 -- And in every table, for what does not come through the API: files and live channels.
 do $$ declare t record; begin
   for t in select n.nspname, c.relname from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where c.relkind = 'r' and (n.nspname = 'public' or (n.nspname, c.relname) in (('storage', 'objects'), ('realtime', 'messages')))
+    where c.relkind in ('r', 'p') and (n.nspname = 'public' or (n.nspname, c.relname) in (('storage', 'objects'), ('realtime', 'messages')))
   loop
     execute format('create policy "only a whole session" on %I.%I as restrictive to authenticated using ((select app.is_whole_session())) with check ((select app.is_whole_session()))',
       t.nspname, t.relname);

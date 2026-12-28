@@ -140,7 +140,7 @@ select throws_ok($$select app.before_request()$$, 'P0001', 'needs_code', 'the AP
 select is_empty($$select 1 from public.profiles$$, 'the tables are closed');
 select is_empty($$select 1 from storage.objects$$, 'and the files');
 select t.root();
-select is_empty($$select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r'
+select is_empty($$select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p')
   and (n.nspname = 'public' or (n.nspname, c.relname) in (('storage', 'objects'), ('realtime', 'messages')))
   and not exists (select from pg_policy p where p.polrelid = c.oid and p.polname = 'only a whole session' and not p.polpermissive and p.polcmd = '*')$$,
   'every table asks for a whole session, the ones to come too');

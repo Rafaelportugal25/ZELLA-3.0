@@ -22,6 +22,7 @@ Ataque de 28/12/2026 no código e numa cópia local do servidor, com contas fict
 | A12 | **Tirar do ar um treino falso não tirava os pontos** | Médio 4,3 `AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N` | Fraude continuava no ranking | Função para anular o treino | `94_access` | `3f255bb` |
 | A13 | **A casa no meio do caminho aparecia na rota mostrada.** O ZELLA só escondia onde o treino começa e termina | Médio 5,7 `AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N` | Quem passa em frente de casa mostrava a porta, embora sem dizer que é a casa | Botão "Esconder onde estou" em Privacidade; vale para rotas novas e antigas. Uma porta descoberta depois também fecha as antigas | `50_live`, `workout.spec` | `32703c9` |
 | A14 | **O Coach não lia "peit0" e "1nfarto"** | Médio (dano físico; CVSS não mede) | Emergência escrita com número no lugar da letra passava | Número vira letra antes da leitura; "10km" e "1hora" continuam iguais | `ai.test` | `32703c9` |
+| A15 | **O canal ao vivo não conferia o segundo fator.** A tabela dele é dividida em partes, e a regra e o próprio teste a pulavam | Baixo 3,1 `AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N` | Quem tivesse só a senha ouviria "há novidade", sem o conteúdo | A regra e o teste passam a contar esse tipo de tabela. Achado ao conferir a produção antes de publicar | `50_live` | `@@` |
 
 O ciclo pedido (reproduzir, teste que falha, corrigir, repetir, contornar de duas formas, procurar a mesma falha em outro lugar) foi seguido de A1 a A10, A13 e A14. Os contornos tentados estão em "O que resistiu".
 

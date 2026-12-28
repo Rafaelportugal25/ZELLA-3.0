@@ -36,7 +36,7 @@ Tabela completa, com impacto, correção, teste e commit, em [02-ACHADOS.md](02-
 | Crítica | 0 | – | – |
 | Alta | 3 (casa pela rota, emergência no Coach, treino público) | 3 | ainda não |
 | Média | 10 | 10 | ainda não |
-| Baixa | 1 | 1 | ainda não |
+| Baixa | 2 | 2 | ainda não |
 
 O Coach está desligado no ar, então a falha dele não atinge ninguém hoje.
 
