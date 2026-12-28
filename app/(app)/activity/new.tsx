@@ -15,8 +15,11 @@ import { useAppRouter } from '@/hooks/use-app-router';
 import { copy } from '@/lib/copy';
 import { formatNumber } from '@/lib/format';
 import { liveStats } from '@/lib/live';
-import { XP } from '@/lib/scoring';
+import { maskDate } from '@/lib/dates';
+import { maskTime } from '@/lib/events';
 import {
+  changeSport,
+  clearBase,
   emptyForm,
   fillForm,
   readForm,
@@ -101,11 +104,11 @@ function Form({ me }: { me: UserView }) {
       reject();
       return setTried(true);
     }
-    const messageFor = ({ communities }: { communities: number }) =>
+    const messageFor = ({ communities, xp }: { communities: number; xp: number }) =>
       [
         visibility === 'private' ? t.saved : t.published,
         communities > 0 ? t.points(amountOf(activity.durationSec)) : null,
-        t.xp(XP.workout),
+        xp > 0 ? t.xp(xp) : null,
       ]
         .filter(Boolean)
         .join(' · ');
@@ -137,7 +140,7 @@ function Form({ me }: { me: UserView }) {
       <WatchImport
         base={base}
         onPick={(workout) => setForm((now) => fillForm(now, workout))}
-        onClear={() => setForm(emptyForm(sport))}
+        onClear={() => setForm(clearBase)}
       />
       <Field label={copy.editor.sport}>
         <SportPicker
@@ -145,10 +148,7 @@ function Form({ me }: { me: UserView }) {
           key={base?.startedAt}
           value={sport}
           mine={me.sports}
-          onChange={(next) => {
-            // Another sport is another workout: the recorded data no longer applies.
-            if (next !== sport) change({ sport: next, base: null, photos: [] });
-          }}
+          onChange={(next) => setForm((now) => changeSport(now, next))}
         />
       </Field>
       <WorkoutFields
@@ -164,11 +164,45 @@ function Form({ me }: { me: UserView }) {
               <Chip
                 key={label}
                 label={label}
-                selected={form.daysAgo === daysAgo}
+                selected={form.date === null && form.daysAgo === daysAgo}
                 testID={`day-${daysAgo}`}
-                onPress={() => change({ daysAgo })}
+                onPress={() => change({ daysAgo, date: null })}
               />
             ))}
+            <Chip
+              label={t.otherDay}
+              selected={form.date !== null}
+              testID="day-other"
+              onPress={() => change({ date: form.date ?? '' })}
+            />
+          </View>
+          <View style={styles.when}>
+            {form.date === null ? null : (
+              <View style={styles.half}>
+                <TextField
+                  label={t.date}
+                  placeholder={t.datePlaceholder}
+                  value={form.date}
+                  inputMode="numeric"
+                  maxLength={10}
+                  error={tried ? errors.date : undefined}
+                  testID="workout-date"
+                  onChangeText={(text) => change({ date: maskDate(text) })}
+                />
+              </View>
+            )}
+            <View style={styles.half}>
+              <TextField
+                label={t.start}
+                placeholder={t.startPlaceholder}
+                value={form.start}
+                inputMode="numeric"
+                maxLength={5}
+                error={tried ? errors.start : undefined}
+                testID="workout-start"
+                onChangeText={(text) => change({ start: maskTime(text) })}
+              />
+            </View>
           </View>
         </Field>
       )}
@@ -207,4 +241,8 @@ function Form({ me }: { me: UserView }) {
   );
 }
 
-const styles = StyleSheet.create({ days: { flexDirection: 'row', gap: space.sm } });
+const styles = StyleSheet.create({
+  days: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  when: { flexDirection: 'row', gap: space.md },
+  half: { flex: 1 },
+});

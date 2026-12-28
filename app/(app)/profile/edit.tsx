@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ScheduleEditor } from '@/components/feature/profile/ScheduleEditor';
 import { AddPhoto } from '@/components/feature/create/AddPhoto';
 import { Editor, Field, WithMe } from '@/components/feature/create/Editor';
 import { useReject } from '@/components/feature/create/use-reject';
@@ -166,6 +167,14 @@ function Form({ me }: { me: UserView }) {
           </Text>
         ) : null}
       </View>
+      <Field label={t.schedule}>
+        <ScheduleEditor value={form.schedule} onChange={(schedule) => change({ schedule })} />
+        {errors.schedule ? (
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
+            {errors.schedule}
+          </Text>
+        ) : null}
+      </Field>
       <View style={styles.links}>
         <TextField
           multiline

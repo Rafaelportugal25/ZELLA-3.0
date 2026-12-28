@@ -11,7 +11,7 @@ const back = (page: Page, screen: string) =>
 test('the profile has its numbers, five parts and the way to each screen', async ({ page }) => {
   await page.goto('/profile/me');
   await expect(page.getByTestId('profile-name')).toHaveText('Gabriel Moura');
-  await expect(page.getByTestId('profile-stats')).toContainText('1.184');
+  await expect(page.getByTestId('profile-stats')).toContainText('1,5 miPassos');
   await expect(page.getByTestId('pinned-medal:m_founder')).toBeVisible();
   await expect(page.getByTestId('profile-health')).toContainText('87');
   await expect(page.getByTestId('post-grid')).toBeVisible();
@@ -133,7 +133,7 @@ test('insights change with the period and open from the Pulse', async ({ page })
   await expect(page.getByTestId('insight-chart').getByTestId(/^bar-/)).toHaveCount(7);
   await page.getByTestId('segment-year').click();
   await expect(page.getByTestId('insights-year')).toBeVisible();
-  await expect(page.getByTestId('insight-km')).toContainText('1.184');
+  await expect(page.getByTestId('insight-steps')).toContainText('1,5 mi');
   await expect(page.getByTestId('insight-chart').getByTestId(/^bar-/)).toHaveCount(12);
   await page.getByTestId('bar-3').click();
   await expect(page.getByTestId('bar-3')).toHaveAttribute('aria-pressed', 'true');
@@ -162,7 +162,7 @@ test('subscribing opens the whole app, and cancelling closes it again', async ({
     if (path === '/insights') await expect(page.getByTestId('insight-evolution')).toBeVisible();
     if (path === '/coach') await expect(page.getByTestId('coach-input')).toBeVisible();
     if (path === '/plan') await expect(page.getByTestId('plan-adjustment')).toBeVisible();
-    if (path === '/home') await expect(page.getByTestId('day-recovery')).toBeVisible();
+    if (path === '/home') await expect(page.getByTestId('day-numbers')).toBeVisible();
     await expect(page.getByTestId('pro-gate')).toHaveCount(0);
   }
   await page.goto('/pro');

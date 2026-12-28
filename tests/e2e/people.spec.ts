@@ -56,7 +56,7 @@ test('filters narrow the suggestions', async ({ page }) => {
 
 test('the feed suggests people, and a profile leads to the conversation', async ({ page }) => {
   await page.goto('/home');
-  await expect(page.getByTestId('day-start')).toBeVisible();
+  await expect(page.getByTestId(/^post-/).first()).toBeVisible();
   await page.mouse.move(195, 400);
   const row = page.getByTestId('maybe-know');
   await expect(async () => {

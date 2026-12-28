@@ -33,7 +33,19 @@ async function answerProfile(page: Page) {
   await page.getByTestId('neighborhood-search').fill('ipan');
   await page.getByRole('button', { name: 'Ipanema' }).click();
   await expect(next(page).filter({ visible: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Manhã cedo' }).click();
+  await page.getByRole('checkbox', { name: 'Terça' }).click();
+  await page.getByRole('checkbox', { name: 'Quinta' }).click();
+  await expect(next(page).filter({ visible: true })).toBeDisabled();
+  await page.getByTestId('period-custom').click();
+  await page.getByTestId('schedule-from').fill('1400');
+  await page.getByTestId('schedule-to').fill('1300');
+  await expect(page.getByText('Use horas como 14:00')).toBeVisible();
+  await expect(next(page).filter({ visible: true })).toBeDisabled();
+  await page.getByTestId('schedule-to').fill('1600');
+  await page.getByTestId('schedule-add').click();
+  await expect(page.getByTestId('schedule-line')).toHaveText(/Ter e Qui14:00 às 16:00/);
+  await page.getByRole('checkbox', { name: 'Sexta' }).click();
+  await page.getByTestId('period-afternoon').click();
   await next(page).filter({ visible: true }).click();
   await expect(page.getByTestId('step-4')).toBeVisible();
 }

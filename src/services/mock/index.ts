@@ -497,7 +497,7 @@ export const mockServices: Services = {
           previous: mine.find(isSimilar) ?? mine[0],
         };
       }),
-    create: (input) =>
+    create: ({ isExact: _, ...input }) =>
       write(() => {
         const { me } = world();
         const activity = { ...input, id: newId('a'), userId: me.id };
@@ -518,7 +518,13 @@ export const mockServices: Services = {
           posts: post ? [...s.posts, post] : s.posts,
         }));
         addXp('workout');
-        return { activity, post, communities: myCommunities(), completed: settleChallenges() };
+        return {
+          activity,
+          post,
+          communities: myCommunities(),
+          completed: settleChallenges(),
+          xp: XP.workout,
+        };
       }),
     remove: (id) =>
       write(() =>

@@ -38,6 +38,7 @@ export function world() {
     });
   const connectionIds = others.filter((u) => connection(u.id) === 'connected').map((u) => u.id);
   const newHours = social.activities.reduce((sum, a) => sum + a.durationSec / 3600, 0);
+  const newSteps = social.activities.reduce((sum, a) => sum + (a.steps ?? 0), 0);
   const newKm = social.activities.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0);
   const me: User = {
     ...base,
@@ -50,7 +51,8 @@ export function world() {
     stats: {
       ...base.stats,
       workouts: base.stats.workouts + social.activities.length,
-      hours: Math.round(base.stats.hours + newHours),
+      hours: Math.round((base.stats.hours + newHours) * 10) / 10,
+      steps: base.stats.steps + newSteps,
       km: Math.round(base.stats.km + newKm),
     },
   };

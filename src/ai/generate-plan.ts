@@ -258,7 +258,7 @@ export function generatePlan(input: PlanInput, now: Date, from: Date, days: numb
     let minutes = defaultMinutes(kind) * LEVEL_VOLUME[input.level] * volume * cap;
     if (phase === 'recover') minutes = 30;
     const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-    const onlyLunch = !input.times.some((time) => time === 'early' || time === 'evening');
+    const onlyLunch = !input.times.some((time) => time !== 'lunch' && time !== 'weekend');
     if (!isWeekend && onlyLunch) minutes = Math.min(minutes, LUNCH_MINUTES);
 
     const why =

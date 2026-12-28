@@ -57,6 +57,7 @@ const withTotals = (me: User, activities: Activity[]): User => ({
     ...me.stats,
     workouts: activities.length,
     km: activities.reduce((sum, a) => sum + (a.distanceKm ?? 0), 0),
+    steps: activities.reduce((sum, a) => sum + (a.steps ?? 0), 0),
     hours: activities.reduce((sum, a) => sum + a.durationSec / 3600, 0),
   },
 });

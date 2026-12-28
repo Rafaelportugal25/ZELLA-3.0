@@ -125,21 +125,21 @@ describe('insights', () => {
   it('the week matches the Pulse', async () => {
     const { totals, previous } = await services.insights.summary('week');
     const pulse = await services.news.pulse();
-    expect(totals.km).toBeCloseTo(pulse.week.km);
-    expect(previous!.km).toBeCloseTo(pulse.previousWeek.km);
+    expect(totals.steps).toBe(pulse.week.steps);
+    expect(previous!.steps).toBe(pulse.previousWeek.steps);
   });
   it('the year matches the profile', async () => {
     const me = await services.user.me();
     const { totals } = await services.insights.summary('year');
     expect(totals).toEqual({
       hours: me.stats.hours,
-      km: me.stats.km,
+      steps: me.stats.steps,
       workouts: me.stats.workouts,
     });
   });
   it('a year with fewer hours than the known workouts shows the workouts', () => {
     const now = new Date();
-    const stats = { workouts: 0, km: 0, hours: 0, races: 0 };
+    const stats = { workouts: 0, km: 0, steps: 0, hours: 0, races: 0 };
     const hours = yearHours({ id: 'u_x', stats }, [activity({})], now);
     expect(sum(hours)).toBeCloseTo(1);
     expect(hours[11]).toBeCloseTo(1);

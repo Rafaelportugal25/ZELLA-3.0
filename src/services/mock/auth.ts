@@ -68,7 +68,7 @@ export const createAuth = ({ onSignOut }: { onSignOut: () => void }): AuthServic
         connectionIds: [],
         connectionsCount: 0,
         followingIds: [],
-        stats: { workouts: 0, km: 0, hours: 0, races: 0 },
+        stats: { workouts: 0, km: 0, steps: 0, hours: 0, races: 0 },
         records: [],
         resume: [],
         medalIds: [],

@@ -1,8 +1,16 @@
-import type { CityId, ProfileSection, SportId, User, Visibility } from '@/types/models';
+import type {
+  CityId,
+  ProfileSection,
+  SportId,
+  TrainingSlot,
+  User,
+  Visibility,
+} from '@/types/models';
 
 import { copy } from './copy';
 import { PROFILE_SECTIONS, visibilityOf } from './profile';
 import { isFreeName } from './names';
+import { isSchedule, scheduleChanges, scheduleOf } from './schedule';
 
 const e = copy.profileForm.errors;
 export const MAX_LINKS = 3;
@@ -14,13 +22,14 @@ export interface ProfileForm {
   city: CityId;
   neighborhood: string;
   sports: SportId[];
+  schedule: TrainingSlot[];
   /** One address per line. */
   links: string;
   photo: string | null;
   cover: NonNullable<User['cover']> | null;
   visibility: Record<ProfileSection, Visibility>;
 }
-export type ProfileErrors = Partial<Record<'name' | 'sports' | 'links', string>>;
+export type ProfileErrors = Partial<Record<'name' | 'sports' | 'schedule' | 'links', string>>;
 
 export const profileFormOf = (me: User): ProfileForm => ({
   name: me.name,
@@ -29,6 +38,7 @@ export const profileFormOf = (me: User): ProfileForm => ({
   city: me.city,
   neighborhood: me.neighborhood,
   sports: me.sports,
+  schedule: scheduleOf(me),
   links: (me.links ?? []).join('\n'),
   photo: me.photo ?? null,
   cover: me.cover ?? null,
@@ -59,11 +69,19 @@ export function readProfile(form: ProfileForm): {
   if (name.length < 2) errors.name = e.name;
   else if (!isFreeName(name)) errors.name = copy.errors.name_reserved;
   if (form.sports.length === 0) errors.sports = e.sports;
+  if (!isSchedule(form.schedule)) errors.schedule = e.schedule;
   if (links.length > MAX_LINKS) errors.links = e.manyLinks(MAX_LINKS);
   else if (!links.every(isAddress)) errors.links = e.link;
   if (Object.keys(errors).length > 0) return { errors, changes: null };
   return {
     errors,
-    changes: { ...form, name, headline: form.headline.trim(), bio: form.bio.trim(), links },
+    changes: {
+      ...form,
+      ...scheduleChanges(form.schedule),
+      name,
+      headline: form.headline.trim(),
+      bio: form.bio.trim(),
+      links,
+    },
   };
 }

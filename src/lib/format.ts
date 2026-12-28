@@ -19,6 +19,17 @@ export function formatDuration(seconds: number): string {
 }
 
 export type Units = 'km' | 'mi';
+
+/** "8.200", "82 mil" or "1,2 mi": big counts stay short enough to read. */
+export const formatSteps = (steps: number) =>
+  steps < 10_000
+    ? formatNumber(steps)
+    : steps < 999_500
+      ? `${formatNumber(steps / 1000)} mil`
+      : `${formatNumber(steps / 1_000_000, 1)} mi`;
+/** "0,5" or "12": the part of an hour shows only when there is one. */
+export const formatHours = (hours: number) =>
+  formatNumber(hours, hours < 100 && Math.round(hours * 10) % 10 !== 0 ? 1 : 0);
 const KM_PER: Record<Units, number> = { km: 1, mi: 1.609344 };
 
 /** Kilometres in the unit the person chose. */

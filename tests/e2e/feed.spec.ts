@@ -230,12 +230,8 @@ test('activity shows splits, zones, the comparison and who gave kudos', async ({
   await expect(page.getByTestId('screen-profile')).toBeVisible();
 });
 
-test('your day leads to the workout, the plan, the race and the subscription', async ({ page }) => {
+test('the start is only the greeting, the stories and the feed', async ({ page }) => {
   for (const [button, screen] of [
-    ['day-start', 'activity-live'],
-    ['day-plan', 'plan'],
-    ['day-race', 'event'],
-    ['pro-gate', 'pro'],
     ['home-search', 'search'],
     ['home-notifications', 'notifications'],
     ['home-messages', 'messages'],
@@ -243,6 +239,8 @@ test('your day leads to the workout, the plan, the race and the subscription', a
     ['home-profile', 'profile'],
   ]) {
     await page.goto('/home');
+    await expect(page.getByTestId('day-numbers')).toContainText(/passos/i);
+    await expect(page.getByText(/recuperação|próxima prova|treino de hoje/i)).toHaveCount(0);
     await page.getByTestId(button).click();
     await expect(page.getByTestId(`screen-${screen}`)).toBeVisible();
   }
@@ -310,10 +308,9 @@ test('without network: everything can be tried again, and a failed kudos is undo
   await page.addInitScript(() => Object.assign(window, { offline: true }));
   await page.goto('/home');
   const retries = page.getByRole('button', { name: 'Tentar de novo' });
-  await expect(retries).toHaveCount(4, { timeout: 15_000 });
+  await expect(retries).toHaveCount(1, { timeout: 15_000 });
   await page.evaluate(() => Object.assign(window, { offline: false }));
   await retries.first().click();
-  await expect(page.getByTestId('day-race')).toContainText('Desafio Híbrido Rio');
   await expect(page.getByTestId('greeting')).toContainText('Gabriel');
   await expect(page.getByTestId('story-u_juliana')).toBeVisible();
   await expect(retries).toHaveCount(0);

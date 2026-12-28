@@ -22,6 +22,7 @@ export type MetricId =
   | 'pace100'
   | 'speed'
   | 'time'
+  | 'steps'
   | 'elevation'
   | 'hr'
   | 'sets'
@@ -41,17 +42,17 @@ export interface Sport {
 type Row = [name: string, icon: LucideIcon, hasRoute: boolean, ...metrics: MetricId[]];
 
 const rows: Record<SportId, Row> = {
-  run: ['Corrida', Footprints, true, 'distance', 'pace', 'time', 'elevation', 'hr'],
+  run: ['Corrida', Footprints, true, 'distance', 'pace', 'time', 'steps', 'elevation', 'hr'],
   cycling: ['Ciclismo', Bike, true, 'distance', 'speed', 'time', 'elevation', 'hr'],
-  hyrox: ['Hyrox', Flame, false, 'time', 'stations', 'distance', 'hr'],
-  crossfit: ['CrossFit', Activity, false, 'time', 'sets', 'volume', 'hr'],
+  hyrox: ['Hyrox', Flame, false, 'time', 'stations', 'steps', 'hr'],
+  crossfit: ['CrossFit', Activity, false, 'time', 'sets', 'volume', 'steps', 'hr'],
   triathlon: ['Triathlon', Medal, true, 'distance', 'time', 'elevation', 'hr'],
   swim: ['Natação', Waves, false, 'distance', 'pace100', 'time', 'hr'],
-  strength: ['Musculação', Dumbbell, false, 'sets', 'volume', 'time', 'hr'],
-  padel: ['Padel', CircleDot, false, 'matches', 'sets', 'time', 'hr'],
-  beach_tennis: ['Beach tennis', Sun, false, 'matches', 'sets', 'time', 'hr'],
-  tennis: ['Tênis', Trophy, false, 'matches', 'sets', 'time', 'hr'],
-  soccer: ['Futebol', Goal, false, 'time', 'matches', 'distance', 'hr'],
+  strength: ['Musculação', Dumbbell, false, 'sets', 'volume', 'time', 'steps', 'hr'],
+  padel: ['Padel', CircleDot, false, 'matches', 'sets', 'time', 'steps', 'hr'],
+  beach_tennis: ['Beach tennis', Sun, false, 'matches', 'sets', 'time', 'steps', 'hr'],
+  tennis: ['Tênis', Trophy, false, 'matches', 'sets', 'time', 'steps', 'hr'],
+  soccer: ['Futebol', Goal, false, 'time', 'matches', 'steps', 'hr'],
   yoga: ['Yoga', Flower2, false, 'time', 'hr'],
 };
 
