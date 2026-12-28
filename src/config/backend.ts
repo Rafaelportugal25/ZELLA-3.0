@@ -24,7 +24,7 @@ export const SUPPORT_EMAIL: string = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? ''
 export const TURNSTILE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 /** Version of the terms and the privacy policy that the person accepts. */
-export const TERMS_VERSION = '2026-12';
+export const TERMS_VERSION = '2027-01';
 export const MIN_AGE = 18;
 
 /** Which version is open, for the list of what broke. Filled in by scripts/build-web.ts. */
