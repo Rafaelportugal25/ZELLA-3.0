@@ -43,6 +43,17 @@ select app.warn_safety();
 select is(t.log('davi'), 'entry', 'kept for six months');
 select ok(t.log('caio') not like '%entry%', 'and not more');
 
+select is_empty($$select 1 from public.notifications where group_key like 'safety:rules:%'$$, 'the rules did not change: silence');
+create policy "a door left open" on public.messages for select to authenticated using (true);
+select app.warn_safety(); select app.warn_safety();
+select is((select count(*)::int from public.notifications where user_id = t.id('edu') and group_key like 'safety:rules:%'), 1, 'a new rule in the database is told once');
+grant select on public.messages to anon;
+select app.warn_safety();
+select is((select count(*)::int from public.notifications where user_id = t.id('edu') and group_key like 'safety:rules:%'), 2, 'and so is a permission');
+insert into app.coach_usage (user_id, source, micros) values (t.id('ana'), 'ai', 16000000);
+select app.warn_safety(); select app.warn_safety();
+select is((select count(*)::int from public.notifications where user_id = t.id('edu') and group_key like 'safety:coach:%'), 1, 'the cost of the coach, once a month');
+
 delete from auth.users where id = t.id('fefe');
 select is(t.log('fefe'), 'deleted', 'the record outlives the account, without the name of anybody');
 select * from finish();

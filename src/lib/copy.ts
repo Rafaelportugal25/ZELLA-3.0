@@ -2286,6 +2286,7 @@ export const copy = {
       'news.remove': 'Tirou uma notícia',
       'staff.on': 'Entrou na equipe ou mudou de cargo',
       'staff.off': 'Saiu da equipe',
+      'safety.rules': 'As regras de acesso do banco mudaram',
     } as Record<string, string>,
     news: {
       title: 'Título',

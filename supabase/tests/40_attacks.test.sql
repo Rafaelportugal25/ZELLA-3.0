@@ -40,7 +40,7 @@ select lives_ok($$select public.report('profile', t.x(999), 'spam')$$, 'a profil
 select t.root();
 update public.profiles set status = 'underage' where id = t.id('fefe');
 select t.login('fefe');
-select is((select count(*)::int from public.profiles where id <> t.id('fefe')), 0, 'reads nobody');
+select throws_ok($$select public.get_user(t.id('ana'))$$, 'P0001', null, 'reads nobody');
 select is((select count(*)::int from public.posts) + (select count(*)::int from public.communities) + (select count(*)::int from public.events), 0, 'and nothing');
 select throws_ok('select public.feed()', 'P0001', 'not_allowed', 'not even by the functions');
 select lives_ok('select public.get_user()', 'only their own account');
@@ -48,7 +48,7 @@ select t.root();
 update public.profiles set status = 'active', onboarded = false where id = t.id('fefe');
 update public.profile_private set birth_date = null where id = t.id('fefe');
 select t.login('fefe');
-select is((select count(*)::int from public.profiles where id <> t.id('fefe')), 0, 'without a date, nobody');
+select throws_ok($$select public.get_user(t.id('ana'))$$, 'P0001', null, 'without a date, nobody');
 select throws_ok($$insert into public.resume_items (user_id, kind, title, starts_at) values (t.id('fefe'), 'race', 'x', now())$$, '42501', null, 'and writes nothing');
 
 -- Blocked: out of everything that belongs to who blocked.
@@ -111,6 +111,17 @@ select public.set_section_visibility('{"activity":"private"}');
 select t.login('bia');
 select is((select count(*)::int from public.posts where activity_id = t.x(70)), 0, 'a closed section closes the post too');
 select throws_ok('select with_ids from public.posts', '42501', null, 'who was there is not told by the table');
+-- Copying the network, one profile at a time.
+select t.root();
+insert into public.rate_limits (user_id, action, window_start, hits) values
+  (t.id('caio'), 'profile', date_bin(interval '1 hour', now(), 'epoch'), 299), (t.id('caio'), 'search', date_bin(interval '1 hour', now(), 'epoch'), 599);
+select t.login('caio');
+select lives_ok($$select public.get_user(t.id('bia'))$$, 'the last profile of the hour');
+select throws_ok($$select public.get_user(t.id('bia'))$$, 'P0001', 'rate_limited', 'nobody opens every profile');
+select lives_ok('select public.get_user()', 'their own always opens');
+select lives_ok($$select public.search('teste')$$, 'the last search of the hour');
+select throws_ok($$select public.search('teste')$$, 'P0001', 'rate_limited', 'nor searches without end');
+select t.login('bia');
 select throws_ok('select goal_kind from public.profiles', '42501', null, 'nor the goal of a person');
 
 -- Odd values.

@@ -81,10 +81,47 @@ create trigger log_staff after insert or update of role or delete on app.staff
 /* ---------- Warnings ---------- */
 
 -- Much more than a normal day, in the last hour. Said once a day to each one who runs the team.
+-- One summary of who may do what: the locks of each row, the tables, the functions and the check before each request.
+create function app.safety_print() returns text
+language sql stable security definer set search_path = '' as $$
+  select md5(coalesce(string_agg(x.line, E'\n' order by x.line), '')) from (
+    select concat_ws('|', p.schemaname, p.tablename, p.policyname, p.permissive, p.roles, p.cmd, p.qual, p.with_check) as line
+      from pg_catalog.pg_policies p where p.schemaname in ('public', 'health', 'app', 'storage', 'realtime')
+    union all select concat_ws('|', c.oid::regclass, c.relrowsecurity, (select string_agg(a::text, ',' order by a::text) from unnest(c.relacl) a))
+      from pg_catalog.pg_class c where c.relkind in ('r', 'v', 'm', 'p')
+        and c.relnamespace in ('public'::regnamespace, 'health'::regnamespace, 'app'::regnamespace)
+    union all select concat_ws('|', f.oid::regprocedure, f.prosecdef, f.proconfig::text, md5(f.prosrc), (select string_agg(a::text, ',' order by a::text) from unnest(f.proacl) a))
+      from pg_catalog.pg_proc f where f.pronamespace in ('public'::regnamespace, 'rpc'::regnamespace, 'app'::regnamespace)
+    union all select concat_ws('|', r.setrole::regrole, (select string_agg(s, ',' order by s) from unnest(r.setconfig) s))
+      from pg_catalog.pg_db_role_setting r where r.setrole <> 0) x;
+$$;
+
 create function app.warn_safety() returns void
 language plpgsql security definer set search_path = '' as $$
-declare today text := app.local_day(now())::text; sign record;
+declare today text := app.local_day(now())::text; sign record; now_ text := app.safety_print(); before text; spent bigint; cap bigint;
 begin
+  select value #>> '{}' into before from app.settings where key = 'safety_print';
+  if before is distinct from now_ then
+    insert into app.settings (key, value) values ('safety_print', to_jsonb(now_))
+      on conflict (key) do update set value = excluded.value;
+    -- The first time there is nothing to compare with.
+    if before is not null then
+      insert into public.audit_log (action, target) values ('safety.rules', 'database');
+      perform app.notify(s.user_id, 'moderation', null, 'safety:rules:' || now_,
+        'As regras de acesso do banco mudaram. Se ninguém publicou uma versão agora, veja o manual de segurança', null, '/admin')
+      from app.staff s where s.role = 'admin';
+    end if;
+  end if;
+
+  select coalesce(sum(u.micros), 0) into spent from app.coach_usage u where u.created_at >= date_trunc('month', now());
+  cap := (app.setting('coach') ->> 'monthlyUsd')::numeric * 1000000;
+  if spent >= cap * 0.8 and cap > 0 then
+    perform app.notify(s.user_id, 'moderation', null, 'safety:coach:' || left(today, 7),
+      'O Coach já gastou mais de 80% do limite do mês', null, '/admin')
+    from app.staff s where s.role = 'admin' and not exists (select from public.notifications n
+      where n.user_id = s.user_id and n.group_key = 'safety:coach:' || left(today, 7));
+  end if;
+
   for sign in
     select w.what, count(l.id) as many, w.text from (values
       ('export', 20, 'Muita gente baixou os próprios dados na última hora'),
@@ -103,7 +140,7 @@ begin
   -- Six months, as the law says, and not a day more.
   delete from app.access_log where at < now() - interval '6 months';
 end $$;
-revoke execute on function app.on_session(), app.on_account_change(), app.on_factor(), app.on_staff(), app.warn_safety() from public, anon, authenticated;
+revoke execute on function app.on_session(), app.on_account_change(), app.on_factor(), app.on_staff(), app.warn_safety(), app.safety_print() from public, anon, authenticated;
 select cron.schedule('warn-safety', '25 * * * *', 'select app.warn_safety()');
 
 /* ---------- The copy of my data ---------- */
