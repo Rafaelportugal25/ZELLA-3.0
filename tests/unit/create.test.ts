@@ -151,6 +151,10 @@ describe('workout form', () => {
     expect(errors).toEqual({});
     const quiet = { visibility: 'connections', neighborhood: '' };
     expect(activity).toEqual({ ...base, title: 'Meu título', ...quiet });
+    // On any day, whatever the watch brings: Hyrox has a distance and no box for it.
+    const hyrox = { ...base, sport: 'hyrox' as const, distanceKm: 8 };
+    const read_ = readForm(fillForm(emptyForm('hyrox'), hyrox), 'Leblon').activity;
+    expect(read_).toMatchObject({ distanceKm: 8, source: base.source });
     const edited = readForm({ ...form, duration: { h: '0', m: '59', s: '0' } }, 'Leblon');
     expect(edited.activity).toMatchObject({ source: 'manual', calories: undefined });
   });

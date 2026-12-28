@@ -250,7 +250,10 @@ export function readForm(
       startedAt: startedAt.toISOString(),
       durationSec,
       isExact: !base && form.start ? true : undefined,
-      distanceKm: values.distance,
+      // A sport without a box for the distance keeps the one that was recorded.
+      distanceKm:
+        values.distance ??
+        (sameTime && !fieldsOf(sport).includes('distance') ? base?.distanceKm : undefined),
       steps: values.steps,
       elevationM: values.elevation,
       avgHr: values.hr,

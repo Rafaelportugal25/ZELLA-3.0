@@ -150,7 +150,9 @@ function Workout({ activity }: { activity: ActivityView }) {
   const details = [
     `${formatDay(activity.startedAt)}, ${formatTime(activity.startedAt)}`,
     activity.neighborhood,
-  ].join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
       {first ? (
