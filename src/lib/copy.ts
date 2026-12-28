@@ -2284,6 +2284,8 @@ export const copy = {
       'appeal.refused': 'Manteve a decisão',
       'news.save': 'Publicou uma notícia',
       'news.remove': 'Tirou uma notícia',
+      'staff.on': 'Entrou na equipe ou mudou de cargo',
+      'staff.off': 'Saiu da equipe',
     } as Record<string, string>,
     news: {
       title: 'Título',

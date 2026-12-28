@@ -67,7 +67,7 @@ select t.login('bia'); select lives_ok($$select public.publish_post(t.x(3), '{"t
 
 -- The trail.
 select t.login('edu', 'aal2');
-select is(jsonb_array_length(public.moderation_log()), 5, 'every decision is in the log');
+select is((select count(*)::int from jsonb_array_elements(public.moderation_log()) l where l ->> 'action' not like 'staff.%'), 5, 'every decision is in the log');
 -- News.
 select public.save_news(t.x(9), '{"section":"run","title":"Maratona do Rio abre","summary":"Inscrições abertas.","source":"Site oficial","url":"https://example.com/a","sport":"run"}');
 select throws_ok($$select public.save_news(t.x(8), '{"section":"run","title":"Maratona do Rio abre","summary":"Inscrições.","source":"Site","url":"javascript:alert(1)","sport":"run"}')$$, '23514', null, 'only a real link');
