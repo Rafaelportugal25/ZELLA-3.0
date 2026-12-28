@@ -29,7 +29,7 @@ O ciclo pedido (reproduzir, teste que falha, corrigir, repetir, contornar de dua
 
 | # | Situação | Prova |
 | --- | --- | --- |
-| 1. `.gitignore` | Resolvido | gitleaks em todos os commits: só a senha inventada de um teste, anotada em `.gitleaksignore` |
+| 1. `.gitignore` | Resolvido | gitleaks em todos os commits: só valores inventados de teste, anotados em `.gitleaksignore` |
 | 2. Emergência no Coach | Resolvido | A2 |
 | 3. Treino público | Resolvido | A3. Batimentos e calorias: só a própria pessoa, sempre |
 | 4. Privados devolvidos ao app | Resolvido | O banco filtra. Varredura: cada função contra cada item privado, como estranho, bloqueado, pendente e visitante |
@@ -138,7 +138,7 @@ Os papéis (visitante, dono da linha, conexão, estranho, bloqueado, membro, pen
 - **Dinheiro (Stripe de mentira):** aviso falso, repetido e fora de ordem; preço mandado pelo app; acesso depois de reembolso.
 - **Navegador:** código em nome, bio, post, comentário e link; SVG; site dentro de moldura; a CSP não libera `unsafe-eval` e o app funciona. Existem `new Function` e `eval` em bibliotecas, sem uso em produção.
 - **Texto feito para travar:** todas as buscas de padrão respondem em menos de 0,1 segundo.
-- **Segredos:** nada no código, no site publicado, nem em todo o histórico (gitleaks; o único alerta é a senha inventada de um teste). Nenhum mapa de código publicado.
+- **Segredos:** nada no código, no site publicado, nem em todo o histórico (gitleaks; os alertas são valores inventados de teste). Nenhum mapa de código publicado.
 
 ## Segundo ataque
 

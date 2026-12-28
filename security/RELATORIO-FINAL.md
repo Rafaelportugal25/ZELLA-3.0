@@ -51,7 +51,7 @@ Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de ver
 | Site com contas reais, no servidor local | 68 de 68 passaram |
 | Demonstração no navegador | 234 passaram; 128 não se aplicam à versão e são puladas de propósito |
 | Cópia do banco aberta em outro banco | 112 tabelas iguais, cerca de 8 segundos |
-| Segredos em todo o histórico | Nenhum. O único alerta era a senha inventada de um teste |
+| Segredos em todo o histórico | Nenhum. Os alertas eram valores inventados de teste |
 | `/security-review` | Nenhuma falha alta ou média. Só leitura, e feita antes das duas últimas correções (A13 e A14) |
 
 ## 4. BLA: não aplicar
