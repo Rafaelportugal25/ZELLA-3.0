@@ -3,10 +3,22 @@ import type { HostInstance } from 'react-native';
 
 import type { PictureResult } from './picture';
 
+const PHOTOS_MS = 5000;
+
+/** Until a photo arrives, a blurred copy (`blob:`) is in its place, and it would be in the picture. */
+async function photosOf(view: HTMLElement) {
+  const limit = Date.now() + PHOTOS_MS;
+  const isMissing = (img: HTMLImageElement) => !img.complete || img.src.startsWith('blob:');
+  while ([...view.querySelectorAll('img')].some(isMissing) && Date.now() < limit)
+    await new Promise((done) => setTimeout(done, 100));
+}
+
 async function fileOf(view: RefObject<HostInstance | null>, name: string) {
   // Heavy, and only for who asks for a picture.
   const { default: draw } = await import('html2canvas-pro');
-  const canvas = await draw(view.current as unknown as HTMLElement, {
+  const element = view.current as unknown as HTMLElement;
+  await photosOf(element);
+  const canvas = await draw(element, {
     useCORS: true,
     scale: 3,
     backgroundColor: null,

@@ -125,6 +125,18 @@ test('the card becomes a real picture', async ({ page }) => {
   await expect(page.getByText('Imagem salva')).toBeVisible();
 });
 
+test('the card waits for the photos of a slow connection', async ({ page }) => {
+  await page.route(/\/photos\/.*\.jpg/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.goto('/profile/card');
+  const saving = page.waitForEvent('download');
+  await page.getByTestId('card-save').click();
+  // Without the photo behind it the picture has less than a third of this.
+  expect(readFileSync(await (await saving).path()).length).toBeGreaterThan(1_000_000);
+});
+
 test('insights change with the period and open from the Pulse', async ({ page }) => {
   await page.goto('/home');
   await page.getByTestId('segment-pulse').click();
