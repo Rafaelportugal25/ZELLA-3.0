@@ -2,9 +2,10 @@ import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { CodeField } from '@/components/feature/settings/Factor';
 import { useCaptcha } from '@/components/feature/Captcha';
 import { Button, Screen, Text, TextField, useToast } from '@/components/ui';
-import { useChangePassword } from '@/hooks/use-auth';
+import { useChangePassword, useFactor } from '@/hooks/use-auth';
 import { formErrors, NewPasswordForm } from '@/lib/auth-forms';
 import { copy } from '@/lib/copy';
 import { errorText } from '@/lib/errors';
@@ -28,6 +29,9 @@ export function NewPassword({
   const captcha = useCaptcha();
   const [values, setValues] = useState({ current: '', next: '', repeat: '' });
   const [submitted, setSubmitted] = useState(false);
+  // A recovery link already asked for the code on the way in.
+  const hasFactor = useFactor(asksCurrent).data === 'ready';
+  const [code, setCode] = useState('');
   const [isWrong, setIsWrong] = useState(false);
   const errors = submitted ? formErrors(NewPasswordForm, values) : {};
   const missing = submitted && asksCurrent && values.current === '';
@@ -41,11 +45,13 @@ export function NewPassword({
     const form = NewPasswordForm.safeParse(values);
     if (asksCurrent && !captcha.ready) return;
     if (!form.success || isPending || (asksCurrent && values.current === '')) return;
+    if (hasFactor && code.length !== 6) return;
     change(
       {
         next: values.next,
         current: asksCurrent ? values.current : undefined,
         captcha: captcha.token,
+        code: code || undefined,
       },
       {
         onSettled: captcha.renew,
@@ -107,6 +113,9 @@ export function NewPassword({
         onSubmitEditing={submit}
         testID="password-repeat"
       />
+      {hasFactor ? (
+        <CodeField value={code} onChange={setCode} isWrong={submitted && code.length !== 6} />
+      ) : null}
       {asksCurrent ? captcha.widget : null}
       <Button
         full

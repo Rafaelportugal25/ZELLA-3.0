@@ -19,8 +19,9 @@ import { usePlanStore } from '@/store/plan';
 import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 
-import { ServiceError, type ServiceErrorCode } from '../errors';
-import { run, invoke, closeClient, supabase, toServiceError } from './client';
+import { isServiceError, ServiceError, type ServiceErrorCode } from '../errors';
+import { factor } from './factor';
+import { change, isChanging, run, invoke, closeClient, supabase, toServiceError } from './client';
 import { loadMe } from './user';
 
 const CODES: Record<string, ServiceErrorCode> = {
@@ -86,25 +87,23 @@ function forgetAccount() {
   usePrefs.setState({ showMessageText: false, silenced: {} });
 }
 
-/** Above zero while this screen itself changes the account. */
-let changing = 0;
-async function change<T>(action: () => Promise<T>): Promise<T> {
-  changing++;
-  try {
-    return await action();
-  } finally {
-    changing--;
-  }
-}
-
 async function enter(user: AuthUser): Promise<SignInResult> {
   // What was done in the demo, or by another person, does not come along.
   if (useSession.getState().userId !== user.id) forgetAccount();
-  useSession.setState({ userId: user.id, isReal: true, accountEmail: user.email ?? null });
+  useSession.setState({
+    userId: user.id,
+    isReal: true,
+    accountEmail: user.email ?? null,
+    needsCode: false,
+  });
   try {
     const me = await loadMe();
     return { isDemo: false, onboarded: me.onboarded ?? false };
   } catch (error) {
+    if (isServiceError(error, 'needs_code')) {
+      useSession.setState({ needsCode: true });
+      return { isDemo: false, onboarded: false };
+    }
     await leave('local');
     throw error;
   }
@@ -149,6 +148,16 @@ async function leave(scope: 'local' | 'global') {
   forgetAccount();
 }
 
+/** The password was right and opened a new session, which is closed until the code is right too. */
+async function secondStep(code: string) {
+  try {
+    await factor.confirmFactor(code);
+  } catch (error) {
+    useSession.setState({ needsCode: true });
+    throw error;
+  }
+}
+
 /** Reads what comes after "?" and after "#". */
 function paramsOf(url: string) {
   const [, rest = ''] = url.split(/[?#](.*)/s);
@@ -156,6 +165,7 @@ function paramsOf(url: string) {
 }
 
 export const auth: AuthService = {
+  ...factor,
   // Invented people and a pretend Pro have no place next to real accounts.
   signInAsDemo: () => Promise.reject(new ServiceError('not_allowed')),
   signIn: (email, password, captchaToken) =>
@@ -218,10 +228,30 @@ export const auth: AuthService = {
       }),
     );
   },
-  changePassword: async (password, current, captchaToken) => {
-    if (current !== undefined) {
-      // The server only asks for it in sessions opened with a password: one that a link of an
-      // e-mail opened, like the first one of every account, would change it with any answer.
+  changePassword: async (password, current, captchaToken, code) =>
+    change(async () => {
+      if (current !== undefined) {
+        // The server only asks for it in sessions opened with a password: one that a link of an
+        // e-mail opened, like the first one of every account, would change it with any answer.
+        const { data } = await wait(supabase().auth.getUser());
+        await wait(
+          supabase().auth.signInWithPassword({
+            email: data.user!.email!,
+            password: current,
+            options: { captchaToken },
+          }),
+        );
+        if (code) await secondStep(code);
+      }
+      await wait(supabase().auth.updateUser({ password, current_password: current }));
+      useSession.setState({ isRecovering: false });
+      // Whoever had the old password leaves.
+      await supabase().auth.signOut({ scope: 'others' });
+      await forgetPhone('others');
+    }),
+  changeEmail: async (email, current, captchaToken, code) =>
+    change(async () => {
+      // An open phone is not enough to take the account away.
       const { data } = await wait(supabase().auth.getUser());
       await wait(
         supabase().auth.signInWithPassword({
@@ -230,25 +260,9 @@ export const auth: AuthService = {
           options: { captchaToken },
         }),
       );
-    }
-    await wait(supabase().auth.updateUser({ password, current_password: current }));
-    useSession.setState({ isRecovering: false });
-    // Whoever had the old password leaves.
-    await supabase().auth.signOut({ scope: 'others' });
-    await forgetPhone('others');
-  },
-  changeEmail: async (email, current, captchaToken) => {
-    // An open phone is not enough to take the account away.
-    const { data } = await wait(supabase().auth.getUser());
-    await wait(
-      supabase().auth.signInWithPassword({
-        email: data.user!.email!,
-        password: current,
-        options: { captchaToken },
-      }),
-    );
-    await wait(supabase().auth.updateUser({ email }, { emailRedirectTo: callback('email') }));
-  },
+      if (code) await secondStep(code);
+      await wait(supabase().auth.updateUser({ email }, { emailRedirectTo: callback('email') }));
+    }),
   openLink: (url) =>
     change(async (): Promise<LinkResult> => {
       const params = paramsOf(url);
@@ -311,7 +325,12 @@ export const auth: AuthService = {
     useSession.setState({ onboarded: true });
     useOnboarding.reset();
   },
-  exportData: async () => JSON.stringify(await run('export_data'), null, 2),
+  exportData: async (password) => {
+    const data = await run('export_data', { password });
+    const refused = (data as { error?: ServiceErrorCode }).error;
+    if (refused) throw new ServiceError(refused);
+    return JSON.stringify(data, null, 2);
+  },
   deleteAccount: async (password) => {
     const data = await invoke<{ deleted?: boolean }>('delete-account', { password });
     if (!data.deleted) throw new ServiceError('unknown');
@@ -332,7 +351,7 @@ export const auth: AuthService = {
       // Outside the callback: the client is still busy inside it.
       if (event === 'SIGNED_OUT') setTimeout(end, 0);
       else if (session && session.user.id !== userId) {
-        if (changing === 0) follow(session.user.id, end);
+        if (!isChanging()) follow(session.user.id, end);
       } else if (session?.user.email && session.user.email !== useSession.getState().accountEmail) {
         // It was changed by the link of an e-mail, maybe on another device.
         useSession.setState({ accountEmail: session.user.email });
@@ -344,7 +363,7 @@ export const auth: AuthService = {
       .then(({ data: { session }, error }) => {
         const { isReal, userId } = useSession.getState();
         // Without network the session could not be renewed, which does not mean that it ended.
-        if (!isReal || changing > 0 || isAuthRetryableFetchError(error)) return;
+        if (!isReal || isChanging() || isAuthRetryableFetchError(error)) return;
         if (!session) return end();
         if (session.user.id !== userId) void leave('local').finally(onEnd);
       });

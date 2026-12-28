@@ -91,10 +91,45 @@ select throws_ok($$select public.feed('forYou')$$, 'P0001', 'signed_out', 'after
 select throws_ok($$select public.publish_post(t.x(81), '{"type":"photo","sport":"run","text":"x"}')$$, 'P0001', 'signed_out', 'nor writes');
 select t.root(); select t.login('ana');
 
--- The copy of the data.
-select is(public.export_data() -> 'account' ->> 'email', 'ana@test.local', 'the copy has the account');
-select is(public.export_data() ->> 'birth_date', '1995-05-05', 'and what only she can see');
-select is((select count(*)::int from jsonb_array_elements(public.export_data() -> 'messages') m where m ->> 'author_id' <> t.id('ana')::text), 0,
+-- Who protects the account with a second factor: the password alone opens nothing.
+select t.root();
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+values (t.x(82), t.id('ana'), 'app', 'totp', 'unverified', 'X', now(), now());
+select t.login('ana');
+select lives_ok($$select public.feed('forYou')$$, 'a factor that was started and not finished locks nobody out');
+select isnt_empty($$select 1 from public.profiles$$, 'nor closes the tables');
+select t.root(); update auth.mfa_factors set status = 'verified' where id = t.x(82); select t.login('ana');
+select throws_ok($$select public.feed('forYou')$$, 'P0001', 'needs_code', 'only with the password, it reads nothing');
+select throws_ok($$select public.publish_post(t.x(81), '{"type":"photo","sport":"run","text":"x"}')$$, 'P0001', 'needs_code', 'nor writes');
+select throws_ok($$select app.before_request()$$, 'P0001', 'needs_code', 'the API refuses before looking at what was asked');
+select is_empty($$select 1 from public.profiles$$, 'the tables are closed');
+select is_empty($$select 1 from storage.objects$$, 'and the files');
+select t.root();
+select is_empty($$select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r'
+  and (n.nspname = 'public' or (n.nspname, c.relname) in (('storage', 'objects'), ('realtime', 'messages')))
+  and not exists (select from pg_policy p where p.polrelid = c.oid and p.polname = 'only a whole session' and not p.polpermissive and p.polcmd = '*')$$,
+  'every table asks for a whole session, the ones to come too');
+select is((select option_value from pg_roles r, pg_options_to_table(r.rolconfig) where rolname = 'authenticator' and option_name = 'pgrst.db_pre_request'), 'app.before_request', 'and the API');
+select t.login('ana');
+select set_config('request.jwt.claims', (auth.jwt() || '{"aal":"aal2"}')::text, true);
+select lives_ok($$select public.feed('forYou')$$, 'with the code, everything opens');
+select isnt_empty($$select 1 from public.profiles$$, 'the tables too');
+select t.root(); delete from auth.mfa_factors where id = t.x(82);
+
+-- The copy of the data asks for the password.
+update auth.users set encrypted_password = extensions.crypt('senha-da-ana-1', extensions.gen_salt('bf', 4)) where id = t.id('ana');
+select t.login('ana');
+select is(public.export_data('errada') ->> 'error', 'invalid_credentials', 'the wrong password takes nothing');
+select is(public.export_data() ->> 'error', 'invalid_credentials', 'nor no password');
+select is(public.export_data('senha-da-ana-1') -> 'account' ->> 'email', 'ana@test.local', 'the right one does');
+select public.export_data('x') from generate_series(1, 2);
+select is(public.export_data('senha-da-ana-1') ->> 'error', 'rate_limited', 'after five tries not even the right one, so nobody guesses');
+select t.root(); update auth.users set encrypted_password = '' where id = t.id('ana'); select t.login('bia');
+select throws_ok($$select app.export_data()$$, '42501', null, 'the part that makes the copy is not for the app');
+select t.login('ana');
+select is(t.copy() -> 'account' ->> 'email', 'ana@test.local', 'the copy has the account');
+select is(t.copy() ->> 'birth_date', '1995-05-05', 'and what only she can see');
+select is((select count(*)::int from jsonb_array_elements(t.copy() -> 'messages') m where m ->> 'author_id' <> t.id('ana')::text), 0,
   'and nothing written by others in the conversations');
 select t.login('visitor');
 select throws_ok($$select public.export_data()$$, '42501', null, 'a visitor has no copy');

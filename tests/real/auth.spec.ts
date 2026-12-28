@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  codeFor,
   emailChangeLink,
   fillSignUp,
   finishOnboarding,
@@ -247,4 +248,103 @@ test('one account does not spend the e-mails of everybody, nor guesses a passwor
   expect(changes).toEqual([200, 200, 200, 429, 429]);
   await signIn(page, email);
   await expect(page.getByTestId('screen-home')).toBeVisible();
+});
+
+test('a second factor: the password alone opens nothing', async ({ page, browser }) => {
+  const email = await newPerson(page, 'Nara Dias');
+  await page.goto('/settings');
+  await page.getByTestId('settings-factor').click();
+  await page.getByTestId('factor-start').click();
+  const secret = await page.getByTestId('factor-secret').innerText();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/factor-setup.png` });
+  await page.getByTestId('factor-code').fill(codeFor(secret));
+  await page.getByTestId('factor-confirm').click();
+  await expect(page.getByTestId('screen-settings')).toBeVisible();
+
+  // Somebody who found out the password.
+  const thief = await browser.newPage();
+  await signIn(thief, email);
+  await expect(thief.getByTestId('screen-code')).toBeVisible();
+  if (process.env.SHOTS) await thief.screenshot({ path: `${process.env.SHOTS}/factor-code.png` });
+  for (const path of ['/home', '/settings/factor', '/messages', '/new-password']) {
+    await thief.goto(path);
+    await expect(thief.getByTestId('screen-code')).toBeVisible();
+  }
+  await thief.getByTestId('factor-code').fill('000000');
+  await thief.getByTestId('factor-confirm').click();
+  await expect(thief.getByText('Código errado ou vencido')).toBeVisible();
+  // The same key, straight at the server.
+  const answers = await thief.evaluate(async () => {
+    const saved = Object.entries(localStorage).find(([key]) => /auth-token/.test(key))![1];
+    const { access_token: token } = JSON.parse(saved) as { access_token: string };
+    const base = 'http://127.0.0.1:54321';
+    const send = (path: string, method = 'POST', body?: unknown) =>
+      fetch(base + path, {
+        method,
+        headers: {
+          apikey: token,
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }).then((answer) => answer.text());
+    return {
+      profile: await send('/rest/v1/profiles?select=id', 'GET'),
+      feed: await send('/rest/v1/rpc/feed', 'POST', { tab: 'forYou' }),
+      copy: await send('/rest/v1/rpc/export_data', 'POST', { password: 'x' }),
+      erase: await send('/functions/v1/delete-account', 'POST', { password: 'x' }),
+      email: await send('/auth/v1/user', 'PUT', { email: 'ladrao@example.com' }),
+      password: await send('/auth/v1/user', 'PUT', { password: 'outra-senha-77' }),
+    };
+  });
+  for (const name of ['profile', 'feed', 'copy', 'erase'] as const) {
+    expect(answers[name]).toContain('needs_code');
+  }
+  for (const name of ['email', 'password'] as const) expect(answers[name]).toContain('aal');
+
+  await thief.getByTestId('factor-code').fill(codeFor(secret));
+  await thief.getByTestId('factor-confirm').click();
+  await expect(thief.getByTestId('screen-home')).toBeVisible();
+  await thief.close();
+
+  // The person changes the password, with the code, and turns the protection off.
+  await page.goto('/settings/password');
+  await page.getByTestId('password-current').fill(PASSWORD);
+  await page.getByTestId('password-next').fill('outra-senha-77');
+  await page.getByTestId('password-repeat').fill('outra-senha-77');
+  await page.getByTestId('factor-code').fill(codeFor(secret));
+  await page.getByTestId('password-submit').click();
+  await expect(page.getByTestId('screen-settings')).toBeVisible();
+  await page.goto('/settings/factor');
+  await page.getByTestId('factor-code').fill(codeFor(secret));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/factor-on.png` });
+  await page.getByTestId('factor-confirm').click();
+  await expect(page.getByTestId('screen-settings')).toBeVisible();
+  const again = await browser.newPage();
+  await signIn(again, email, 'outra-senha-77');
+  await expect(again.getByTestId('screen-home')).toBeVisible();
+  await again.close();
+});
+
+test('a recovery link asks for the second factor too', async ({ page, browser }) => {
+  const email = await newPerson(page, 'Otto Melo');
+  await page.goto('/settings/factor');
+  await page.getByTestId('factor-start').click();
+  const secret = await page.getByTestId('factor-secret').innerText();
+  await page.getByTestId('factor-code').fill(codeFor(secret));
+  await page.getByTestId('factor-confirm').click();
+  await expect(page.getByTestId('screen-settings')).toBeVisible();
+  const other = await browser.newPage();
+  await other.goto('/forgot');
+  await other.getByTestId('forgot-email').fill(email);
+  await other.getByTestId('forgot-submit').click();
+  await other.goto(await linkFor(page.request, email, 'recovery'));
+  await expect(other.getByTestId('screen-code')).toBeVisible();
+  await other.getByTestId('factor-code').fill(codeFor(secret));
+  await other.getByTestId('factor-confirm').click();
+  await other.getByTestId('password-next').fill('outra-senha-77');
+  await other.getByTestId('password-repeat').fill('outra-senha-77');
+  await other.getByTestId('password-submit').click();
+  await expect(other.getByTestId('screen-home')).toBeVisible();
+  await other.close();
 });

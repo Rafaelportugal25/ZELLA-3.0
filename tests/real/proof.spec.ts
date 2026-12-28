@@ -321,6 +321,12 @@ test('8. takes the data, erases the account, and nothing is left', async () => {
   await bruno.goto('/settings');
   const download = bruno.waitForEvent('download');
   await bruno.getByTestId('settings-export').click();
+  // An open phone is not enough.
+  await bruno.getByTestId('export-password').fill('nao-e-essa-123');
+  await bruno.getByTestId('export-confirm').click();
+  await expect(bruno.getByText('A senha não é essa.')).toBeVisible();
+  await bruno.getByTestId('export-password').fill(passwordOf(1));
+  await bruno.getByTestId('export-confirm').click();
   const saved = await readFile((await (await download).path())!, 'utf8');
   expect(saved).toContain(emails[1]);
   expect(saved).toContain(`Última ${mark}`);
@@ -345,29 +351,23 @@ test('8. takes the data, erases the account, and nothing is left', async () => {
   if (photos) await expect.poll(photos, { timeout: 30_000 }).toBe('0');
 });
 
-test('10. the demonstration of this same site asks the server for nothing', async ({ page }) => {
-  const asked: string[] = [];
-  page.on('request', (request) => request.url().startsWith(API) && asked.push(request.url()));
-  page.on('websocket', (socket) => asked.push(socket.url()));
+test('10. next to real accounts there is no demo, no pretend Pro and no screen of development', async ({
+  page,
+}) => {
   await page.goto('/welcome');
-  await page.getByText('Ver demonstração').click();
-  await expect(page.getByTestId('screen-home')).toBeVisible();
-  for (const path of [
-    '/home',
-    '/events',
-    '/people',
-    '/plan',
-    '/messages',
-    '/notifications',
-    '/search',
-    '/xp',
-  ])
-    await page.goto(path).then(() => page.waitForTimeout(600));
-  await page.goto('/post/new');
-  await page.getByTestId('post-text').fill('Só no meu aparelho');
-  await page.getByTestId('publish').click();
-  await expect(page.getByText('Só no meu aparelho').first()).toBeVisible();
-  expect(asked).toEqual([]);
+  await expect(page.getByTestId('welcome-login')).toBeVisible();
+  await expect(page.getByTestId('welcome-demo')).toHaveCount(0);
+  // Who was in the demo of an earlier version, or writes the session by hand.
+  await page.evaluate(() =>
+    window.localStorage.setItem(
+      'zella.session',
+      JSON.stringify({ state: { userId: 'u_me', isReal: false, onboarded: true }, version: 2 }),
+    ),
+  );
+  for (const path of ['/home', '/dev/ui', '/dev/data', '/settings', '/pro']) {
+    await page.goto(path);
+    await expect(page.getByTestId('screen-welcome')).toBeVisible();
+  }
 });
 
 test('nobody saw an error, and the accounts of the test go away', async () => {

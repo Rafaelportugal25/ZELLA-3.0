@@ -8,6 +8,8 @@ interface SessionState {
   isReal: boolean;
   /** Came without a birth date (Apple or Google), which the app asks before anything else. */
   needsBirthDate: boolean;
+  /** The account has a second factor, and this session only showed the password. */
+  needsCode: boolean;
   /** Came by the link of "Esqueci minha senha": may choose another without the current one. */
   isRecovering: boolean;
   onboarded: boolean;
@@ -22,6 +24,7 @@ export const useSession = createPersisted<SessionState>('session', {
   userId: null,
   isReal: false,
   needsBirthDate: false,
+  needsCode: false,
   isRecovering: false,
   onboarded: false,
   account: null,

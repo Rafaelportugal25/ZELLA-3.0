@@ -96,6 +96,10 @@ export const createAuth = ({ onSignOut }: { onSignOut: () => void }): AuthServic
   changeEmail: noServer,
   openLink: noServer,
   setBirthDate: noServer,
+  factor: noServer,
+  startFactor: noServer,
+  confirmFactor: noServer,
+  dropFactor: noServer,
   observe: () => () => undefined,
   exportData: () =>
     read(() => {

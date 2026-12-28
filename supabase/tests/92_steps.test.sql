@@ -37,7 +37,7 @@ from unnest(array['{}', '[1]', '[null]', '[{}]', '[{"days":[],"from":"14:00","to
   '[{"days":[2,2],"from":"14:00","to":"16:00"}]', '[{"days":[2.5],"from":"14:00","to":"16:00"}]', '[{"days":[2],"from":"16:00","to":"14:00"}]', '[{"days":[2],"from":"24:00","to":"25:00"}]',
   '[{"days":[2],"from":"14:00"}]', '[{"days":[2],"from":"14:00","to":"16:00","x":"a"}]',
   (select jsonb_agg('{"days":[2],"from":"14:00","to":"16:00"}'::jsonb)::text from generate_series(1, 11))]) bad;
-select ok(public.export_data()::text like '%"schedule"%', 'they are in the copy of my data');
+select ok(t.copy()::text like '%"schedule"%', 'they are in the copy of my data');
 
 select t.login('bia');
 select is(public.get_user(t.id('ana')) -> 'schedule', null, 'nobody else reads them in the profile');

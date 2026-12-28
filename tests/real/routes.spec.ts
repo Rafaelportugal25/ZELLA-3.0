@@ -39,6 +39,8 @@ const SCREENS = [
   '/settings/email',
   '/settings/password',
   '/settings/delete',
+  '/settings/export',
+  '/settings/factor',
   '/settings/credits',
 ];
 const INVENTED =

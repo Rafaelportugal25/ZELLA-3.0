@@ -8,6 +8,8 @@ import { useSession } from '@/store/session';
 export default function NewPasswordScreen() {
   const enter = useEnter();
   const isRecovering = useSession((s) => s.isReal && s.isRecovering);
+  const needsCode = useSession((s) => s.needsCode);
+  if (needsCode) return <Redirect href="/code" />;
   if (!isRecovering) return <Redirect href="/" />;
   return <NewPassword asksCurrent={false} onBack={() => enter('/')} onDone={() => enter('/')} />;
 }

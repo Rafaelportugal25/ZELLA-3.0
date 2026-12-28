@@ -98,7 +98,7 @@ select is((select coalesce(string_agg(distinct c.relname || '.' || a.attname, ',
   join pg_attribute a on a.attrelid = c.oid and a.attnum = any (k.conkey)
   where k.contype = 'f' and k.confrelid in ('public.profiles'::regclass, 'auth.users'::regclass)
     and c.relnamespace in ('public'::regnamespace, 'health'::regnamespace, 'app'::regnamespace)
-    and pg_get_functiondef('rpc.export_data()'::regprocedure) not like '%''' || c.relname || ''', ''' || a.attname || '''%'
+    and pg_get_functiondef('app.export_data()'::regprocedure) not like '%''' || c.relname || ''', ''' || a.attname || '''%'
     and c.relname || '.' || a.attname <> all (array[
       -- Written another way in the copy.
       'profile_private.id', 'connections.low_id', 'connections.high_id', 'connections.requested_by',
@@ -116,13 +116,13 @@ insert into public.coach_messages (user_id, is_mine, text) values (t.id('ana'), 
 insert into public.moderation_actions (subject_id, target, target_id, action, note) values (t.id('ana'), 'post', t.x(11), 'warn', 'aviso');
 insert into public.reports (reporter_id, subject_id, target, target_id, reason) values (t.id('davi'), t.id('ana'), 'profile', t.id('ana'), 'spam');
 select t.login('ana');
-create temp table copy_ on commit drop as select public.export_data() as body;
+create temp table copy_ on commit drop as select t.copy() as body;
 select t.root();
 create function t.compare() returns setof text language plpgsql as $$
 declare c record; real_ jsonb; body jsonb := (select x.body from copy_ x);
 begin
   for c in select m[1] as space, m[2] as name, m[3] as owner
-    from regexp_matches(pg_get_functiondef('rpc.export_data()'::regprocedure), '\(''(\w+)'', ''(\w+)'', ''(\w+)''\)', 'g') m loop
+    from regexp_matches(pg_get_functiondef('app.export_data()'::regprocedure), '\(''(\w+)'', ''(\w+)'', ''(\w+)''\)', 'g') m loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text), ''[]'') from %I.%I x where %I = $1', c.space, c.name, c.owner)
       into real_ using t.id('ana');
     return next extensions.is((select coalesce(jsonb_agg(l order by l::text), '[]') from jsonb_array_elements(body -> c.name) l), real_, 'the copy equals ' || c.name);

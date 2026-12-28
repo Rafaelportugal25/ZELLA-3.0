@@ -2110,6 +2110,39 @@ export type Database = {
           },
         ];
       };
+      route_zones: {
+        Row: {
+          created_at: string;
+          id: number;
+          lat: number;
+          lng: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          lat: number;
+          lng: number;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          lat?: number;
+          lng?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'route_zones_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       saved_events: {
         Row: {
           created_at: string;
@@ -2493,6 +2526,7 @@ export type Database = {
         Args: { accuracy_m?: number; code?: string; event: string; lat?: number; lng?: number };
         Returns: Json;
       };
+      check_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       checkin_code: { Args: { event: string }; Returns: Json };
       city_ranking: { Args: { city: Database['public']['Enums']['city_id'] }; Returns: Json };
       claim_due_paywall: { Args: { triggers: string[] }; Returns: string };
@@ -2560,7 +2594,7 @@ export type Database = {
         };
         Returns: Json;
       };
-      export_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      export_data: { Args: { password?: string }; Returns: Json };
       feed: { Args: { after?: string; tab?: string }; Returns: Json };
       files_to_check: {
         Args: Record<PropertyKey, never>;

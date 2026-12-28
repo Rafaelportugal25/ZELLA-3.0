@@ -603,11 +603,6 @@ export const useDecisions = () =>
 export const useAppeal = () =>
   useAction(({ id, text }: { id: string; text: string }) => services.safety.appeal(id, text));
 
-export const useTeamFactor = (isStaff: boolean) =>
-  useQuery({ queryKey: ['team', 'factor'], queryFn: services.team.factor, enabled: isStaff });
-export const useStartFactor = () => useMutation({ mutationFn: services.team.startFactor });
-export const useConfirmFactor = () =>
-  useAction(({ code, id }: { code: string; id?: string }) => services.team.confirmFactor(code, id));
 export const useReported = () =>
   useQuery({ queryKey: ['team', 'queue'], queryFn: services.team.queue });
 export const useDecide = () => useAction(services.team.decide);

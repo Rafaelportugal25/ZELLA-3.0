@@ -147,7 +147,7 @@ test('forms explain what is wrong, in line', async ({ page }) => {
   for (const text of [
     'Escreva seu nome.',
     'Confira o e-mail.',
-    'pelo menos 8',
+    'pelo menos 12',
     'Aceite os termos',
   ]) {
     await expect(page.getByText(text)).toBeVisible();

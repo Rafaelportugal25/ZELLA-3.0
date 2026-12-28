@@ -247,7 +247,8 @@ CREATE OR REPLACE FUNCTION app.require_me()
 AS $function$
 declare me public.profiles;
 begin
-  if auth.uid() is null or app.has_left() then perform app.fail('signed_out'); end if;
+  if auth.uid() is null then perform app.fail('signed_out'); end if;
+  if app.session_problem() is not null then perform app.fail(app.session_problem()); end if;
   select * into me from public.profiles where id = auth.uid();
   if me.id is null then perform app.fail('signed_out'); end if;
   if not me.onboarded or not app.age_ok(me.id)
@@ -264,7 +265,8 @@ AS $function$
 declare v app.viewer;
 begin
   v.id := auth.uid();
-  if v.id is null or app.has_left() then raise exception 'signed_out' using errcode = 'P0001'; end if;
+  if v.id is null then raise exception 'signed_out' using errcode = 'P0001'; end if;
+  if app.session_problem() is not null then raise exception '%', app.session_problem() using errcode = 'P0001'; end if;
   if looks_around and not app.is_adult() then
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
@@ -327,5 +329,83 @@ AS $function$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', owner, 'device', device, 'access', encode(access_token, 'base64'),
     'refresh', encode(refresh_token, 'base64'))), '[]') from taken;
 $function$;
+
+/* ---------- Second factor, for everybody ---------- */
+
+-- What stops an open session from being used: it ended, or the person protects the account with a
+-- second factor and this session only showed the password.
+create function app.session_problem() returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when auth.uid() is null then null
+    when app.has_left() then 'signed_out'
+    when coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+      and exists (select from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified') then 'needs_code'
+  end;
+$$;
+create function app.is_whole_session() returns boolean
+language sql stable security definer set search_path = '' as $$ select app.session_problem() is null $$;
+revoke execute on function app.session_problem(), app.is_whole_session() from public, anon;
+grant execute on function app.session_problem(), app.is_whole_session() to authenticated, service_role;
+
+-- For the functions of the server, which know who is asking by the key alone.
+create function rpc.check_session() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then perform app.fail('signed_out'); end if;
+  if app.session_problem() is not null then perform app.fail(app.session_problem()); end if;
+end $$;
+
+-- Asked before every request of the API, whatever it reads or runs.
+create function app.before_request() returns void
+language plpgsql stable set search_path = '' as $$
+declare problem text;
+begin
+  if current_user <> 'authenticated' then return; end if;
+  problem := app.session_problem();
+  if problem is not null then raise exception '%', problem using errcode = 'P0001'; end if;
+end $$;
+revoke execute on function app.before_request() from public;
+grant execute on function app.before_request() to anon, authenticated, service_role;
+grant usage on schema app to anon;
+alter role authenticator set pgrst.db_pre_request = 'app.before_request';
+notify pgrst, 'reload config';
+
+-- And in every table, for what does not come through the API: files and live channels.
+do $$ declare t record; begin
+  for t in select n.nspname, c.relname from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where c.relkind = 'r' and (n.nspname = 'public' or (n.nspname, c.relname) in (('storage', 'objects'), ('realtime', 'messages')))
+  loop
+    execute format('create policy "only a whole session" on %I.%I as restrictive to authenticated using ((select app.is_whole_session())) with check ((select app.is_whole_session()))',
+      t.nspname, t.relname);
+  end loop;
+end $$;
+
+/* ---------- The copy of my data ---------- */
+
+-- Everything about the person in one answer: an open phone, or a stolen key of access, is not
+-- enough to take it. The wrong tries are answers and not errors, so that they stay counted.
+alter function rpc.export_data() set schema app;
+revoke execute on function app.export_data() from public, anon, authenticated;
+create function rpc.export_data(password text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  secret text;
+begin
+  if me is null then perform app.fail('signed_out'); end if;
+  begin
+    perform app.hit('guess', 5, interval '1 hour');
+  exception when raise_exception then
+    return jsonb_build_object('error', 'rate_limited');
+  end;
+  select nullif(u.encrypted_password, '') into secret from auth.users u where u.id = me;
+  -- Without a password (Apple, Google), the entry itself has to be recent.
+  if (secret is not null and extensions.crypt(coalesce(password, ''), secret) is distinct from secret)
+    or (secret is null and not exists (select from auth.sessions s
+      where s.id = (auth.jwt() ->> 'session_id')::uuid and s.created_at > now() - interval '10 minutes'))
+  then return jsonb_build_object('error', 'invalid_credentials'); end if;
+  return app.export_data();
+end $$;
 
 select app.expose();

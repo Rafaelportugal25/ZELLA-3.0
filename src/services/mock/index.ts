@@ -1084,9 +1084,6 @@ export const mockServices: Services = {
 
   // There is no team in the demo.
   team: {
-    factor: closed,
-    startFactor: closed,
-    confirmFactor: closed,
     queue: closed,
     decide: closed,
     appeals: closed,

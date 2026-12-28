@@ -175,7 +175,9 @@ select is_empty(
 select is_empty(
   $$ select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'app', 'rpc', 'health') and has_function_privilege('anon', p.oid, 'execute')
-       and has_schema_privilege('anon', n.oid, 'usage') $$,
+       and has_schema_privilege('anon', n.oid, 'usage')
+       -- Runs before every request, a visitor's too, and only looks at the session.
+       and p.oid <> 'app.before_request()'::regprocedure $$,
   'a visitor calls nothing'
 );
 

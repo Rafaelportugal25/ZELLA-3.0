@@ -1,23 +1,10 @@
-import { createHmac } from 'node:crypto';
-
 import { expect, test, type Page } from '@playwright/test';
 
-import { newPerson, sql } from './world';
+import { codeFor, newPerson, sql } from './world';
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 /** What an authenticator app shows for this key. */
-function codeFor(secret: string, now = Date.now()) {
-  const bits = [...secret.replace(/=+$/, '')]
-    .map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'))
-    .join('');
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
-  const time = Buffer.alloc(8);
-  time.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
-  const hash = createHmac('sha1', key).update(time).digest();
-  const start = hash[19] & 15;
-  return String((hash.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
 const myId = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('zella.session')!).state.userId as string);
 const shot = (page: Page, name: string) =>

@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { Appeals } from '@/components/feature/admin/Appeals';
-import { Factor } from '@/components/feature/admin/Factor';
+import { Factor } from '@/components/feature/settings/Factor';
 import { History } from '@/components/feature/admin/History';
 import { NewsDesk } from '@/components/feature/admin/NewsDesk';
 import { Queue } from '@/components/feature/admin/Queue';
 import { LoadError } from '@/components/feature/LoadError';
 import { EmptyState, Screen, SegmentedControl, Skeleton } from '@/components/ui';
-import { useMe, useTeamFactor } from '@/hooks/queries';
+import { useMe } from '@/hooks/queries';
+import { useFactor } from '@/hooks/use-auth';
 import { useGoBack } from '@/hooks/use-go-back';
 import { copy } from '@/lib/copy';
 import { space } from '@/theme';
@@ -23,7 +24,7 @@ export default function AdminScreen() {
   const goBack = useGoBack('/settings');
   const me = useMe();
   const isStaff = me.data?.isStaff ?? false;
-  const factor = useTeamFactor(isStaff);
+  const factor = useFactor(isStaff);
   const [tab, setTab] = useState<Tab>('queue');
   const Part = PARTS[tab];
   const broken = me.isError ? me : factor.isError ? factor : null;

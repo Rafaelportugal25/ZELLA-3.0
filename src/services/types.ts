@@ -226,18 +226,31 @@ export interface AuthService {
   resendConfirmation(email: string, captcha?: string): Promise<void>;
   /** Never tells whether the e-mail has an account. */
   requestPasswordReset(email: string, captcha?: string): Promise<void>;
-  /** `current` is not needed after a recovery link. */
-  changePassword(password: string, current?: string, captcha?: string): Promise<void>;
+  /** `current` is not needed after a recovery link. `code`: of the second factor, if there is one. */
+  changePassword(
+    password: string,
+    current?: string,
+    captcha?: string,
+    code?: string,
+  ): Promise<void>;
   /** The address only changes after the links sent to the old one and to the new one. */
-  changeEmail(email: string, current: string, captcha?: string): Promise<void>;
+  changeEmail(email: string, current: string, captcha?: string, code?: string): Promise<void>;
   /** Finishes what an e-mail or a provider started. */
   openLink(url: string): Promise<LinkResult>;
   signOut(everywhere?: boolean): Promise<void>;
   /** Who came through Apple or Google tells it once. */
   setBirthDate(birthDate: string): Promise<void>;
   completeOnboarding(): Promise<void>;
+  /** `setup`: no second factor yet. `code`: has one, and this session did not use it. */
+  factor(): Promise<'ready' | 'code' | 'setup'>;
+  /** What the authenticator app needs. */
+  startFactor(): Promise<{ id: string; uri: string; secret: string }>;
+  /** Without an id, answers with the factor that the account already has. */
+  confirmFactor(code: string, id?: string): Promise<void>;
+  /** Asks for the code once more: an open phone is not enough. */
+  dropFactor(code: string): Promise<void>;
   /** Everything the app knows about the person, as text in JSON. */
-  exportData(): Promise<string>;
+  exportData(password: string): Promise<string>;
   /** Erases the account and its files. Not reversible. */
   deleteAccount(password: string): Promise<void>;
   /** Follows a session that ends or is renewed elsewhere. Returns how to stop. */
@@ -654,11 +667,6 @@ export type NewsInput = Pick<News, 'section' | 'title' | 'summary' | 'source' | 
   url: string;
 };
 export interface TeamService {
-  /** `setup`: no second factor yet. `code`: has one, and this session did not use it. */
-  factor(): Promise<'ready' | 'code' | 'setup'>;
-  /** What the authenticator app needs. */
-  startFactor(): Promise<{ id: string; uri: string; secret: string }>;
-  confirmFactor(code: string, id?: string): Promise<void>;
   queue(): Promise<Reported[]>;
   decide(input: {
     target: ReportTarget;
