@@ -54,6 +54,30 @@ insert into app.coach_usage (user_id, source, micros) values (t.id('ana'), 'ai',
 select app.warn_safety(); select app.warn_safety();
 select is((select count(*)::int from public.notifications where user_id = t.id('edu') and group_key like 'safety:coach:%'), 1, 'the cost of the coach, once a month');
 
+-- A made-up workout loses the points, and only the server annuls.
+select t.login('davi');
+select public.publish_activity(t.x(30), jsonb_build_object('sport', 'yoga', 'title', 'x', 'startedAt', now() - interval '3 hours', 'durationSec', 3600, 'visibility', 'public'));
+select throws_ok($$select app.annul_workout(t.x(30))$$, '42501', null, 'nobody annuls from the app');
+select t.root();
+create temp table had on commit drop as select xp from public.profiles where id = t.id('davi');
+select app.annul_workout(t.x(30));
+select ok((select p.xp <= had.xp - 40 from public.profiles p, had where p.id = t.id('davi')), 'the points go');
+select is((select count(*)::int from public.activities where id = t.x(30)) + (select count(*)::int from public.posts where activity_id = t.x(30) and author_id = t.id('davi')), 0, 'with the workout and the post');
+select isnt_empty($$select 1 from public.audit_log where action = 'workout.annul' and details ->> 'seconds' = '3600'$$, 'and what it said stays in the log');
+
+-- What the table of retention promises (security/lgpd/03-retencao.md).
+insert into public.notifications (user_id, kind, text, created_at) values
+  (t.id('ana'), 'moderation', 'velho', now() - interval '91 days'), (t.id('ana'), 'moderation', 'novo', now() - interval '89 days');
+insert into public.rate_limits (user_id, action, window_start) values (t.id('ana'), 'velho', now() - interval '3 days');
+insert into app.client_errors (day, build, platform, screen, message) values (app.local_day(now()) - 31, 'b', 'web', 's', 'velho');
+select app.clean_up(); select app.warn_team();
+select is((select array_agg(text) from public.notifications where user_id = t.id('ana') and text in ('velho', 'novo')), array['novo'], 'notices: 90 days');
+select is((select count(*)::int from public.rate_limits where action = 'velho') + (select count(*)::int from app.client_errors where message = 'velho'), 0, 'counters and failures go too');
+select t.login('ana');
+select public.remember_search('busca ' || n) from generate_series(1, 12) n;
+select ok((select count(*) from public.search_history) <= 8, 'only the last searches');
+select t.root();
+
 delete from auth.users where id = t.id('fefe');
 select is(t.log('fefe'), 'deleted', 'the record outlives the account, without the name of anybody');
 select * from finish();

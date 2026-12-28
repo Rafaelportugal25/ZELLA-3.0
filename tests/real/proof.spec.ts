@@ -324,7 +324,7 @@ test('8. takes the data, erases the account, and nothing is left', async () => {
   // An open phone is not enough.
   await bruno.getByTestId('export-password').fill('nao-e-essa-123');
   await bruno.getByTestId('export-confirm').click();
-  await expect(bruno.getByText('A senha não é essa.')).toBeVisible();
+  await expect(bruno.getByText('A senha atual não é essa.')).toBeVisible();
   await bruno.getByTestId('export-password').fill(passwordOf(1));
   await bruno.getByTestId('export-confirm').click();
   const saved = await readFile((await (await download).path())!, 'utf8');
