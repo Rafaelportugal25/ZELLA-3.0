@@ -1,6 +1,6 @@
 # 2. Achados
 
-Ataque de 28/12/2026 no código e numa cópia local do servidor, com contas fictícias. **Produção não foi atacada.** Nela foi lido só o painel de avisos de segurança do Supabase.
+Ataque de 28/12/2026 no código e numa cópia local do servidor, com contas fictícias. **Produção não foi atacada.** Nela, antes da publicação, só leitura. Depois, uma conta simulada conferiu as defesas e foi apagada.
 
 "Médio" pelo CVSS pode ser "Alto" para nós: descobrir a casa de alguém tem nota 6,5, mas é o pior que o ZELLA pode causar. Quando a gravidade foi aumentada por isso, está dito.
 
@@ -171,4 +171,4 @@ A revisão automática `/security-review`, só de leitura, não achou falha alta
 
 ## Não testado
 
-App no iPhone e no Android; lojas; Stripe, Whoop, Oura e Anthropic de verdade (tudo com imitações); painéis e contas do fundador; volume grande de gente; a cópia de segurança do próprio Supabase; o site em produção com estas correções.
+App no iPhone e no Android; lojas; Stripe, Whoop, Oura e Anthropic de verdade (tudo com imitações); painéis e contas do fundador; volume grande de gente; a cópia de segurança do próprio Supabase; o site em produção, fora o que a conta simulada conferiu (ver o relatório).

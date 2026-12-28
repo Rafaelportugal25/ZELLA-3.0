@@ -6,18 +6,18 @@ Para quem continuar daqui. Branch `security/hardening`.
 | --- | --- | --- |
 | 0. Mapa e ameaças | Feita | [01](01-MAPA-E-AMEACAS.md) |
 | 1. Ataque | Feita | [02](02-ACHADOS.md) |
-| 2. Correções | Feita no código. Falta publicar e ligar opções nos painéis | commits da branch |
+| 2. Correções | Feita no código. No ar. Falta ligar opções nos painéis | commits |
 | 2B. Criptografia | Chaves de relógios prontas e provadas. Saúde e rotas esperam aprovação (KMS, pago) | [03](03-CRIPTOGRAFIA-E-CHAVES.md) |
 | 3. LGPD e ECA Digital | Minutas prontas. Falta advogado | [lgpd/](lgpd/README.md) |
 | 4. BLA | Testado. **Não aplicar** | [Relatório](RELATORIO-FINAL.md) |
 | 5. Detecção e recuperação | Feita, menos alerta de erros de login (pede plano pago) | [Manual](MANUAL-DE-CRISE.md) |
 | 6. Segundo ataque | Feito por quem não participou das correções: nenhuma crítica ou alta, 2 médias corrigidas | [02](02-ACHADOS.md) |
 
-## Nada foi para produção
+## Publicado em 28/12/2026
 
-Tudo está só no computador de trabalho. Para publicar, **junto e nesta ordem**: migrações `20270101…` a `20270104…`, funções (`delete-account`, `wearables`, `coach` e tudo que usa `_shared/admin.ts`), site. O site antigo não consegue baixar os dados com o banco novo, porque agora a senha é pedida: não deixe um sem o outro.
+Migrações `20270101…` a `20270104…`, as funções `delete-account`, `wearables`, `coach` e `payments`, e o site. O que foi conferido no ar está em "Provas", no [relatório](RELATORIO-FINAL.md). As migrações agora não podem mais ser editadas: mudança no banco é sempre um arquivo novo.
 
-Este material conta falhas em detalhe e o repositório é público. **Publique a correção antes, ou no mesmo dia, de enviar esta pasta.**
+Este material conta falhas em detalhe e o repositório é público. **Nos próximos achados, publique a correção antes de escrever sobre ela aqui.**
 
 ## Como repetir as provas
 

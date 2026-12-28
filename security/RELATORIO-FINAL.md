@@ -1,12 +1,12 @@
 # Relatório final de segurança
 
-28/12/2026 · branch `security/hardening` · nada foi publicado ainda.
+28/12/2026 · publicado em zellasports.com no mesmo dia, com a autorização do fundador.
 
 ## 1. Resumo para o fundador
 
 Atacamos o ZELLA como atacaria um perseguidor, um golpista, um concorrente e um robô. Tudo numa cópia, com pessoas inventadas.
 
-**O pior que apareceu:** com quatro treinos mostrados, dava para calcular a casa de alguém com erro de 2 metros. E o Coach não reconhecia algumas formas de dizer que a pessoa está passando mal. Os dois foram corrigidos e têm teste que impede de voltar. **Mas o site no ar ainda tem as falhas**, até você autorizar a publicação.
+**O pior que apareceu:** com quatro treinos mostrados, dava para calcular a casa de alguém com erro de 2 metros. E o Coach não reconhecia algumas formas de dizer que a pessoa está passando mal. Os dois foram corrigidos e têm teste que impede de voltar. As correções já estão no ar.
 
 **O que mudou para quem usa:**
 
@@ -25,22 +25,22 @@ Atacamos o ZELLA como atacaria um perseguidor, um golpista, um concorrente e um 
 4. Não há cópia de segurança do banco em produção.
 5. Ninguém de fora testou ainda.
 
-**Veredito: lançar beta fechado**, com adultos convidados, depois de publicar estas correções. **Não abra ao público com dados reais de saúde** antes de um teste de invasão feito por pessoas independentes. Nenhum app é impossível de invadir; o objetivo é ser difícil, limitar o estrago e perceber rápido.
+**Veredito: lançar beta fechado**, com adultos convidados. **Não abra ao público com dados reais de saúde** antes de um teste de invasão feito por pessoas independentes. Nenhum app é impossível de invadir; o objetivo é ser difícil, limitar o estrago e perceber rápido.
 
 ## 2. Falhas
 
 Tabela completa, com impacto, correção, teste e commit, em [02-ACHADOS.md](02-ACHADOS.md).
 
-| Gravidade | Achadas | Corrigidas na branch | No ar |
+| Gravidade | Achadas | Corrigidas | No ar |
 | --- | --- | --- | --- |
 | Crítica | 0 | – | – |
-| Alta | 3 (casa pela rota, emergência no Coach, treino público) | 3 | ainda não |
-| Média | 10 | 10 | ainda não |
-| Baixa | 2 | 2 | ainda não |
+| Alta | 3 (casa pela rota, emergência no Coach, treino público) | 3 | sim |
+| Média | 10 | 10 | sim |
+| Baixa | 2 | 2 | sim |
 
 O Coach está desligado no ar, então a falha dele não atinge ninguém hoje.
 
-Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de verdade, muita gente ao mesmo tempo, os seus painéis e contas, e o site no ar com estas correções. Os riscos que sobram e que dependem do seu aceite estão no fim de [02](02-ACHADOS.md).
+Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de verdade, muita gente ao mesmo tempo e os seus painéis e contas. No site no ar foi testada só uma parte, com uma conta simulada (ver "Provas"). Os riscos que sobram e que dependem do seu aceite estão no fim de [02](02-ACHADOS.md).
 
 ## 3. Provas
 
@@ -52,7 +52,9 @@ Não testado: app no iPhone e no Android, lojas, Stripe, Whoop, Oura e IA de ver
 | Demonstração no navegador | 234 passaram; 128 não se aplicam à versão e são puladas de propósito |
 | Cópia do banco aberta em outro banco | 112 tabelas iguais, cerca de 8 segundos |
 | Segredos em todo o histórico | Nenhum. Os alertas eram valores inventados de teste |
-| `/security-review` | Nenhuma falha alta ou média. Só leitura, e feita antes das duas últimas correções (A13 e A14) |
+| `/security-review` | Nenhuma falha alta ou média. Só leitura, e feita antes das três últimas correções (A13, A14 e A15) |
+| No ar: banco igual ao testado | 477 funções e 153 regras de acesso idênticas; 358 arquivos do site idênticos |
+| No ar, com uma conta simulada, apagada no fim | Com a senha e sem o código: tabela, função, relógios e canal ao vivo recusados. Com o código: tabela e canal abrem. Canal de outra pessoa, lista de perfis, treino sem duração e chave antiga depois de "sair de todos": recusados. Baixar os dados pede a senha |
 
 ## 4. BLA: não aplicar
 
@@ -72,7 +74,7 @@ Com mais de 5 vezes o tamanho, o app ficaria lento no 4G. E ele não protegeria 
 - [ ] **Os 15 achados resolvidos ou aceitos.** Faltam: o seu aceite por escrito dos riscos, a senha de 12 no painel, as opções do GitHub e a idade
 - [x] Demonstração, "Simular Pro" e `/dev` fora da versão real: `proof.spec`, teste 10
 - [x] Travas de emergência do Coach com frases variadas: testes do Coach
-- [x] Nenhuma falha crítica ou alta em aberto **no código**. No ar, só depois de publicar
+- [x] Nenhuma falha crítica ou alta em aberto no código e no ar
 - [x] Tabelas com RLS e teste para cada papel: 73 de 73, `10_visibility`
 - [x] Visitante e A não leem nem mudam o que é de B: `10_visibility`, `40_attacks`, `93_sweep`
 - [x] Nenhum segredo no código, no site ou no histórico. Nenhuma chave exposta foi encontrada, então nada precisou ser trocado
@@ -92,8 +94,8 @@ Com mais de 5 vezes o tamanho, o app ficaria lento no 4G. E ele não protegeria 
 
 **Hoje (uns 30 minutos)**
 
-1. **Senha de 12:** Supabase › Authentication › Sign In / Providers › Email › _Minimum password length_ = 12. Só depois de publicar o site novo.
-2. **Proteger a `main`:** GitHub › repositório › Settings › Branches › _Add rule_ › `main` › marque _Require status checks_ e escolha `check`, `e2e`, `secrets`, `database` e `real`.
+1. **Senha de 12:** Supabase › Authentication › Sign In / Providers › Email › _Minimum password length_ = 12. O site novo já está no ar, então pode ligar.
+2. **Proteger a `main`:** GitHub › repositório › Settings › Branches › _Add rule_ › `main` › marque _Require status checks_ e escolha `check`, `e2e (1)`, `e2e (2)`, `e2e (3)`, `secrets`, `database` e `real`.
 3. **Avisos do GitHub:** Settings › Advanced Security › ligue _Dependabot security updates_ e _Private vulnerability reporting_. Sem o segundo, o endereço do `security.txt` não funciona.
 4. **SSL do banco:** Supabase › Project Settings › Database › _Enforce SSL_.
 5. **Verificação em duas etapas** em e-mail, GitHub, Supabase, Cloudflare, Hostinger, Stripe e Resend, por aplicativo. Nunca SMS.
