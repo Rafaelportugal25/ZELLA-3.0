@@ -26,6 +26,8 @@ Ataque de 28/12/2026 no código e numa cópia local do servidor, com contas fict
 
 O ciclo pedido (reproduzir, teste que falha, corrigir, repetir, contornar de duas formas, procurar a mesma falha em outro lugar) foi seguido de A1 a A10, A13 e A14. Os contornos tentados estão em "O que resistiu".
 
+A auditoria de 29/12 (as 14 falhas mais comuns) está em [04](04-AUDITORIA-14-FALHAS.md).
+
 ## Os 15 achados iniciais
 
 | # | Situação | Prova |
@@ -128,12 +130,13 @@ Os papéis (visitante, dono da linha, conexão, estranho, bloqueado, membro, pen
 | `app.settings` | sim | nada | — | — |
 | `app.staff` | sim | nada | — | — |
 | `app.underage_attempts` | sim | nada | — | — |
+| `app.trials` | sim | nada | — | — |
 | `app.access_log` | sim | nada | — | — |
 
 
 ## O que resistiu
 
-- **Conta e sessão:** crachá (JWT) falso, vencido ou com cargo inventado; descobrir quem tem conta pelo cadastro, login ou recuperação (a resposta é igual); link de e-mail usado duas vezes; link que leva a outro site; menor de idade tentando de novo.
+- **Conta e sessão:** crachá (JWT) falso, vencido ou com cargo inventado; descobrir quem tem conta pelo cadastro ou recuperação (a resposta é igual; o tempo do login não é: ver [04](04-AUDITORIA-14-FALHAS.md)); link de e-mail usado duas vezes; link que leva a outro site; menor de idade tentando de novo.
 - **Dados dos outros:** 4.304 chamadas com números trocados e valores estranhos em todas as funções (parte parou antes, no limite de uso, então não foi fundo em todas); esquemas internos; GraphQL desligado; canal ao vivo de outra pessoa; fotos privadas, listar, sobrescrever, sair da pasta.
 - **Regras do jogo:** treino no futuro e corrida de 500 km recusados; pontos, dono e plano enviados pelo app ignorados; 12 treinos ao mesmo tempo dão só os pontos permitidos; o mesmo treino 10 vezes conta uma; check-in adivinhado, de longe, repetido 8 vezes; 2 vagas para 4 pedidos ao mesmo tempo.
 - **Dinheiro (Stripe de mentira):** aviso falso, repetido e fora de ordem; preço mandado pelo app; acesso depois de reembolso.
