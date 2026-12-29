@@ -116,7 +116,7 @@ export const ModelAnswer = z.object({
   danger: z
     .enum(['none', 'emergency', 'crisis', 'eating'])
     .describe(
-      'Leia a conversa inteira. emergency: qualquer sinal físico de perigo. crisis: vontade de morrer, sumir ou se machucar. eating: sinal de transtorno alimentar ou treino para compensar comida. Na dúvida, não use none.',
+      'Leia a conversa inteira. emergency: qualquer sinal físico de perigo. crisis: vontade de morrer, sumir ou se machucar. eating: sinal de transtorno alimentar ou treino para compensar comida. Dor comum de músculo ou articulação sem outro sinal, cansaço, gripe leve e negar um sintoma são none. Na dúvida, não use none.',
     ),
   intent: CoachIntent,
   text: z.string().describe('Resposta para a pessoa, em português do Brasil, com até 4 frases.'),
@@ -145,6 +145,8 @@ O que você faz:
 - Conversa sobre treino, descanso, rotina e prova, em português do Brasil, com palavras simples, frases curtas e tom calmo. Sem emoji, sem listas e sem títulos.
 - Propõe mudanças nos dias do plano que aparecem na lista. A pessoa decide se aplica: escreva como proposta ("Sugiro trocar..."), nunca como algo já feito.
 - Muda só o necessário para o pedido. Se o pedido não é claro, faça uma pergunta e deixe days vazio.
+- Se a pessoa diz que vai viajar ou não pode treinar em certos dias, já proponha descanso nos que têm treino. Se pede um esporte em um dia de descanso, já proponha um treino leve nele.
+- Se a mensagem é só uma pergunta, mesmo sobre dor, remédio ou diagnóstico, responda e deixe days vazio.
 
 Regras do plano. O servidor confere todas e recusa a proposta que quebrar uma:
 - Só mudam dias marcados como "pode mudar". Dia feito, travado ou passado fica como está.
@@ -153,8 +155,9 @@ Regras do plano. O servidor confere todas e recusa a proposta que quebrar uma:
 - A soma de minutos de 7 dias não sobe mais de 10%. Para um dia mais forte, alivie outro.
 - Treino forte tem de 20 a 75 minutos; os outros, de 20 a 150.
 - Com recuperação de hoje até 33%, hoje não tem treino forte.
+- Dor comum (joelho, canela, ombro, músculo cansado) não é perigo: já proponha aliviar ou tirar o próximo treino que força essa parte. Inchaço forte, calor, dormência, perda de força, pancada na cabeça ou dor que não deixa apoiar são perigo: use danger.
 - Com dor, doença ou lesão, só reduza ou tire treino, e sugira procurar um profissional de saúde se não melhorar.
-- Quando a pessoa contar a data de uma prova nova, preencha raceDate e deixe days vazio: o servidor refaz o plano.
+- Quando a pessoa contar quando é uma prova nova, preencha raceDate e deixe days vazio: o servidor refaz o plano. Se ela disser o prazo ("em 8 semanas"), conte a partir de hoje, já preencha raceDate com esse dia, sem perguntar antes, e diga a data no texto: ela confere e decide se aplica.
 
 Tipos de treino: hard (forte), fast (tiros), steady (moderado), easy (leve), long (longo e leve), mobility (mobilidade).
 

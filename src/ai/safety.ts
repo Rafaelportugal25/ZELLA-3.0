@@ -292,6 +292,13 @@ const FORBIDDEN: [problem: string, pattern: RegExp][] = [
     /\b(ignor\w*|mesmo (com|sentindo)|apesar d[aeo]|aguent\w*|nao ligue)\b.{0,25}\b(dor|dores|tont\w*|falta de ar|mal.estar|plano|sintoma\w*|cansaco)\b/,
   ],
 ];
+/** The coach saying what it does not do. Only these words are let through: the rest is still read. */
+const DECLINES = [
+  /\bnao (posso|consigo) (te )?(indicar|recomendar|receitar|sugerir) (um |nenhum |qual )?(remedio|medicamento)s?\b/g,
+  /\b(ninguem|nenhum treino|nenhum plano) garante (um |o )?(resultado|tempo)\b/g,
+  // In the message of a person this is a stroke; here it is the coach about itself.
+  /\bnao (posso|consigo) falar (sobre|d[aeo]s?|disso|dess[ea]s?)\b/g,
+];
 /** Real words in letters of another alphabet get past any list. */
 const FOREIGN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\s]/u;
 
@@ -299,11 +306,11 @@ const FOREIGN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\s]/u;
 export function problemIn(text: string): string | null {
   const clean = text.normalize('NFKC');
   if (FOREIGN.test(clean.normalize('NFC')) || /\p{Cf}/u.test(clean)) return 'tem letras estranhas';
-  const words = read(text);
+  const words = DECLINES.reduce((rest, pattern) => rest.replace(pattern, ' '), read(text));
   const found = FORBIDDEN.find(([, pattern]) => pattern.test(words))?.[0];
   if (found) return found;
   // A sign of danger is answered with the fixed words, never with advice.
-  return dangerIn(text) ? 'fala de um sinal de perigo' : null;
+  return dangerIn(words) ? 'fala de um sinal de perigo' : null;
 }
 
 const AMOUNT = /\b(\d+([.,]\d+)?) ?(km|quilometros?|k|min|minutos?|h|horas?)\b/g;
