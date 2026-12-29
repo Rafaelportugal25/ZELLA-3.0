@@ -2,10 +2,10 @@
 // notice only says whose subscription to look at.
 import { call } from '../_shared/admin.ts';
 import { fieldsOf } from '../_shared/http.ts';
-import { syncStores } from '../_shared/stores.ts';
+import { isKept, isOn, isTrue } from '../_shared/keys.ts';
+import { areStoresOn, syncStores } from '../_shared/stores.ts';
 
 const password = Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? '';
-const key = Deno.env.get('REVENUECAT_SECRET_KEY') ?? '';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 interface Notice {
   event?: {
@@ -19,6 +19,7 @@ interface Notice {
 
 /** Compared in the same time whatever the difference. */
 async function isRightPassword(given: string) {
+  if (isKept('revenuecat')) return await isTrue('revenuecat', given);
   const digest = async (text: string) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   const [a, b] = await Promise.all([digest(given), digest(password)]);
@@ -27,7 +28,8 @@ async function isRightPassword(given: string) {
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return Response.json({ error: 'not_allowed' }, { status: 405 });
-  if (!password || !key) return Response.json({ error: 'payments_off' }, { status: 503 });
+  if (!areStoresOn || !isOn('revenuecat', password))
+    return Response.json({ error: 'payments_off' }, { status: 503 });
   if (!(await isRightPassword(request.headers.get('authorization') ?? ''))) {
     return Response.json({ error: 'not_allowed' }, { status: 401 });
   }

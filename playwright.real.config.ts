@@ -45,5 +45,11 @@ export default defineConfig({
           url: 'http://localhost:12114/test/state',
           reuseExistingServer: true,
         },
+        {
+          // Answers 401 to who has no password: it is up.
+          command: 'node tests/real/keys.mjs',
+          url: 'http://localhost:12115',
+          reuseExistingServer: true,
+        },
       ],
 });

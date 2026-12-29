@@ -4,6 +4,7 @@ import Stripe from 'npm:stripe@23.4.0';
 
 import { call } from '../_shared/admin.ts';
 import { textOf } from '../_shared/http.ts';
+import { isKept, isOn, isTrue } from '../_shared/keys.ts';
 import {
   isLive,
   settle,
@@ -31,6 +32,10 @@ interface Notice {
 
 /** The notice, if Stripe signed it. */
 async function read(body: string, signature: string): Promise<Notice | null> {
+  if (isKept('stripe')) {
+    const isTheirs = await isTrue('stripe', body, { 'stripe-signature': signature });
+    return isTheirs ? (JSON.parse(body) as Notice) : null;
+  }
   for (const secret of secrets) {
     try {
       await stripe().webhooks.signature!.verifyHeaderAsync(body, signature, secret, 300, crypto_);
@@ -89,7 +94,7 @@ async function follow({ type, data, related_object }: Notice): Promise<void> {
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return Response.json({ error: 'not_allowed' }, { status: 405 });
-  if (secrets.length === 0) return Response.json({ error: 'payments_off' }, { status: 503 });
+  if (!isOn('stripe', secrets[0])) return Response.json({ error: 'payments_off' }, { status: 503 });
   // The signature is over these exact bytes. No notice of Stripe is near this size.
   const body = await textOf(request);
   const notice = body && (await read(body, request.headers.get('stripe-signature') ?? ''));

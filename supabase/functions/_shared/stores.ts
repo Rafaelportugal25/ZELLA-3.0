@@ -1,6 +1,8 @@
 import { call } from './admin.ts';
+import { fetchOf, isOn } from './keys.ts';
 
 const key = Deno.env.get('REVENUECAT_SECRET_KEY') ?? '';
+export const areStoresOn = isOn('revenuecat', key);
 const api = Deno.env.get('REVENUECAT_API') ?? 'https://api.revenuecat.com';
 const STORES = {
   app_store: 'app_store',
@@ -24,7 +26,7 @@ const endOf = (item: Subscription) => item.grace_period_expires_date ?? item.exp
 /** Writes here what the stores say this person has at this moment. */
 export async function syncStores(person: string) {
   const seen_at = new Date().toISOString();
-  const response = await fetch(`${api}/v1/subscribers/${person}`, {
+  const response = await fetchOf('revenuecat')(`${api}/v1/subscribers/${person}`, {
     headers: { Authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(15_000),
   });

@@ -1,0 +1,30 @@
+{
+  // zella-chaves: the only place that reads the keys of outside services. See docs/operacao.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "zella-chaves",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The Secrets Store of the account. A secret that is not there yet stops the deploy, so each line
+  // comes in when Rafael has saved its value. The names that the code knows are in src/secrets.ts.
+  "secrets_store_secrets": [
+    {
+      "binding": "KEYS_PASSWORD",
+      "store_id": "2b57dd98b0ef4aaf94638ec5ab6a4ef1",
+      "secret_name": "KEYS_PASSWORD",
+    },
+    {
+      "binding": "ANTHROPIC_API_KEY",
+      "store_id": "2b57dd98b0ef4aaf94638ec5ab6a4ef1",
+      "secret_name": "ANTHROPIC_API_KEY",
+    },
+  ],
+  // Only our own lines: service, status and time. The automatic records and the traces keep
+  // addresses, and in some of them there is the id of a person.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false },
+  },
+}

@@ -15,6 +15,7 @@ import {
   SYSTEM,
 } from '../_shared/coach-brain.js';
 import { answer, corsFor, fieldsOf } from '../_shared/http.ts';
+import { fetchOf, isOn } from '../_shared/keys.ts';
 
 /*
  * One question to the coach. Order matters: danger first, then who may ask, then the model, and
@@ -24,9 +25,11 @@ import { answer, corsFor, fieldsOf } from '../_shared/http.ts';
 const MODEL = Deno.env.get('COACH_MODEL') ?? 'claude-haiku-5-5';
 const EFFORT = (Deno.env.get('COACH_EFFORT') ?? 'medium') as 'low' | 'medium' | 'high';
 const key = Deno.env.get('ANTHROPIC_API_KEY');
-const claude = key
+const claude = isOn('anthropic', key)
   ? new Anthropic({
-      apiKey: key,
+      // With the Worker the key is put on the way, and here there is none.
+      apiKey: key ?? 'kept',
+      fetch: fetchOf('anthropic'),
       baseURL: Deno.env.get('ANTHROPIC_BASE_URL') || undefined,
       timeout: 15_000,
       // A second try after a failure would make the person wait too long: the rules answer.

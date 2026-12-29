@@ -65,3 +65,7 @@ dist-real/
 playwright-report-real/
 .wrangler/
 /store
+
+# made by `npm run typecheck`, from wrangler.jsonc
+workers/keys/worker-configuration.d.ts
+.dev.vars*

@@ -18,7 +18,9 @@ Pessoa ── navegador (site) ou app Expo
          ├── Functions   pagamentos, coach, relógios, avisos, excluir conta, limpeza
          └── Cron        rotinas de hora em hora
                  │
-                 └── Resend (e-mail) · Stripe (teste) · Anthropic, Whoop, Oura, Expo (desligados)
+                 ├── Resend (e-mail)
+                 └── Cloudflare Worker "zella-chaves": confere a senha das funções, põe a chave e chama
+                     Anthropic · Stripe (teste) · RevenueCat, Expo, Whoop, Oura (desligados)
 ```
 
 - **Quem decide é o servidor.** O app pede; o banco confere quem é, o que pode ver, limites, pontos e plano.
@@ -39,14 +41,14 @@ Pessoa ── navegador (site) ou app Expo
 
 **Chaves** (nomes, nunca valores):
 
-| Chave                                                                                     | Onde fica             | Se vazar                               |
-| ----------------------------------------------------------------------------------------- | --------------------- | -------------------------------------- |
-| Chave pública do Supabase, chave de site do Turnstile                                     | No site, de propósito | Nada: são públicas                     |
-| Chave secreta do Supabase                                                                 | Só nas Edge Functions | Acesso a tudo. Trocar na hora          |
-| `HEALTH_TOKEN_KEY`                                                                        | Secrets das funções   | Só é útil junto com uma cópia do banco |
-| `STRIPE_*`, `ANTHROPIC_API_KEY`, `WHOOP_*`, `OURA_*`, `REVENUECAT_*`, `EXPO_ACCESS_TOKEN` | Secrets das funções   | Trocar no painel de cada serviço       |
-| `functions.cron`                                                                          | Tabela `app.secrets`  | Alguém roda as rotinas fora de hora    |
-| Tokens de publicação                                                                      | GitHub › Environments | Alguém publica no lugar da equipe      |
+| Chave                                                                                     | Onde fica                                                       | Se vazar                               |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
+| Chave pública do Supabase, chave de site do Turnstile                                     | No site, de propósito                                           | Nada: são públicas                     |
+| Chave secreta do Supabase                                                                 | Só nas Edge Functions                                           | Acesso a tudo. Trocar na hora          |
+| `HEALTH_TOKEN_KEY`                                                                        | Secrets das funções                                             | Só é útil junto com uma cópia do banco |
+| `STRIPE_*`, `ANTHROPIC_API_KEY`, `WHOOP_*`, `OURA_*`, `REVENUECAT_*`, `EXPO_ACCESS_TOKEN` | Secrets Store da Cloudflare, lido só pelo Worker `zella-chaves` | Trocar no painel de cada serviço       |
+| `functions.cron`                                                                          | Tabela `app.secrets`                                            | Alguém roda as rotinas fora de hora    |
+| Tokens de publicação                                                                      | GitHub › Environments                                           | Alguém publica no lugar da equipe      |
 
 **Dependências de produção (56):** @expo-google-fonts/ibm-plex-mono, @expo-google-fonts/instrument-serif, @expo-google-fonts/inter, @expo-google-fonts/inter-tight, @kingstinct/react-native-healthkit, @react-native-async-storage/async-storage, @supabase/supabase-js, @tanstack/react-query, @tanstack/react-query-persist-client, date-fns, expo, expo-apple-authentication, expo-blur, expo-build-properties, expo-camera, expo-constants, expo-crypto, expo-dev-client, expo-file-system, expo-font, expo-haptics, expo-image, expo-image-manipulator, expo-image-picker, expo-keep-awake, expo-linear-gradient, expo-linking, expo-location, expo-media-library, expo-notifications, expo-router, expo-secure-store, expo-sharing, expo-splash-screen, expo-status-bar, expo-system-ui, expo-task-manager, expo-web-browser, html2canvas-pro, lucide-react-native, qrcode-generator, react, react-dom, react-native, react-native-gesture-handler, react-native-health-connect, react-native-nitro-modules, react-native-reanimated, react-native-safe-area-context, react-native-screens, react-native-svg, react-native-view-shot, react-native-web, react-native-worklets, zod, zustand
 

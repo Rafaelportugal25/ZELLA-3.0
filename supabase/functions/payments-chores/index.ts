@@ -1,9 +1,10 @@
 // Every hour, and when an event is cancelled: gives back what must go back, pays who organized,
 // and looks again at Stripe and at the stores for whatever may have been missed.
 import { call, isCron } from '../_shared/admin.ts';
-import { syncStores } from '../_shared/stores.ts';
+import { areStoresOn, syncStores } from '../_shared/stores.ts';
 import {
   finishPage,
+  isStripeOn,
   payOut,
   refund,
   syncCheckout,
@@ -50,10 +51,8 @@ Deno.serve(async (request) => {
   }
 
   const chores = await call<Chores>('payment_chores');
-  const stores = Deno.env.get('REVENUECAT_SECRET_KEY')
-    ? await each('store', chores.stores, syncStores)
-    : null;
-  if (!Deno.env.get('STRIPE_SECRET_KEY')) return Response.json({ off: true, stores });
+  const stores = areStoresOn ? await each('store', chores.stores, syncStores) : null;
+  if (!isStripeOn) return Response.json({ off: true, stores });
 
   // First what is owed to people.
   const stuck = await each('stuck', chores.stuck, (x) => finishPage(x.order, x.session));

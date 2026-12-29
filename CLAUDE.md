@@ -60,7 +60,8 @@ Dependências com `npx expo install`, nunca `npm install <pacote>`.
 - XP, pontos, Pro, vaga, preço e check-in: quem decide é o servidor.
 - Tabela nova com pessoa entra na exportação e na exclusão (`95_privacy.test.sql` confere).
 - Conta real não mostra pessoa, notícia, número ou resposta inventada. O que não existe some ou explica.
-- Segredo só nos Secrets do Supabase e do GitHub.
+- Segredo, cada um no seu lugar (`docs/operacao.md`): chave de serviço de fora no Secrets Store da Cloudflare, lida só por `workers/keys/src/secrets.ts`; o que o próprio Supabase usa, nos Secrets do Supabase; o que só publica, no GitHub. No repositório, só nomes (`.env.example`).
+- Função que chama serviço de fora usa `fetchOf()` de `_shared/keys.ts`. Caminho novo entra na lista de `workers/keys/src/index.ts`, com teste.
 
 ## Fluxo
 

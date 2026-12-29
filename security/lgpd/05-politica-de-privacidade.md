@@ -14,7 +14,7 @@ Versão resumida e fácil de ler no app: Configurações › Política de privac
 
 **Saúde.** Sono, recuperação e batimentos só entram se você conectar um relógio e autorizar, num aceite separado destes textos. Só você vê. Desconectar apaga tudo.
 
-**Coach de IA.** Só funciona se você autorizar. O que você escreve, seu plano, seus treinos e sua recuperação recentes vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você pode desligar em Privacidade. O Coach não substitui médico nem educador físico.
+**Coach de IA.** Só funciona se você autorizar. O que você escreve, seu plano, seus treinos e sua recuperação recentes passam pela Cloudflare, que só repassa, e vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você pode desligar em Privacidade. O Coach não substitui médico nem educador físico.
 
 **Mensagens.** Só quem está na conversa vê. Nossa equipe só vê a mensagem que alguém denunciar. As mensagens **não** são de ponta a ponta: o servidor consegue ler, porque precisa entregá-las.
 
