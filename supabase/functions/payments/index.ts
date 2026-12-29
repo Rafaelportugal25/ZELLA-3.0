@@ -4,7 +4,7 @@ import type { User } from 'npm:@supabase/supabase-js@2.121.0';
 import Stripe from 'npm:stripe@23.4.0';
 
 import { call, personOf, Refusal } from '../_shared/admin.ts';
-import { answer, corsFor, siteOf } from '../_shared/http.ts';
+import { answer, corsFor, fieldsOf, siteOf } from '../_shared/http.ts';
 import {
   finishPage,
   onlyOne,
@@ -223,7 +223,7 @@ async function act(request: Request): Promise<unknown> {
   const person = await personOf(request);
   const { user, db } = person;
   const site = siteOf(request);
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = await fieldsOf(request);
   await call('pay_door', { buying: ['subscribe', 'seat', 'sell'].includes(`${body.action}`) }, db);
   switch (body.action) {
     case 'subscribe':

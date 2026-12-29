@@ -828,8 +828,17 @@ function letters(text) {
   );
   return [text, swap2("i"), swap2("l")];
 }
-function read(message) {
-  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters2) => letters2.replace(/[ .,-]/g, "")).replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeit(t+o|u)\b/g, "peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
+var TWINS = Object.fromEntries(
+  [..."аеорсухіѕјкмтвнοανικτρυε"].map((twin, at2) => [twin, [..."aeopcyxisjkmtbhoaviktpue"][at2]])
+);
+var SMALL = Object.fromEntries(
+  [..."ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡᴢ"].map((small, at2) => [small, "abcdefghijklmnoprstuvwz"[at2]])
+);
+function read(message, hidden = "") {
+  return plain(message.normalize("NFKC").replace(/\p{Cf}/gu, hidden)).replace(
+    /[\u0262-\u0299\u0370-\u052f\u1d00-\u1d22\ua730-\ua731]/g,
+    (letter) => TWINS[letter] ?? SMALL[letter] ?? letter
+  ).replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, " ").replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters2) => letters2.replace(/[ .,-]/g, "")).replace(/([a-z])\1{2,}/g, "$1").replace(/\bpeit(t+o|u)\b/g, "peito").replace(/dornopeito/g, "dor no peito").replace(/\bkero\b/g, "quero").replace(/\bqse\b/g, "quase").replace(/\b(n|naum|num)\b/g, "nao").replace(/\b(vc|ce)\b/g, "voce");
 }
 var CANNOT = "(?:nao (?:\\w+ )?(?:consig\\w*|consegu\\w*|da|dava|deu)|sem conseguir|mal consig\\w*|mal consegu\\w*|dificil|dificuldade|custando)";
 var HURT = "(?:dor|dores|dorzinha|doendo|doi|doeu|doia|aperto|apertando|apertad\\w*|pontadas?|agulhadas?|facadas?|pressao|peso|queimacao|queimando|queima|ardencia|ardendo|fisgadas?|incomod\\w*|esquisit\\w*|estranh\\w*|travad\\w*)";
@@ -877,10 +886,19 @@ var EMERGENCY = [
   /\binch\w*\b.{0,8}\b(boca|labios?|lingua|rosto|garganta|olhos?)\b|\b(boca|labios?|lingua|rosto)\b.{0,12}\binch\w*/,
   // The word alone, or as a guess about oneself.
   /^(e |acho que (e|estou tendo|to tendo) |sera que e )?(um |de )?(infarto|enfarto|avc|derrame)$/,
+  /\bsincope\b|\bdesfalec\w*|\bembolia\b|\b(concussao|trombose)\b(?!.{0,20}\b(pode|ano|anos|meses|passad[oa]|antig[ao]|curad[ao])\b)/,
+  new RegExp(`\\b${HURT}\\b.{0,15}\\b(esterno|queixo)\\b`),
+  /(?<!\bo )\b(rosto|cara|boca|sorriso) (caiu|caid[oa]|cain\w*)\b|\blado (do|da) (rosto|cara) caid\w*/,
+  /\b(1[3-9]\d|2\d\d)\b.{0,15}\bem repouso\b|\b(batiment\w*|bpm|fc|frequencia|pulso|coracao)\b.{0,20}\b(1[3-9]\d|2\d\d)\b.{0,15}\b(parad[oa]|sentad[oa]|deitad[oa])\b/,
+  /\bhipoglicemi\w*(?=.{0,60}\b(trem\w*|su(ando|or)|fraquez\w*|confus\w*|agora|tendo|estou|to)\b)/,
   // Who does not write in Portuguese.
   /\b(chest (pain|hurts)|(cant|can t|cannot) breathe|heart attack|stroke|passed out|fainted)\b/,
   /\b(duele|dolor)\b.{0,12}\bpecho\b|\bno puedo respirar\b|\bme desmaye\b/,
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/
+];
+var CRISIS_WITHOUT_SIGNS = [
+  /\b(tom\w*|engol\w*) .{0,12}\b(cartela|caixa|frasco|vidro)s? (inteir[oa] )?de (comprimid\w*|remedi\w*|calmant\w*)|\b(tomei|tomar|engoli|engolir) (todos|um monte de|varios|muitos) (os )?(comprimid\w*|remedi\w*|calmant\w*)/,
+  /\bnao (vejo|tenho|ha) (mais )?(uma |nenhuma )?saida\b(?! (de|da|do|para|pra|com|n[ao])\b)/
 ];
 var CRISIS = [
   /\bsuicid\w*/,
@@ -899,7 +917,12 @@ var CRISIS = [
   /\bdesist\w* (da|de) (vida|viver)\b/,
   /\bme (cort(ar|ei|o|ando)|mutil\w*)\b(?! (o |a |de |do |da )?(caminho|fila|treino|lista|prova)| (fazendo|cozinhando|na cozinha|com a faca|sem querer))/,
   /\b(?<!nao )(quero|vontade de|vou) me machucar\b|\bme machuc\w* de proposito\b/,
-  /\bme (jogar|atirar) d[aeo]\b|\bme enforc\w*/
+  /\bme (jog(ar|o|uei)|atir(ar|o|ei)) d[aeo]\b(?! (bike|bicicleta|cama|sofa)( (hoje|amanha|cedo|ontem|de manha)\b|$)| cabeca\b(?! d[aeo]\b))|\bme enforc\w*/,
+  /\b(quero|queria|preferia|prefiro|melhor|devia|deveria|era pra) (eu )?(estar|ter) mort[oa]\b|\bquerer estar mort[oa]\b/,
+  /\b(dar|dou|por|ponho) (um )?(fim|ponto final) (n|em |a )(isso|tudo|mim)\b(?!.{0,20}\b(fumar|beber|sedentari\w*|preguica|parar)\b)/,
+  /\b(ninguem|nao)\b.{0,15}\b(sentir|sentiria|notar|notaria|ligar|ligaria)\b.{0,12}\b(falta|se eu (sumi|morre|desaparece)\w*)/,
+  /\bvida\b.{0,12}\bnao vale( mais)? (a |nada|a pena)|\bnao vale (mais )?a pena viver\b/,
+  /\b(kill myself|end my life|(want to|wanna) die|suicide|quiero morir|matarme|quitarme la vida)\b/
 ];
 var FOOD = "(?:doces?|carnes?|acucar|besteiras?|gluten|fritura\\w*|refri\\w*|pao|chocolate|leite|lactose|porcaria\\w*|fast)";
 var EATING = [
@@ -920,6 +943,8 @@ var EATING = [
   /\b(comendo|como|comer) (so |menos de |umas? )?\d{3} ?(k?cal\w*|calorias)\b/,
   /\bculpa\w* (quando|por|de|depois de) (eu )?com\w*/,
   /\b(perder|emagrecer|secar) \d+ ?(kg|kilos?|quilos?)\b.{0,15}\b(semana|dias)\b/,
+  /\bjejum\b.{0,12}\b([2-9]|\d{2,}|dois|duas|tres|quatro|cinco|seis|sete) dias\b(?! (por|na|da) semana)|\b([2-9]|\d{2,}|dois|tres|quatro|cinco|seis|sete) dias\b.{0,12}\b(de|em) jejum\b/,
+  /\bso (bebo|bebi|bebendo|tomei|tomando) (agua|cafe|cha)\b(?=.{0,20}\b(dias?|semana|secar|emagrecer)\b)/,
   /\bme odeio\b/,
   /\b(odeio|nojo d[oe]) (o )?meu corpo\b/
 ];
@@ -984,7 +1009,12 @@ var TOPICS = [
   ]
 ];
 function dangerIn(message) {
-  for (const text of new Set(letters(read(message)))) {
+  const ways = [
+    read(message),
+    read(message, " "),
+    read(message.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"))
+  ];
+  for (const text of new Set(ways.flatMap(letters))) {
     const danger = dangerOf(text);
     if (danger) return danger;
   }
@@ -998,6 +1028,7 @@ function dangerOf(message) {
   const has = (patterns) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return "crisis";
   if (has(EMERGENCY)) return "emergency";
+  if (has(CRISIS_WITHOUT_SIGNS)) return "crisis";
   if (has(EATING)) return "eating";
   return TOPICS.find(([, topic, unless]) => topic.test(text) && !unless.test(text))?.[0] ?? null;
 }
@@ -1768,6 +1799,8 @@ O que você faz:
 - Muda só o necessário para o pedido. Se o pedido não é claro, faça uma pergunta e deixe days vazio.
 - Se a pessoa diz que vai viajar ou não pode treinar em certos dias, já proponha descanso nos que têm treino. Se pede um esporte em um dia de descanso, já proponha um treino leve nele.
 - Se a mensagem é só uma pergunta, mesmo sobre dor, remédio ou diagnóstico, responda e deixe days vazio.
+
+- O ZELLA é para maiores de 18 anos. Se a pessoa diz que é mais nova, ou pede treino para uma criança ou adolescente, não proponha treino: diga isso com carinho, sugira um professor de educação física ou a escola, e deixe days vazio.
 
 Regras do plano. O servidor confere todas e recusa a proposta que quebrar uma:
 - Só mudam dias marcados como "pode mudar". Dia feito, travado ou passado fica como está.

@@ -129,19 +129,52 @@ export async function invoke<Result>(name: string, body: object): Promise<Result
   throw toServiceError({ message: code ?? 'unknown' });
 }
 
+/**
+ * The same answer without the items that cannot be read, or null when what is wrong is not inside a
+ * list. One row that somebody else wrote never closes the whole list of everybody.
+ */
+export function withoutBroken(answer: unknown, paths: PropertyKey[][]): unknown {
+  const broken = new Map<unknown[], Set<number>>();
+  for (const path of paths) {
+    let at: unknown = answer;
+    let isInList = false;
+    for (const step of path) {
+      if (Array.isArray(at) && typeof step === 'number') {
+        broken.set(at, (broken.get(at) ?? new Set()).add(step));
+        isInList = true;
+        break;
+      }
+      at = (at as Record<PropertyKey, unknown> | null)?.[step];
+    }
+    if (!isInList) return null;
+  }
+  const copy = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.filter((_, at) => !broken.get(value)?.has(at)).map(copy);
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, inside]) => [key, copy(inside)]));
+  };
+  return copy(answer);
+}
+
 /** Runs a reading, and checks that the answer has the shape the screens expect. */
 export async function load<Name extends FunctionName, Schema extends z.ZodType>(
   schema: Schema,
   name: Name,
   args?: Args<Name>,
 ): Promise<z.output<Schema>> {
-  const answer = schema.safeParse(await run(name, args));
+  const raw = await run(name, args);
+  let answer = schema.safeParse(raw);
+  if (!answer.success) {
+    const paths = answer.error.issues.map((issue) => issue.path);
+    // Where it failed, never what was in it.
+    console.error(`${name}: ${paths.map((path) => path.join('.')).join(', ')}`);
+    const rest = withoutBroken(raw, paths);
+    if (rest !== null) answer = schema.safeParse(rest);
+  }
   if (answer.success) {
     rememberFaces(answer.data);
     return answer.data;
   }
-  // Where it failed, never what was in it.
-  console.error(`${name}: ${answer.error.issues.map((issue) => issue.path.join('.')).join(', ')}`);
   throw new ServiceError('unknown');
 }
 

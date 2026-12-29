@@ -25,6 +25,28 @@ export function corsFor(request: Request): Record<string, string> {
 export const answer = (request: Request, status: number, body: unknown) =>
   Response.json(body, { status, headers: { ...corsFor(request), 'Cache-Control': 'no-store' } });
 
+/** What came, up to this size, or null. Who has not shown who they are does not make us keep more. */
+export async function textOf(request: Request, most = 1_000_000): Promise<string | null> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > most) return null;
+    parts.push(part);
+  }
+  return new TextDecoder().decode(await new Blob(parts as BlobPart[]).arrayBuffer());
+}
+
+/** The fields that came, or none: `null`, broken text and too much of it too. */
+export const fieldsOf = async (request: Request): Promise<Record<string, unknown>> => {
+  try {
+    const body: unknown = JSON.parse((await textOf(request)) ?? '');
+    return body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
 /** The site to come back to: the one that asked, or the main one when it was the app of the phone. */
 export const siteOf = (request: Request) => {
   const origin = request.headers.get('origin') ?? '';

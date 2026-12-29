@@ -6,6 +6,9 @@ test.each([
   'Rozella Lima',
   'João d\u2019Ávila',
   'Анна',
+  '山田花子',
+  'Giselle Admar',
+  'Məmmədov Əli',
   'Run Club 🏃\u200D♀️',
 ])('%s can be used', (name) => expect(isFreeName(name)).toBe(true));
 test.each([
@@ -19,6 +22,28 @@ test.each([
   '\u202Eana',
   'an\u200Ba',
   'Zеlla',
+  '𝐙𝐄𝐋𝐋𝐀',
+  '𝖹𝖤𝖫𝖫𝖠 Oficial',
+  'Ⓩⓔⓛⓛⓐ',
+  'ᏃᎬᏞᏞᎪ',
+  'ꓜꓰꓡꓡꓮ',
+  'Ⲍella',
+  'ᴢᴇʟʟᴀ',
+  '🅉🄴🄻🄻🄰',
+  '🅩🅔🅛🅛🅐',
+  '𝗦𝘂𝗽𝗼𝗿𝘁𝗲 Oficial',
+  'Moderaçã0',
+  'Adm1n',
+  'Zell4',
+  'Ze||a',
+  'Ze||a Oficial',
+  'Zeǀǀa',
+  'Zellla',
+  'Supor7e',
+  'Supporte Oficial',
+  'Staff',
+  'Conta Verificada',
+  'Equipe Oficial',
 ])('%s cannot', (name) => expect(isFreeName(name)).toBe(false));
 
 test('a club may have a moderator, but not be ZELLA', () => {

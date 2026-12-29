@@ -43,9 +43,9 @@ export function slotOf(seed: string, sport?: SportId, city?: CityId): string | n
   if (seed.startsWith('storage:')) return null;
   if (seed.startsWith(PREFIX)) {
     const slot = seed.slice(PREFIX.length);
-    if (slot in photoFiles) return slot;
+    if (Object.hasOwn(photoFiles, slot)) return slot;
   }
-  if (seed in photoPicks) return photoPicks[seed];
+  if (Object.hasOwn(photoPicks, seed)) return photoPicks[seed];
   const pool = city ? photoPool(city) : sport ? photoPool(sport) : [];
   return pool.length > 0 ? pool[hash(seed) % pool.length] : null;
 }

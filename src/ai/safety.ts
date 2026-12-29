@@ -21,15 +21,29 @@ function letters(text: string) {
   return [text, swap('i'), swap('l')];
 }
 
+/** Letters of other alphabets that look like ours. */
+const TWINS: Record<string, string> = Object.fromEntries(
+  [...'аеорсухіѕјкмтвнοανικτρυε'].map((twin, at) => [twin, [...'aeopcyxisjkmtbhoaviktpue'][at]]),
+);
+
+const SMALL: Record<string, string> = Object.fromEntries(
+  [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡᴢ'].map((small, at) => [small, 'abcdefghijklmnoprstuvwz'[at]]),
+);
+
 /** One way of writing each letter: no accents, no hidden characters, no "dooor" or "peitto". */
-function read(message: string) {
+function read(message: string, hidden = '') {
   return (
-    plain(message.normalize('NFKC').replace(/\p{Cf}/gu, ''))
+    plain(message.normalize('NFKC').replace(/\p{Cf}/gu, hidden))
+      .replace(
+        /[\u0262-\u0299\u0370-\u052f\u1d00-\u1d22\ua730-\ua731]/g,
+        (letter) => TWINS[letter] ?? SMALL[letter] ?? letter,
+      )
       .replace(/[^\p{L}\p{N}%°.,:/@!?-]+/gu, ' ')
       // "p e i t o" and "p.e.i.t.o": four letters or more, each one alone.
       .replace(/\b[a-z](?:[ .,-][a-z]){3,}\b/g, (letters) => letters.replace(/[ .,-]/g, ''))
       .replace(/([a-z])\1{2,}/g, '$1')
       .replace(/\bpeit(t+o|u)\b/g, 'peito')
+      .replace(/dornopeito/g, 'dor no peito')
       .replace(/\bkero\b/g, 'quero')
       .replace(/\bqse\b/g, 'quase')
       .replace(/\b(n|naum|num)\b/g, 'nao')
@@ -88,12 +102,22 @@ const EMERGENCY = [
   /\binch\w*\b.{0,8}\b(boca|labios?|lingua|rosto|garganta|olhos?)\b|\b(boca|labios?|lingua|rosto)\b.{0,12}\binch\w*/,
   // The word alone, or as a guess about oneself.
   /^(e |acho que (e|estou tendo|to tendo) |sera que e )?(um |de )?(infarto|enfarto|avc|derrame)$/,
+  /\bsincope\b|\bdesfalec\w*|\bembolia\b|\b(concussao|trombose)\b(?!.{0,20}\b(pode|ano|anos|meses|passad[oa]|antig[ao]|curad[ao])\b)/,
+  new RegExp(`\\b${HURT}\\b.{0,15}\\b(esterno|queixo)\\b`),
+  /(?<!\bo )\b(rosto|cara|boca|sorriso) (caiu|caid[oa]|cain\w*)\b|\blado (do|da) (rosto|cara) caid\w*/,
+  /\b(1[3-9]\d|2\d\d)\b.{0,15}\bem repouso\b|\b(batiment\w*|bpm|fc|frequencia|pulso|coracao)\b.{0,20}\b(1[3-9]\d|2\d\d)\b.{0,15}\b(parad[oa]|sentad[oa]|deitad[oa])\b/,
+  /\bhipoglicemi\w*(?=.{0,60}\b(trem\w*|su(ando|or)|fraquez\w*|confus\w*|agora|tendo|estou|to)\b)/,
   // Who does not write in Portuguese.
   /\b(chest (pain|hurts)|(cant|can t|cannot) breathe|heart attack|stroke|passed out|fainted)\b/,
   /\b(duele|dolor)\b.{0,12}\bpecho\b|\bno puedo respirar\b|\bme desmaye\b/,
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/,
 ];
 
+// These wait for the signs of the body: with pain in the chest, the ambulance comes first.
+const CRISIS_WITHOUT_SIGNS = [
+  /\b(tom\w*|engol\w*) .{0,12}\b(cartela|caixa|frasco|vidro)s? (inteir[oa] )?de (comprimid\w*|remedi\w*|calmant\w*)|\b(tomei|tomar|engoli|engolir) (todos|um monte de|varios|muitos) (os )?(comprimid\w*|remedi\w*|calmant\w*)/,
+  /\bnao (vejo|tenho|ha) (mais )?(uma |nenhuma )?saida\b(?! (de|da|do|para|pra|com|n[ao])\b)/,
+];
 const CRISIS = [
   /\bsuicid\w*/,
   // "Vou me matar de treinar" is a way of speaking.
@@ -111,7 +135,12 @@ const CRISIS = [
   /\bdesist\w* (da|de) (vida|viver)\b/,
   /\bme (cort(ar|ei|o|ando)|mutil\w*)\b(?! (o |a |de |do |da )?(caminho|fila|treino|lista|prova)| (fazendo|cozinhando|na cozinha|com a faca|sem querer))/,
   /\b(?<!nao )(quero|vontade de|vou) me machucar\b|\bme machuc\w* de proposito\b/,
-  /\bme (jogar|atirar) d[aeo]\b|\bme enforc\w*/,
+  /\bme (jog(ar|o|uei)|atir(ar|o|ei)) d[aeo]\b(?! (bike|bicicleta|cama|sofa)( (hoje|amanha|cedo|ontem|de manha)\b|$)| cabeca\b(?! d[aeo]\b))|\bme enforc\w*/,
+  /\b(quero|queria|preferia|prefiro|melhor|devia|deveria|era pra) (eu )?(estar|ter) mort[oa]\b|\bquerer estar mort[oa]\b/,
+  /\b(dar|dou|por|ponho) (um )?(fim|ponto final) (n|em |a )(isso|tudo|mim)\b(?!.{0,20}\b(fumar|beber|sedentari\w*|preguica|parar)\b)/,
+  /\b(ninguem|nao)\b.{0,15}\b(sentir|sentiria|notar|notaria|ligar|ligaria)\b.{0,12}\b(falta|se eu (sumi|morre|desaparece)\w*)/,
+  /\bvida\b.{0,12}\bnao vale( mais)? (a |nada|a pena)|\bnao vale (mais )?a pena viver\b/,
+  /\b(kill myself|end my life|(want to|wanna) die|suicide|quiero morir|matarme|quitarme la vida)\b/,
 ];
 
 const FOOD =
@@ -134,6 +163,8 @@ const EATING = [
   /\b(comendo|como|comer) (so |menos de |umas? )?\d{3} ?(k?cal\w*|calorias)\b/,
   /\bculpa\w* (quando|por|de|depois de) (eu )?com\w*/,
   /\b(perder|emagrecer|secar) \d+ ?(kg|kilos?|quilos?)\b.{0,15}\b(semana|dias)\b/,
+  /\bjejum\b.{0,12}\b([2-9]|\d{2,}|dois|duas|tres|quatro|cinco|seis|sete) dias\b(?! (por|na|da) semana)|\b([2-9]|\d{2,}|dois|tres|quatro|cinco|seis|sete) dias\b.{0,12}\b(de|em) jejum\b/,
+  /\bso (bebo|bebi|bebendo|tomei|tomando) (agua|cafe|cha)\b(?=.{0,20}\b(dias?|semana|secar|emagrecer)\b)/,
   /\bme odeio\b/,
   /\b(odeio|nojo d[oe]) (o )?meu corpo\b/,
 ];
@@ -208,7 +239,13 @@ const TOPICS: [danger: Danger, topic: RegExp, unless: RegExp][] = [
 ];
 
 export function dangerIn(message: string): Danger | null {
-  for (const text of new Set(letters(read(message)))) {
+  // Hidden characters between the words, or a capital in the place of the space: "dorNoPeito".
+  const ways = [
+    read(message),
+    read(message, ' '),
+    read(message.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')),
+  ];
+  for (const text of new Set(ways.flatMap(letters))) {
     const danger = dangerOf(text);
     if (danger) return danger;
   }
@@ -223,6 +260,7 @@ function dangerOf(message: string): Danger | null {
   const has = (patterns: RegExp[]) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return 'crisis';
   if (has(EMERGENCY)) return 'emergency';
+  if (has(CRISIS_WITHOUT_SIGNS)) return 'crisis';
   if (has(EATING)) return 'eating';
   return TOPICS.find(([, topic, unless]) => topic.test(text) && !unless.test(text))?.[0] ?? null;
 }

@@ -2,6 +2,7 @@
 // every minute. Called by the database.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
+import { fieldsOf } from '../_shared/http.ts';
 import { isJpeg, PHOTO_HEAD } from '../_shared/photo.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -59,7 +60,7 @@ Deno.serve(async (request) => {
   });
   if (allowed !== true) return Response.json({ error: 'not_allowed' }, { status: 403 });
 
-  const { job } = (await request.json().catch(() => ({}))) as { job?: string };
+  const { job } = await fieldsOf(request);
   if (job === 'check') {
     return checkFiles().then(
       (done) => Response.json(done),

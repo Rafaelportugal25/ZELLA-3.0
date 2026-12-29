@@ -44,6 +44,8 @@ select public.block(t.id('davi'));
 select t.root();
 update public.posts set created_at = now() - interval '1 hour' where type = 'workout';
 update public.thread_members set last_read_at = now() - interval '1 hour' where user_id = t.id('bia');
+-- Points count from the day of joining, and after midnight three hours ago was yesterday.
+update public.community_members set joined_at = now() - interval '1 day';
 
 select t.login('bia');
 select is(t.ids(public.feed() -> 'items', 'type'), '{photo,workout}', 'a connection sees both');

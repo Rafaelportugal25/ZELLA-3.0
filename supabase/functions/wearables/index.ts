@@ -4,7 +4,7 @@
 // The maker sends the browser back here with a code, and here it only goes on to the app: the code is
 // spent by who is signed in and began the connection, so a link sent to someone else gives nothing.
 import { call, isCron, personOf, Refusal } from '../_shared/admin.ts';
-import { answer, corsFor, siteOf } from '../_shared/http.ts';
+import { answer, corsFor, fieldsOf, siteOf } from '../_shared/http.ts';
 import { type Day, type Maker, ouraDays, whoopDays } from '../_shared/makers.ts';
 import { Sealed, vaultOf } from '../_shared/vault.ts';
 
@@ -388,7 +388,7 @@ Deno.serve(async (request) => {
       return answer(request, 200, await chores());
     }
     const { user } = await personOf(request);
-    const body = await request.json().catch(() => ({}));
+    const body = await fieldsOf(request);
     if (body.action === 'start') return answer(request, 200, await start(request, user.id, body));
     if (body.action === 'finish') return answer(request, 200, await finish(user.id, body));
     throw new Refusal('invalid');
