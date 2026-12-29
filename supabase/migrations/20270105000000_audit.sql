@@ -3,16 +3,18 @@
 
 /* ---------- Money ---------- */
 
--- The payout of somebody suspended, or of an event under review, waits; so does the one of a community taken away. Erasing the account took the event or its
--- owner away, and the wait with it. Before `leave_communities`, by the name: that one erases the events.
+-- The payout of somebody suspended, or of an event under review, waits; so does the one of a community taken away.
+-- Erasing the account took the event or its owner away, and the wait with it. Before `leave_communities`, by the name: that one erases the events.
 create function app.hold_payouts() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.event_orders o set refund_wanted_at = now(), refund_reason = 'event_removed'
   from public.events e join public.communities c on c.id = e.community_id
-  where e.id = o.event_id and e.created_by = old.id and o.state in ('paid', 'disputed')
+  where e.id = o.event_id and o.state in ('paid', 'disputed')
     and o.stripe_transfer_id is null and o.refund_wanted_at is null
-    and (old.status <> 'active' or e.state <> 'visible' or c.state <> 'visible');
+    and ((e.created_by = old.id and (old.status <> 'active' or e.state <> 'visible' or c.state <> 'visible'))
+      -- Who received the community from the one who left.
+      or (c.founder_id = old.id and c.state <> 'visible'));
   return old;
 end $$;
 revoke execute on function app.hold_payouts() from public, anon, authenticated;
@@ -27,6 +29,17 @@ language sql stable security definer set search_path = '' as $$
       -- Under review, removed or of somebody suspended: the money waits.
       where e.id = o.event_id and e.cancelled_at is null and e.state = 'visible' and not exists (select from public.profiles p
         where p.id = e.created_by and p.status <> 'active'))) < now() - interval '3 days';
+$$;
+-- And what waits because the community was taken away goes back too, after the time to appeal.
+create or replace function app.refund_removed() returns void
+language sql security definer set search_path = '' as $$
+  update public.event_orders o set refund_wanted_at = now(), refund_reason = 'event_removed'
+  from public.events e join public.communities c on c.id = e.community_id
+  where e.id = o.event_id and o.state in ('paid', 'disputed') and o.refund_wanted_at is null
+    and ((e.state = 'removed' and (select max(a.created_at) from public.moderation_actions a
+        where a.target = 'event' and a.target_id = e.id) < now() - interval '30 days')
+      or (c.state = 'removed' and o.stripe_transfer_id is null and (select max(a.created_at) from public.moderation_actions a
+        where a.target = 'community' and a.target_id = c.id) < now() - interval '30 days'));
 $$;
 create or replace function app.keep_orders() returns trigger
 language plpgsql security definer set search_path = '' as $$

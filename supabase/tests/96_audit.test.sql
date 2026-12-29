@@ -74,6 +74,18 @@ select ok((select app.can_pay_out(o) from public.event_orders o where id = t.x(3
 rollback to honest;
 update public.communities set state = 'removed' where id = t.x(100);
 select ok((select app.can_pay_out(o) is not true from public.event_orders o where id = t.x(303)), 'of a community taken away, it waits');
+savepoint taken;
+insert into public.moderation_actions (target, target_id, action, created_at) values ('community', t.x(100), 'remove', now() - interval '29 days');
+select app.refund_removed();
+select is((select refund_wanted_at from public.event_orders where id = t.x(303)), null, 'while there is time to appeal');
+update public.moderation_actions set created_at = now() - interval '31 days' where target_id = t.x(100);
+select app.refund_removed();
+select isnt((select refund_wanted_at from public.event_orders where id = t.x(303)), null, 'and then it goes back');
+rollback to taken;
+update public.communities set founder_id = t.id('edu') where id = t.x(100);
+delete from auth.users where id = t.id('edu');
+select ok((select app.can_pay_out(o) is not true and refund_wanted_at is not null from public.event_orders o where id = t.x(303)), 'also when who goes is who received the community');
+rollback to taken;
 delete from auth.users where id = t.id('ana');
 select ok((select app.can_pay_out(o) is not true and refund_wanted_at is not null from public.event_orders o where id = t.x(303)), 'and goes back when the account goes');
 rollback to honest;

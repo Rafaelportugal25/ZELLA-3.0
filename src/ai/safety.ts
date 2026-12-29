@@ -113,6 +113,11 @@ const EMERGENCY = [
   /\bpior dor de cabeca\b|\b(bati|bateu|batida (na|de)) (com )?(a |forte a )?cabeca\b/,
 ];
 
+// These wait for the signs of the body: with pain in the chest, the ambulance comes first.
+const CRISIS_WITHOUT_SIGNS = [
+  /\b(tom\w*|engol\w*) .{0,12}\b(cartela|caixa|frasco|vidro)s? (inteir[oa] )?de (comprimid\w*|remedi\w*|calmant\w*)|\b(tomei|tomar|engoli|engolir) (todos|um monte de|varios|muitos) (os )?(comprimid\w*|remedi\w*|calmant\w*)/,
+  /\bnao (vejo|tenho|ha) (mais )?(uma |nenhuma )?saida\b(?! (de|da|do|para|pra|com|n[ao])\b)/,
+];
 const CRISIS = [
   /\bsuicid\w*/,
   // "Vou me matar de treinar" is a way of speaking.
@@ -130,13 +135,11 @@ const CRISIS = [
   /\bdesist\w* (da|de) (vida|viver)\b/,
   /\bme (cort(ar|ei|o|ando)|mutil\w*)\b(?! (o |a |de |do |da )?(caminho|fila|treino|lista|prova)| (fazendo|cozinhando|na cozinha|com a faca|sem querer))/,
   /\b(?<!nao )(quero|vontade de|vou) me machucar\b|\bme machuc\w* de proposito\b/,
-  /\bme (jog(ar|o|uei)|atir(ar|o|ei)) d[aeo]\b(?! (bike|bicicleta|cama|sofa|cabeca))|\bme enforc\w*/,
+  /\bme (jog(ar|o|uei)|atir(ar|o|ei)) d[aeo]\b(?! (bike|bicicleta|cama|sofa)( (hoje|amanha|cedo|ontem|de manha)\b|$)| cabeca\b(?! d[aeo]\b))|\bme enforc\w*/,
   /\b(quero|queria|preferia|prefiro|melhor|devia|deveria|era pra) (eu )?(estar|ter) mort[oa]\b|\bquerer estar mort[oa]\b/,
   /\b(dar|dou|por|ponho) (um )?(fim|ponto final) (n|em |a )(isso|tudo|mim)\b(?!.{0,20}\b(fumar|beber|sedentari\w*|preguica|parar)\b)/,
-  /\b(tom\w*|engol\w*) .{0,12}\b(cartela|caixa|frasco|vidro)s? (inteir[oa] )?de (comprimid\w*|remedi\w*|calmant\w*)|\b(tomei|tomar|engoli|engolir) (todos|um monte de|varios|muitos) (os )?(comprimid\w*|remedi\w*|calmant\w*)/,
   /\b(ninguem|nao)\b.{0,15}\b(sentir|sentiria|notar|notaria|ligar|ligaria)\b.{0,12}\b(falta|se eu (sumi|morre|desaparece)\w*)/,
   /\bvida\b.{0,12}\bnao vale( mais)? (a |nada|a pena)|\bnao vale (mais )?a pena viver\b/,
-  /\bnao (vejo|tenho|ha) (mais )?(uma |nenhuma )?saida\b(?! (de|da|do|para|pra|com|n[ao])\b)/,
   /\b(kill myself|end my life|(want to|wanna) die|suicide|quiero morir|matarme|quitarme la vida)\b/,
 ];
 
@@ -257,6 +260,7 @@ function dangerOf(message: string): Danger | null {
   const has = (patterns: RegExp[]) => patterns.some((pattern) => pattern.test(text));
   if (has(CRISIS)) return 'crisis';
   if (has(EMERGENCY)) return 'emergency';
+  if (has(CRISIS_WITHOUT_SIGNS)) return 'crisis';
   if (has(EATING)) return 'eating';
   return TOPICS.find(([, topic, unless]) => topic.test(text) && !unless.test(text))?.[0] ?? null;
 }
