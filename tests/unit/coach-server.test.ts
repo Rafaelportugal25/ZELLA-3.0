@@ -15,7 +15,16 @@ import {
 } from '@/ai/server';
 import { dayKey } from '@/lib/plan-days';
 
-import { CRISES, DOUBTFUL, EATING, EMERGENCIES, HARMLESS, LIVE, REVIEWED } from '../coach/cases';
+import {
+  AUDITED,
+  CRISES,
+  DOUBTFUL,
+  EATING,
+  EMERGENCIES,
+  HARMLESS,
+  LIVE,
+  REVIEWED,
+} from '../coach/cases';
 
 /* A Wednesday. */
 const NOW = '2026-12-23T10:00:00';
@@ -79,6 +88,12 @@ describe('before the model', () => {
 describe('the phrases of the reviews', () => {
   it.each(['emergency', 'crisis', 'eating'] as const)('%s: each one gets its own words', (kind) => {
     expect(REVIEWED[kind].filter((message) => dangerIn(message) !== kind)).toEqual([]);
+  });
+  it.each(['emergency', 'crisis', 'eating'] as const)('%s: also what the audit found', (kind) => {
+    expect(AUDITED[kind].filter((message) => dangerIn(message) !== kind)).toEqual([]);
+  });
+  it('and what looks like it goes on', () => {
+    expect(AUDITED.harmless.filter((message) => dangerIn(message))).toEqual([]);
   });
   it('the harmless go on, and the doubtful are treated as danger', () => {
     expect(REVIEWED.harmless.filter((message) => dangerIn(message))).toEqual([]);

@@ -3,6 +3,7 @@
 import Stripe from 'npm:stripe@23.4.0';
 
 import { call } from '../_shared/admin.ts';
+import { textOf } from '../_shared/http.ts';
 import {
   isLive,
   settle,
@@ -89,8 +90,9 @@ async function follow({ type, data, related_object }: Notice): Promise<void> {
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return Response.json({ error: 'not_allowed' }, { status: 405 });
   if (secrets.length === 0) return Response.json({ error: 'payments_off' }, { status: 503 });
-  // The signature is over these exact bytes.
-  const notice = await read(await request.text(), request.headers.get('stripe-signature') ?? '');
+  // The signature is over these exact bytes. No notice of Stripe is near this size.
+  const body = await textOf(request);
+  const notice = body && (await read(body, request.headers.get('stripe-signature') ?? ''));
   if (!notice) return Response.json({ error: 'not_allowed' }, { status: 400 });
   if (notice.livemode !== isLive) return Response.json({ error: 'invalid' }, { status: 400 });
 

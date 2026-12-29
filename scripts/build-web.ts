@@ -70,6 +70,11 @@ if (
 ) {
   throw new Error('A real site needs the server, its public key and its own address');
 }
+// This key goes to everybody. The one of the server, pasted here by mistake, would open the database.
+const key = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+const claims = Buffer.from(key.split('.')[1] ?? '', 'base64url').toString();
+if (key.startsWith('sb_secret_') || claims.includes('service_role'))
+  throw new Error('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY has the secret key: use the public one');
 const turnstile = env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? 'https://challenges.cloudflare.com' : '';
 const policy = {
   'default-src': ["'self'"],
@@ -89,6 +94,7 @@ const policy = {
 const csp = Object.entries(policy)
   .map(([name, sources]) => [name, ...sources.filter(Boolean)].join(' '))
   .join('; ');
+const kept = 'public, max-age=86400, stale-while-revalidate=2592000';
 const headers = `/*
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -97,10 +103,11 @@ const headers = `/*
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+# Not "immutable": a file that is gone answers with the page, and nobody may keep that for a year.
 /_expo/static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: ${kept}
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: ${kept}
 /auth/*
   Referrer-Policy: no-referrer
 `;

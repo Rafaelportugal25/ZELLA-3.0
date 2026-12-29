@@ -14,7 +14,7 @@ import {
   retryText,
   SYSTEM,
 } from '../_shared/coach-brain.js';
-import { answer, corsFor } from '../_shared/http.ts';
+import { answer, corsFor, fieldsOf } from '../_shared/http.ts';
 
 /*
  * One question to the coach. Order matters: danger first, then who may ask, then the model, and
@@ -124,14 +124,24 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsFor(request) });
   try {
     const { user, db } = await personOf(request);
-    const body = await request.json().catch(() => null);
-    const message = typeof body?.message === 'string' ? body.message.trim() : '';
+    const body = await fieldsOf(request);
+    // Characters that the database refuses, and that would leave a cry for help without an answer.
+    const message =
+      typeof body.message === 'string'
+        ? body.message
+            .toWellFormed()
+            // deno-lint-ignore no-control-regex
+            .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ')
+            .trim()
+        : '';
     if (!message || message.length > 1000) throw new Refusal('invalid');
 
     const fixed = fixedAnswer(message);
     if (fixed) {
       // Help goes back even when it is not kept: without consent nothing about health is saved.
-      const question = await call<string | null>('coach_say', { person: user.id, message });
+      const question = await call<string | null>('coach_say', { person: user.id, message }).catch(
+        () => null,
+      );
       if (question) {
         await call('coach_answer', {
           person: user.id,

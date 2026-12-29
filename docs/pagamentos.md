@@ -6,7 +6,7 @@ Tudo aqui está em **modo de teste**. Nenhum dinheiro real se move até o Rafael
 
 | O que                          | Onde se paga                               | Por quê                                                |
 | ------------------------------ | ------------------------------------------ | ------------------------------------------------------ |
-| ZELLA Pro no site              | Stripe (assinatura + portal do cliente)    | Cartão, 7 dias grátis na primeira vez                  |
+| ZELLA Pro no site              | Stripe (assinatura + portal do cliente)    | Cartão, 7 dias grátis uma vez por e-mail               |
 | ZELLA Pro no iPhone e Android  | Loja do celular, conferida pelo RevenueCat | Regra das lojas para conteúdo digital                  |
 | Inscrição em evento presencial | Stripe, em todo lugar                      | Serviço fora do app: as lojas permitem cobrar por fora |
 
@@ -33,7 +33,7 @@ O ZELLA cobra, segura e repassa (_separate charges and transfers_).
 4. O direito ao Pro (`entitlements`) só é escrito pelo servidor.
    Se o dinheiro chega depois da reserva, a pessoa entra se ainda houver vaga; se não houver, volta sozinho.
 5. De hora em hora, `payments-chores` confere o que ficou parado, devolve, repassa e revê as assinaturas.
-6. O repasse só sai se, naquele instante, a inscrição está paga, o evento está no ar e quem organiza não está suspenso. Se vier contestação ou devolução, ele é puxado de volta, e o servidor repete até o Stripe confirmar.
+6. O repasse só sai se, naquele instante, a inscrição está paga, o evento e a comunidade estão no ar e quem organiza não está suspenso. Se quem organiza apaga a conta enquanto o repasse está preso, o dinheiro volta para quem pagou. Se vier contestação ou devolução, ele é puxado de volta, e o servidor repete até o Stripe confirmar.
 7. A devolução só é anunciada quando o Stripe diz que terminou. Se falhar, volta para a fila com uma chave nova.
 8. Evento removido pela moderação antes do fim: todos recebem de volta. Depois do fim: o repasse fica parado, e em 30 dias (prazo de recurso) o dinheiro volta para quem pagou.
 9. Pix só pode ser devolvido por 90 dias: evento que termina daqui a mais de 80 dias aceita só cartão.

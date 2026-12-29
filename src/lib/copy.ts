@@ -124,7 +124,7 @@ export const copy = {
         'Saúde: dados de sono, recuperação e batimentos só entram se você conectar um relógio e autorizar. Vêm da Apple, do Health Connect, do Whoop ou do Oura, e o ZELLA não manda nada de volta. Só você vê, até mudar isso em Privacidade. Desconectar apaga tudo.',
         'Avisos no celular: passam pela Expo, pela Apple e pelo Google. Nunca levam dados de saúde. O texto das mensagens só aparece se você escolher mostrar.',
         'Quem recebe: não vendemos seus dados nem mostramos anúncios. Eles ficam no banco de dados do ZELLA, em servidores nos Estados Unidos, operado pela Supabase. O site é entregue pela Cloudflare, que também confere se quem cria a conta ou entra é uma pessoa, e não um robô: para isso, ela analisa dados do navegador e da conexão.',
-        'Pagamentos: quem cobra é o Stripe, ou a loja do seu celular. O ZELLA guarda o que você comprou e nunca vê o número do cartão.',
+        'Pagamentos: quem cobra é o Stripe, ou a loja do seu celular. O ZELLA guarda o que você comprou e nunca vê o número do cartão. Se você usar os dias grátis do Pro e depois apagar a conta, um código feito do seu e-mail, que não mostra qual ele é, fica por 1 ano, para os dias grátis valerem uma vez só.',
         'Coach IA: só funciona se você autorizar. Seu plano, seus treinos recentes, sua recuperação e o que você escreve vão para a Anthropic, nos Estados Unidos, sem seu nome e sem seu e-mail. Você desliga em Privacidade.',
         'Seus direitos (LGPD): em Configurações você corrige, baixa ou apaga seus dados quando quiser. A exclusão é imediata; as cópias de segurança somem depois, no prazo do servidor.',
         'Quem denuncia não é revelado. Registros de moderação podem ser guardados pelo prazo que a lei permite.',

@@ -1,6 +1,7 @@
 // Subscriptions bought at the App Store and at Google Play, told by RevenueCat. As with Stripe, the
 // notice only says whose subscription to look at.
 import { call } from '../_shared/admin.ts';
+import { fieldsOf } from '../_shared/http.ts';
 import { syncStores } from '../_shared/stores.ts';
 
 const password = Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? '';
@@ -30,7 +31,7 @@ Deno.serve(async (request) => {
   if (!(await isRightPassword(request.headers.get('authorization') ?? ''))) {
     return Response.json({ error: 'not_allowed' }, { status: 401 });
   }
-  const { event } = (await request.json().catch(() => ({}))) as Notice;
+  const { event } = (await fieldsOf(request)) as Notice;
   if (!event?.id || !event.type) return Response.json({ error: 'invalid' }, { status: 400 });
   const notice = { provider: 'revenuecat', id: event.id };
   try {

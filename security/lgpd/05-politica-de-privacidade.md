@@ -20,7 +20,7 @@ Versão resumida e fácil de ler no app: Configurações › Política de privac
 
 **Quem recebe.** Supabase (banco de dados, nos Estados Unidos), Cloudflare (entrega o site e confere se é uma pessoa), Resend (e-mails), Stripe ou a loja do celular (pagamentos), Anthropic (Coach, só com autorização) e Expo, Apple e Google (avisos no celular). Alguns ficam fora do Brasil.
 
-**Por quanto tempo.** Até você apagar. Exceções: o registro de entradas fica 6 meses, porque a lei exige; conteúdo denunciado fica até 180 dias depois da decisão; pedidos pagos ficam pelo prazo fiscal; as cópias de segurança somem no prazo do servidor.
+**Por quanto tempo.** Até você apagar. Exceções: o registro de entradas fica 6 meses, porque a lei exige; conteúdo denunciado fica até 180 dias depois da decisão; pedidos pagos ficam pelo prazo fiscal; um código do e-mail de quem usou os dias grátis do Pro, que não mostra o e-mail, fica 1 ano; as cópias de segurança somem no prazo do servidor.
 
 **Seus direitos.** No app você vê, corrige, baixa e apaga seus dados, e retira autorizações, em Configurações. Você também pode reclamar à ANPD.
 

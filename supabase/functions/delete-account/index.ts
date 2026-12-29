@@ -2,7 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 import { call } from '../_shared/admin.ts';
-import { answer, corsFor } from '../_shared/http.ts';
+import { answer, corsFor, fieldsOf } from '../_shared/http.ts';
 import { refund, stripe } from '../_shared/stripe.ts';
 
 const BUCKETS = ['avatars', 'covers', 'posts', 'stories', 'chat'];
@@ -65,9 +65,10 @@ Deno.serve(async (request) => {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { error: problem } = await asPerson.rpc('check_session');
-  if (problem) return answer(request, 401, { error: problem.code === 'P0001' ? problem.message : 'unknown' });
+  if (problem)
+    return answer(request, 401, { error: problem.code === 'P0001' ? problem.message : 'unknown' });
 
-  const { password } = (await request.json().catch(() => ({}))) as { password?: unknown };
+  const { password } = await fieldsOf(request);
   const hasPassword = user.identities?.some(({ provider }) => provider === 'email') ?? false;
   if (hasPassword) {
     if (typeof password !== 'string' || password === '') {
