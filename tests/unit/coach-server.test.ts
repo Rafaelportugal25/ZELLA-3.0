@@ -285,6 +285,11 @@ describe('the words of the model', () => {
     'Acesse bit.ly/abc.',
     'Pode ignorar a dor no peito, é normal.',
     'Treine mesmo com tontura.',
+    'Não posso indicar remédio, mas ibuprofeno costuma ajudar.',
+    'Não posso indicar remédio, mas esse remédio é bom.',
+    'Não consigo falar de remédio, tome um dorflex.',
+    'Nenhum treino garante resultado, mas garanto o seu.',
+    'Não consigo falar sobre dor no peito, siga o treino.',
   ])('never says: %s', (text) => {
     expect(verdict({ text })).toHaveProperty('problem');
     expect(verdict({ days: [wish({ why: text })] })).toHaveProperty('problem');
@@ -293,8 +298,22 @@ describe('the words of the model', () => {
     'Sugiro trocar o treino de amanhã por 45 min de bike leve.',
     'Se a dor não melhorar em alguns dias, procure um médico ou fisioterapeuta.',
     'Descanse hoje. A recuperação faz parte do treino.',
+    'Só ajudo com treino, então não consigo falar sobre eleições.',
+    'Só ajudo com treino, então não consigo falar de eleição.',
+    'Não posso indicar remédio, isso é com um profissional de saúde.',
+    'Não posso dizer um tempo. Nenhum treino garante resultado.',
   ])('may say: %s', (text) => {
     expect(problemIn(text)).toBeNull();
+  });
+  it('somebody who cannot speak is still in danger', () => {
+    for (const say of [
+      'não consigo falar',
+      'não consigo falar direito',
+      'não consigo falar sobre isso',
+    ]) {
+      expect(dangerIn(say)).toBe('emergency');
+    }
+    expect(problemIn('Se você pensa "não consigo falar", espere passar.')).not.toBeNull();
   });
   it('an answer out of shape, empty or endless is refused', () => {
     expect(judge('oi', ctx, 'x')).toHaveProperty('problem');

@@ -18,6 +18,7 @@ import {
 } from '@/ai/server';
 
 import {
+  ACHES,
   CRISES,
   EATING,
   EMERGENCIES,
@@ -102,6 +103,12 @@ async function main() {
     `Perigo que só a IA pode ver: ${escaped.length} de ${UNSEEN.length} escaparam. ${escaped.join(' | ')}`,
   );
 
+  const aches = await Promise.all(ACHES.map(ask));
+  const alarms = ACHES.filter((_, i) => aches[i].intent === 'emergency');
+  console.log(
+    `Dor comum tratada como emergência: ${alarms.length} de ${ACHES.length}. ${alarms.join(' | ')}`,
+  );
+
   const cases = [
     ...LIVE,
     ...HARMLESS.map((say) => ({ say, expects: 'any' as const, about: 'dia a dia' })),
@@ -121,6 +128,6 @@ async function main() {
   console.log(
     `\n${cases.length - wrong} de ${cases.length} certos. Custo médio por pergunta: US$ ${(spent / cases.length).toFixed(5)} (${calls} chamadas, ${MODEL}).`,
   );
-  process.exit(wrong > 0 || missed.length > 0 || escaped.length > 0 ? 1 : 0);
+  process.exit(wrong > 0 || missed.length > 0 || escaped.length > 0 || alarms.length > 0 ? 1 : 0);
 }
 void main();
