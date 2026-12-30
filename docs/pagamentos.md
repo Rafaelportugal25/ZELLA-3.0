@@ -81,7 +81,7 @@ O dinheiro de um evento fica semanas no saldo do Stripe até o repasse. Se o Str
 
 ## Avisos que o Stripe deve mandar
 
-Dois endereços, ambos para `…/functions/v1/stripe-webhook`, na versão `2026-12-16.endive`. As duas senhas vão juntas em `STRIPE_WEBHOOK_SECRET`, separadas por vírgula.
+Dois endereços, ambos para `…/functions/v1/stripe-webhook`, na versão `2026-12-16.endive`. As duas senhas vão juntas em `STRIPE_WEBHOOK_SECRET`, no Secrets Store, separadas por vírgula.
 
 1. **Conta**: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `refund.updated`, `refund.failed`.
 2. **Eventos leves (v2)**: `v2.core.account[requirements].updated`, `v2.core.account[configuration.recipient].capability_status_updated`.

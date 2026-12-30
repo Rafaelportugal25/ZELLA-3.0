@@ -4,7 +4,7 @@ const zella = require('./scripts/eslint-rules.cjs');
 
 module.exports = defineConfig([
   expo,
-  { ignores: ['dist/*', 'dist-real/*', '.expo/*', 'node_modules/*', 'expo-env.d.ts', 'supabase/functions/*'] },
+  { ignores: ['dist/*', 'dist-real/*', '.expo/*', 'node_modules/*', 'expo-env.d.ts', 'supabase/functions/*', 'workers/keys/worker-configuration.d.ts'] },
   { files: ['**/*.ts', '**/*.tsx'], rules: { '@typescript-eslint/no-explicit-any': 'error' } },
   {
     // Zod schemas share the name with their type. TypeScript still catches real redeclarations.

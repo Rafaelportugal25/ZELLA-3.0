@@ -3,23 +3,33 @@
 import Stripe from 'npm:stripe@23.4.0';
 
 import { call, Refusal } from './admin.ts';
+import { fetchOf, isKept, isOn } from './keys.ts';
 
 const key = Deno.env.get('STRIPE_SECRET_KEY') ?? '';
+export const isStripeOn = isOn('stripe', key);
 /** Real money only with a second switch, that Rafael turns on. */
 export const isLive = Deno.env.get('STRIPE_LIVE') === 'on';
 /** Only for the tests: another address in place of Stripe. */
 const stand = Deno.env.get('STRIPE_API');
 const at = stand ? new URL(stand) : null;
 
+const toStripe = fetchOf('stripe');
+const send = (url: string | URL | Request, init?: RequestInit) => {
+  const headers = new Headers(init?.headers);
+  if (isLive) headers.set('x-stripe-live', 'on');
+  return toStripe(url, { ...init, headers });
+};
+
 let client: Stripe | undefined;
 export function stripe(): Stripe {
-  if (!key) throw new Refusal('payments_off');
+  if (!isStripeOn) throw new Refusal('payments_off');
+  // The Worker checks the same for the key that it keeps: `x-stripe-live`.
   if (/_live_/.test(key) && !isLive) throw new Error('A live key without STRIPE_LIVE');
-  return (client ??= new Stripe(key, {
+  return (client ??= new Stripe(isKept('stripe') ? 'kept' : key, {
     apiVersion: '2026-12-16.endive',
     maxNetworkRetries: 2,
     timeout: 15_000,
-    httpClient: Stripe.createFetchHttpClient(),
+    httpClient: Stripe.createFetchHttpClient(send),
     ...(at && { host: at.hostname, port: at.port, protocol: 'http' as const }),
   }));
 }

@@ -6,6 +6,7 @@
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | Banco, contas, fotos | Supabase, projeto `mceerkbujgfzekengnjx`, Estados Unidos                                       |
 | Site                 | Cloudflare Workers, só arquivos (`wrangler.jsonc`)                                             |
+| Chaves de serviços   | Cloudflare Secrets Store, cofre `zella`, lido só pelo Worker `zella-chaves` (`workers/keys/`)  |
 | Teste                | Supabase no computador (`npm run db:start`) e na CI, do zero a cada vez. Nunca usa dados reais |
 | Demonstração         | GitHub Pages: sem servidor, com pessoas fictícias                                              |
 
@@ -13,14 +14,14 @@
 
 1. GitHub › Settings › Environments › **New environment** `producao`. Em _Required reviewers_, coloque você: cada publicação espera o seu "aprovar".
 2. No mesmo lugar, em **secrets** (ninguém consegue ler depois, nem o Claude):
-   - `CLOUDFLARE_API_TOKEN`: Cloudflare › My Profile › API Tokens › modelo _Edit Cloudflare Workers_.
+   - `CLOUDFLARE_API_TOKEN`: Cloudflare › My Profile › API Tokens › _Create Custom Token_, só com `Account › Workers Scripts › Edit` e `Account › Account Secrets Store › Edit`, só na conta do ZELLA. A segunda não mostra os valores, mas pode trocá-los. Com a primeira dá para publicar um Worker que lê todas as chaves: quem tem este token tem todas. Por isso, no mesmo `producao`, em _Deployment branches_, deixe só a `main`.
    - `SUPABASE_ACCESS_TOKEN`: Supabase › Account › Access Tokens.
    - `SUPABASE_DB_PASSWORD`: Supabase › Project Settings › Database. Se não souber, _Reset database password_.
 3. GitHub › Settings › Secrets and variables › Actions › **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_PROJECT`, `SUPABASE_PUBLISHABLE_KEY` (a pública), `ZELLA_SITE_URL` (o endereço do site) e, se usar, `TURNSTILE_SITE_KEY`.
 
 **Primeira vez:** as migrações já aplicadas à mão no projeto têm os mesmos números dos arquivos. Confira com `npx supabase migration list` antes.
 
-**Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, funções, site, conferência.
+**Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, Worker das chaves, funções, site, conferência. São duas máquinas: uma monta o site, sem chave nenhuma; a outra tem as chaves e instala só o que está em `scripts/deploy`.
 
 **Voltar atrás:** site em Cloudflare › Workers › zella › Deployments › _Rollback_. O banco não volta: uma migração errada se conserta com outra migração.
 
@@ -33,6 +34,28 @@
 | E-mail                 | Authentication › SMTP, com o domínio do ZELLA. Textos em `supabase/templates/`                                                                                                                                       |
 | Funções                | Edge Functions › Secrets: `APP_ORIGINS` = `https://zellasports.com,https://zella.usezella.workers.dev`, o principal primeiro                                                                                         |
 | Banco chama as funções | SQL: `insert into app.settings values ('functions_url', '"https://<projeto>.supabase.co/functions/v1"')`                                                                                                             |
+
+## Chaves: onde fica cada uma
+
+| Onde                                 | O quê                                                                                                                                                                                                    | Por quê                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Cloudflare › Secrets Store › `zella` | `ANTHROPIC_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `EXPO_ACCESS_TOKEN`, `WHOOP_CLIENT_SECRET`, `OURA_CLIENT_SECRET`, `KEYS_PASSWORD` | O lugar principal. Ninguém lê depois de salvar, só o Worker           |
+| Supabase › Edge Functions › Secrets  | `KEYS_PASSWORD` (a mesma), `HEALTH_TOKEN_KEY`                                                                                                                                                            | A primeira prova ao Worker quem pede; a segunda fecha dados na função |
+| Supabase, sozinho                    | Chave secreta do projeto                                                                                                                                                                                 | O próprio Supabase entrega às funções                                 |
+| Supabase › Authentication            | Chave do Resend, chave secreta do Turnstile                                                                                                                                                              | Quem usa é o login do Supabase, que não lê a Cloudflare               |
+| Banco, `app.secrets`                 | `checkin`, `cron`, `email_hash`                                                                                                                                                                          | Nunca saem do banco                                                   |
+| GitHub › Environments › `producao`   | `CLOUDFLARE_API_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                                                                                                                                  | Só publicam                                                           |
+
+**Pôr um serviço no cofre:**
+
+1. Cloudflare › Secrets Store › _Create secret_: nome igual ao da tabela, _Permission scope_ `Workers`. No terminal: `npx wrangler secrets-store secret create 2b57dd98b0ef4aaf94638ec5ab6a4ef1 --name NOME --scopes workers --remote`, que pede o valor sem mostrar.
+2. Uma linha com o nome em `workers/keys/wrangler.jsonc`, e publicar o Worker. Se o segredo não existir, a publicação para ali.
+3. Supabase › Edge Functions › Secrets: o nome do serviço em `KEYS_SERVICES`, separado por vírgula (`anthropic`, `stripe`, `revenuecat`, `expo`, `whoop`, `oura`). `KEYS_URL` é o endereço do Worker.
+4. Testar o recurso no app. Só então apagar a chave antiga do Supabase.
+
+`KEYS_PASSWORD` precisa ter 32 caracteres ou mais, sem espaço nem acento: `openssl rand -hex 32`. Menor que isso conta como se faltasse.
+
+**Voltar atrás:** tirar o serviço de `KEYS_SERVICES`. Enquanto a chave antiga estiver no Supabase, volta a valer.
 
 ## Equipe de moderação
 
@@ -84,10 +107,11 @@ Crie a nova, cadastre, teste, e só então apague a antiga.
 
 | Chave                               | Onde trocar                                                                           | O que acontece                                                                                                |
 | ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Stripe, Anthropic, Expo, RevenueCat | Painel do serviço, depois Supabase › Edge Functions › Secrets                         | Nada, se a antiga só sair depois                                                                              |
+| Stripe, Anthropic, Expo, RevenueCat | Painel do serviço, depois Cloudflare › Secrets Store › _Edit_                         | Nada, se a antiga só sair depois                                                                              |
 | Aviso do Stripe (`whsec_…`)         | Stripe › Webhooks › _Roll secret_, com 24 h de sobra                                  | Avisos perdidos são buscados pela rotina de hora em hora                                                      |
 | Chave secreta do Supabase           | Project Settings › API Keys                                                           | As funções recebem a nova sozinhas; nada no app muda                                                          |
 | Senha do banco, tokens do Deploy    | Supabase / Cloudflare, depois GitHub › Environments                                   | Só a publicação usa                                                                                           |
+| `KEYS_PASSWORD`                     | Cloudflare › Secrets Store e, logo depois, Supabase › Secrets                         | Entre uma e outra, o Coach responde pelas regras e o Stripe repete os avisos                                  |
 | `HEALTH_TOKEN_KEY`                  | Supabase › Secrets                                                                    | Nada: ponha a atual em `HEALTH_TOKEN_KEY_OLD`, a nova em `HEALTH_TOKEN_KEY`, espere 30 dias e apague a antiga |
 | `functions.cron` (chave interna)    | `update app.secrets set value = extensions.gen_random_bytes(32) where name = 'cron';` | Nada                                                                                                          |
 
@@ -101,6 +125,7 @@ Crie a nova, cadastre, teste, e só então apague a antiga.
 | Chave vazou                    | Trocar no painel do serviço **primeiro**, depois procurar onde vazou                                                                                            |
 | Projeto novo e rotinas paradas | `cron.job_run_details` sem linhas novas de `push` (uma por minuto): `select cron.alter_job(jobid, active := true) from cron.job;` faz o agendador reler a lista |
 | Avisos ou relógios parados     | `/health` em `waiting`; `functions_url` cadastrado?; Edge Functions › Logs                                                                                      |
+| Coach só responde pelas regras | Cloudflare › Workers › zella-chaves › Logs: `missing NOME` = falta no cofre; `401` = `KEYS_PASSWORD` diferente nos dois lados                                   |
 | Suspeita de invasão            | Trocar chaves, _Sign out all users_, guardar os registros, chamar o advogado: a ANPD tem prazo de 3 dias úteis                                                  |
 
 **Manual completo, com os botões de emergência:** [security/MANUAL-DE-CRISE.md](../security/MANUAL-DE-CRISE.md).

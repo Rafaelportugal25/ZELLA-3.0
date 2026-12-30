@@ -1,0 +1,9 @@
+{
+  "name": "zella-deploy",
+  "private": true,
+  "description": "The two programs that publish. Nothing else goes on the machine that has the keys. Same versions as package.json.",
+  "dependencies": {
+    "supabase": "3.8.0",
+    "wrangler": "4.177.0"
+  }
+}

@@ -5,6 +5,7 @@
 // spent by who is signed in and began the connection, so a link sent to someone else gives nothing.
 import { call, isCron, personOf, Refusal } from '../_shared/admin.ts';
 import { answer, corsFor, fieldsOf, siteOf } from '../_shared/http.ts';
+import { fetchOf, isOn } from '../_shared/keys.ts';
 import { type Day, type Maker, ouraDays, whoopDays } from '../_shared/makers.ts';
 import { Sealed, vaultOf } from '../_shared/vault.ts';
 
@@ -76,14 +77,16 @@ async function open(person: string, device: Maker, field: 'access' | 'refresh', 
   }
 }
 
-const isReady = (device: Maker) => Boolean(secret && makers[device].id && makers[device].secret);
+const isReady = (device: Maker) =>
+  Boolean(secret && makers[device].id && isOn(device, makers[device].secret));
 
 async function askKeys(device: Maker, body: Record<string, string>): Promise<Keys> {
   const { id, secret: password, token } = makers[device];
-  const response = await fetch(token, {
+  const response = await fetchOf(device)(token, {
     method: 'POST',
     headers: { accept: 'application/json' },
-    body: new URLSearchParams({ ...body, client_id: id!, client_secret: password! }),
+    // The Worker, when it is the one that has it, puts the `client_secret`.
+    body: new URLSearchParams({ ...body, client_id: id!, client_secret: password ?? '' }),
     signal: AbortSignal.timeout(15_000),
   });
   const keys = await response.json().catch(() => ({}));

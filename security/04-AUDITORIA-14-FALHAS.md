@@ -31,14 +31,17 @@
 - As chaves da publicação só chegam às etapas que as usam.
 - Avisos grandes demais são recusados antes de lidos.
 
-## Riscos que sobram (precisam do seu "aceito" por escrito)
+## Riscos que sobram
+
+Os três foram aceitos por escrito pelo dono do ZELLA em 30/12/2026.
 
 | Risco                                                                                                                                                                             | Gravidade |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | Tempo de resposta do login diferente quando o e-mail existe, e o pedido de código por e-mail também conta. É do Supabase; o Turnstile e os limites atrapalham quem tenta em massa | Baixo     |
 | O mesmo código do segundo fator vale duas vezes dentro dos 30 segundos dele. É do Supabase                                                                                        | Baixo     |
-| Os pacotes instalados na publicação rodam na mesma máquina que as chaves de publicar. Separar de verdade pede outro job                                                           | Baixo     |
 | Muitas contas juntas ainda copiam, devagar, o que é público                                                                                                                       | Baixo     |
+
+**Resolvido em 30/12/2026:** na publicação pelo GitHub, os pacotes do app rodavam na mesma máquina que as chaves de publicar. Agora são duas máquinas: a que monta o site não tem chave nenhuma, e a que publica instala só dois programas, sem os scripts de instalação deles (`.github/workflows/deploy.yml`, `scripts/deploy/`, `tests/unit/deploy.test.ts`). Falta uma publicação de verdade por esse caminho: hoje a publicação é feita à mão.
 
 ## Testado, não testado, depende de você
 

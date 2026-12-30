@@ -7,7 +7,7 @@ tela (app/)  →  hook (src/hooks/)  →  Services (src/services/types.ts)
                                          ├─ mock/      demonstração, sem rede
                                          └─ supabase/  conta real
                                                 ├─ função do banco (rpc)  →  Postgres com RLS
-                                                └─ Edge Function          →  Stripe, Anthropic, Expo, Whoop, Oura
+                                                └─ Edge Function          →  Worker zella-chaves  →  Stripe, Anthropic, Expo, RevenueCat, Whoop, Oura
 ```
 
 - `src/services/index.ts` escolhe a cada chamada, pela sessão: conta real nunca vê dado da demonstração, e a demonstração nunca chama o servidor.
@@ -44,6 +44,12 @@ O aparelho pede, o servidor decide: XP, pontos, recordes, vaga, preço, check-in
 
 "Relógio" é o agendamento do próprio banco (`pg_cron`), que se identifica com uma chave guardada só lá.
 
+## As chaves dos serviços de fora (`workers/keys/`)
+
+Ficam no Secrets Store da Cloudflare, que só um Worker lê. A função pede ao Worker `zella-chaves` com a senha dos dois; ele confere, põe a chave e chama o serviço. Só alcança os endereços da lista em `src/index.ts`, e anota só serviço, resultado e tempo.
+
+`KEYS_SERVICES`, no Supabase, diz quais serviços passam por ele. Um serviço fora da lista é chamado direto, com a chave nos Secrets do Supabase: é também o jeito de voltar atrás.
+
 ## Fotos
 
 O app redesenha a imagem (some o local da câmera) e envia para um depósito fechado. Cada foto abre por um link que vale 1 hora, dado só a quem pode ver o post.
@@ -56,7 +62,7 @@ Mensagens e avisos chegam por canais do Supabase, cada um com regra de acesso. S
 
 | O quê                                           | Comando                   |
 | ----------------------------------------------- | ------------------------- |
-| Regras do app                                   | `npm test`                |
+| Regras do app e o Worker das chaves             | `npm test`                |
 | Banco: acesso, ataques, pagamentos, privacidade | `npm run db:test`         |
 | Demonstração, todas as telas                    | `npm run e2e`             |
 | Conta real contra um Supabase no computador     | `npm run e2e:real`        |

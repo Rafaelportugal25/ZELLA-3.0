@@ -1,6 +1,7 @@
 // Notices for the phones, through the service of Expo. The database says who, what and when; this only
 // carries, and tells the database what arrived and which phones no longer exist.
 import { call, isCron } from '../_shared/admin.ts';
+import { fetchOf } from '../_shared/keys.ts';
 
 const BASE = Deno.env.get('EXPO_PUSH_URL') ?? 'https://exp.host/--/api/v2/push';
 const token = Deno.env.get('EXPO_ACCESS_TOKEN');
@@ -25,7 +26,7 @@ interface Ticket {
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${BASE}/${path}`, {
+  const response = await fetchOf('expo')(`${BASE}/${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
