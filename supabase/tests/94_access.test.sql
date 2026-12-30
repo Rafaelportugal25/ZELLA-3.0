@@ -5,6 +5,8 @@ select no_plan();
 select t.root();
 insert into app.staff values (t.id('edu'), 'admin');
 delete from app.access_log;
+-- The hourly watch may have run a moment ago and kept what it saw. Here it starts from nothing.
+delete from app.settings where key = 'safety_print';
 create function t.log(who text) returns text language sql as $$ select coalesce(string_agg(what || coalesce(' ' || host(ip), ''), ', ' order by id), '') from app.access_log where person = t.id(who) $$;
 
 insert into auth.sessions (id, user_id, created_at, updated_at, ip) values (t.x(1), t.id('ana'), now(), now(), '203.0.113.7');
