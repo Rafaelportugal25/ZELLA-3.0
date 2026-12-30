@@ -87,3 +87,12 @@ updates:
           ]
     groups:
       small: { update-types: [minor, patch] }
+  # The two programs that publish. tests/unit/deploy.test.ts asks for the same versions in both places.
+  - package-ecosystem: npm
+    directory: /scripts/deploy
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      publish: { update-types: [minor, patch] }

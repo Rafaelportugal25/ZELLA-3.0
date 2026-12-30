@@ -21,7 +21,7 @@
 
 **Primeira vez:** as migrações já aplicadas à mão no projeto têm os mesmos números dos arquivos. Confira com `npx supabase migration list` antes.
 
-**Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, Worker das chaves, funções, site, conferência.
+**Publicar:** GitHub › Actions › Deploy › _Run workflow_ › aprovar. Ordem: banco, Worker das chaves, funções, site, conferência. São duas máquinas: uma monta o site, sem chave nenhuma; a outra tem as chaves e instala só o que está em `scripts/deploy`.
 
 **Voltar atrás:** site em Cloudflare › Workers › zella › Deployments › _Rollback_. O banco não volta: uma migração errada se conserta com outra migração.
 
