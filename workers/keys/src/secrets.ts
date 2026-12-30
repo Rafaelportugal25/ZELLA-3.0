@@ -12,7 +12,7 @@ export type SecretName =
 
 export class MissingSecret extends Error {
   constructor(readonly secret: SecretName) {
-    super(`The secret ${secret} is not in the Secrets Store, or not in wrangler.jsonc`);
+    super(`The secret ${secret} is not in the Secrets Store, not in wrangler.jsonc, or too short`);
   }
 }
 
@@ -22,6 +22,8 @@ export async function read(env: Env, name: SecretName): Promise<string> {
   // `get` fails when the store has no such secret.
   const value = await bindings[name]?.get().catch(() => undefined);
   // Typed by hand: a space or a line at the end is not part of it.
-  if (!value?.trim()) throw new MissingSecret(name);
-  return value.trim();
+  const secret = value?.trim() ?? '';
+  // The address of this Worker is public. A short password would be found by trying.
+  if (secret.length < (name === 'KEYS_PASSWORD' ? 32 : 1)) throw new MissingSecret(name);
+  return secret;
 }

@@ -14,7 +14,7 @@
 
 1. GitHub › Settings › Environments › **New environment** `producao`. Em _Required reviewers_, coloque você: cada publicação espera o seu "aprovar".
 2. No mesmo lugar, em **secrets** (ninguém consegue ler depois, nem o Claude):
-   - `CLOUDFLARE_API_TOKEN`: Cloudflare › My Profile › API Tokens › _Create Custom Token_, só com `Account › Workers Scripts › Edit` e `Account › Account Secrets Store › Edit`, só na conta do ZELLA. A segunda não lê os valores, mas pode trocá-los.
+   - `CLOUDFLARE_API_TOKEN`: Cloudflare › My Profile › API Tokens › _Create Custom Token_, só com `Account › Workers Scripts › Edit` e `Account › Account Secrets Store › Edit`, só na conta do ZELLA. A segunda não mostra os valores, mas pode trocá-los. Com a primeira dá para publicar um Worker que lê todas as chaves: quem tem este token tem todas. Por isso, no mesmo `producao`, em _Deployment branches_, deixe só a `main`.
    - `SUPABASE_ACCESS_TOKEN`: Supabase › Account › Access Tokens.
    - `SUPABASE_DB_PASSWORD`: Supabase › Project Settings › Database. Se não souber, _Reset database password_.
 3. GitHub › Settings › Secrets and variables › Actions › **Variables**: `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_PROJECT`, `SUPABASE_PUBLISHABLE_KEY` (a pública), `ZELLA_SITE_URL` (o endereço do site) e, se usar, `TURNSTILE_SITE_KEY`.
@@ -52,6 +52,8 @@
 2. Uma linha com o nome em `workers/keys/wrangler.jsonc`, e publicar o Worker. Se o segredo não existir, a publicação para ali.
 3. Supabase › Edge Functions › Secrets: o nome do serviço em `KEYS_SERVICES`, separado por vírgula (`anthropic`, `stripe`, `revenuecat`, `expo`, `whoop`, `oura`). `KEYS_URL` é o endereço do Worker.
 4. Testar o recurso no app. Só então apagar a chave antiga do Supabase.
+
+`KEYS_PASSWORD` precisa ter 32 caracteres ou mais, sem espaço nem acento: `openssl rand -hex 32`. Menor que isso conta como se faltasse.
 
 **Voltar atrás:** tirar o serviço de `KEYS_SERVICES`. Enquanto a chave antiga estiver no Supabase, volta a valer.
 

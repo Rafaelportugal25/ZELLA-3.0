@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
 export const SECRETS = {
-  KEYS_PASSWORD: 'local-password',
+  KEYS_PASSWORD: 'local-password-of-the-keys-worker-0000',
   ANTHROPIC_API_KEY: 'local-anthropic',
   STRIPE_SECRET_KEY: 'rk_test_local',
   // Two addresses at Stripe, as there will be.

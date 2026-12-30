@@ -43,11 +43,11 @@ beforeEach(() => {
 describe('who asks', () => {
   for (const [who, headers] of [
     ['nobody', { 'x-zella-key': '' }],
-    ['a wrong password', { 'x-zella-key': 'local-passwor' }],
-    ['the password with something more', { 'x-zella-key': 'local-password1' }],
+    ['a wrong password', { 'x-zella-key': SECRETS.KEYS_PASSWORD.slice(0, -1) }],
+    ['the password with something more', { 'x-zella-key': `${SECRETS.KEYS_PASSWORD}1` }],
     [
       'the password in another place',
-      { 'x-zella-key': '', authorization: 'Bearer local-password' },
+      { 'x-zella-key': '', authorization: `Bearer ${SECRETS.KEYS_PASSWORD}` },
     ],
   ]) {
     test(`${who} gets nothing, and nothing is called`, async () => {
@@ -323,10 +323,42 @@ describe('a secret that is missing', () => {
   });
 });
 
+test('a short password opens nothing, not even for who has it', async () => {
+  const short = 'p'.repeat(31);
+  const at = await startWorker({ outbound, secrets: { ...SECRETS, KEYS_PASSWORD: short } });
+  const init = { method: 'POST', body: '{}', headers: { 'x-zella-key': short } };
+  const response = await at.dispatchFetch('http://keys/anthropic/v1/messages', init);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: 'missing_secret' });
+  assert.equal(calls.length, 0);
+  await at.dispose();
+});
+
+test('spaces in the list of Stripe are not a secret, nor part of one', async () => {
+  const at = await startWorker({
+    outbound,
+    secrets: { ...SECRETS, STRIPE_WEBHOOK_SECRET: 'whsec_a, ,whsec_b ' },
+  });
+  const time = Math.floor(Date.now() / 1000);
+  const answer = async (secret) => {
+    const mac = createHmac('sha256', secret).update(`${time}.{}`).digest('hex');
+    const headers = { ...RIGHT, 'stripe-signature': `t=${time},v1=${mac}` };
+    const init = { method: 'POST', body: '{}', headers };
+    return (await (await at.dispatchFetch('http://keys/check/stripe', init)).json()).ok;
+  };
+  assert.equal(await answer('whsec_a'), true);
+  assert.equal(await answer('whsec_b'), true);
+  assert.equal(await answer(' '), false);
+  await at.dispose();
+});
+
 test('a line that came along with the copy of a value does not count', async () => {
   const at = await startWorker({
     outbound,
-    secrets: { KEYS_PASSWORD: 'local-password\n', ANTHROPIC_API_KEY: ' local-anthropic\n' },
+    secrets: {
+      KEYS_PASSWORD: `${SECRETS.KEYS_PASSWORD}\n`,
+      ANTHROPIC_API_KEY: ' local-anthropic\n',
+    },
   });
   const init = { method: 'POST', body: '{}', headers: RIGHT };
   assert.equal((await at.dispatchFetch('http://keys/anthropic/v1/messages', init)).status, 200);

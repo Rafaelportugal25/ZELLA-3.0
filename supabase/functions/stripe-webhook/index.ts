@@ -18,7 +18,10 @@ import {
 } from '../_shared/stripe.ts';
 
 /** One for each address registered at Stripe: the common notices and the ones of accounts. */
-const secrets = (Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '').split(',').filter(Boolean);
+const secrets = (Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '')
+  .split(',')
+  .map((secret) => secret.trim())
+  .filter(Boolean);
 const crypto_ = Stripe.createSubtleCryptoProvider();
 
 interface Notice {
